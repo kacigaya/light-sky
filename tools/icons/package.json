@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node set.mjs build/svg ../../app/src/main/res/drawable"
+    "build": "node set.mjs build/svg ../../app/src/main/res/drawable",
+    "launcher": "node launcher.mjs ../../app/src/main/res/drawable ../../assets"
   },
   "dependencies": {
     "paper": "0.17.0",

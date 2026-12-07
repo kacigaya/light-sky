@@ -32,7 +32,16 @@ The large drawings reuse the 24-unit geometry scaled by 2, with relatively thinn
 cd tools/icons && npm install && npm run build
 ```
 
-`npm run build` overwrites `app/src/main/res/drawable/ic_<name>.xml` for every icon it knows. `ic_launcher_foreground.xml` is `ic_sun_cloud_large.xml` with the fill changed to white. Make it again after changing that icon.
+`npm run build` overwrites `app/src/main/res/drawable/ic_<name>.xml` for every icon it knows.
+
+## App icon
+
+"Next hour": the cloud keyshape over five rain-graph bars, chosen on 2026-12-07 from four candidates (sun and cloud, next hour, first light, rain then sun). It shows the feature that sets the app apart, and it stays readable at 32 px and as a themed icon.
+
+- `tools/icons/launcher.mjs` draws it (`npm run launcher`) and writes `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml` and `assets/icon.svg` (the README tile).
+- Adaptive icon canvas 108, glyph scaled so its longer side is 46 (inside the 66 safe zone), centred on (54, 54).
+- Drawn in the 24-unit geometry with stroke 2.2: cloud keyshape at scale 0.92, centre (12, 8.2); bars at x = 5.2 + 3.4 n from the baseline y = 22, heights 0.2, 2.6, 4.8, 3.2, 1.
+- Colours are fixed, not themed: background `#315BB1` (`@color/launcher_background`), ink white, cloud body white at 0.35, tallest bar `#FABB50`. The monochrome layer uses the same paths in one colour.
 
 ## Decisions
 
