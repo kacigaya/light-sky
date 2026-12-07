@@ -1,11 +1,20 @@
 package app.lightsky.data
 
 import android.content.Context
+import app.lightsky.data.alerts.alertStore
+import app.lightsky.data.alerts.alertsDataStore
+import app.lightsky.data.librewxr.ActiveAlerts
 import app.lightsky.data.librewxr.bitmapSampler
 import app.lightsky.data.net.InstallHttpCache
 import app.lightsky.data.net.httpClient
 import app.lightsky.data.net.urlConnectionClient
+import app.lightsky.domain.geoPoint
+import app.lightsky.domain.sentAlert
+import app.lightsky.domain.weatherAlert
+import java.io.IOException
 import java.time.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.SerializationException
 
 class appGraph(private val context: Context) {
     private val versionName: String by lazy {
@@ -24,7 +33,21 @@ class appGraph(private val context: Context) {
 
     val forecasts by lazy { forecastRepository(http, context.cacheDir, Clock.systemUTC()) }
 
+    val insights by lazy { insightsRepository(http, context.cacheDir, Clock.systemUTC()) }
+
     val settings by lazy { settingsStore(context.settingsDataStore) }
 
     val location by lazy { deviceLocation(context) }
+
+    val alerts by lazy { alertStore(context.alertsDataStore) }
+
+    val recentAlerts: Flow<List<sentAlert>> get() = alerts.recent
+
+    suspend fun ActiveAlertsFor(point: geoPoint): List<weatherAlert> = try {
+        ActiveAlerts(http, point)
+    } catch (error: IOException) {
+        emptyList()
+    } catch (error: SerializationException) {
+        emptyList()
+    }
 }
