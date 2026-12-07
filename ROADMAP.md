@@ -76,7 +76,17 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - One responsive Glance widget: current conditions at 2 × 2, plus next-hour summary and rain bars when wider.
 - Updates shared with the alert worker; no extra requests.
 
-### M10 Quality ⏳ (P1)
-- Settings screen: units, theme, dynamic color, about and attributions.
-- Accessibility pass, R8 release build, baseline profile, battery and data audit.
-- User and developer documentation.
+### M10 Quality ✅ (P1)
+- Settings screen: units, theme, dynamic color, data credits.
+- Accessibility: every clickable element labelled (tested), graphs and map described, 200% text screenshots.
+- R8 release build (44 MB), checked on the emulator.
+- Battery and data: refresh on open and resume only, lazy radar, cached nowcast and forecast, constrained background work.
+- Background alerts use the last foreground location instead of background location access.
+- Documentation: README, `docs/architecture.md`, `ICONS.md`.
+
+### M11 Next ⏳
+- Translations: move UI strings to resources; French first. (P1)
+- Adaptive layout for tablets and foldables: `WideNavigationRail`, two-pane Now and Radar. (P2)
+- Baseline profile for startup and first radar frame. (P2)
+- Release pipeline: CI checks, signed GitHub releases. (P2)
+- A LICENSE for the code. (P1, owner decision)
