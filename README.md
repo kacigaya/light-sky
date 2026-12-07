@@ -23,4 +23,4 @@ The last command writes the images in `mockups/` again.
 
 ## Licenses
 
-Google Sans Flex: SIL Open Font License 1.1 (`licenses/GoogleSansFlex-OFL.txt`). Material Symbols: Apache License 2.0.
+Allo by Josh Puckett: SIL Open Font License 1.1 (`licenses/Allo-OFL.txt`). Material Symbols: Apache License 2.0.

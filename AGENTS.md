@@ -26,4 +26,4 @@ Android weather app mockups in Jetpack Compose with Material 3 Expressive. All d
 - Naming: PascalCase for functions, camelCase for classes.
 - Colors come from `MaterialTheme.colorScheme` only. The fallback schemes in `Theme.kt` were generated with material-color-utilities 0.4.0 (tonal spot, 2021 spec, hue 269): primary chroma 52, secondary 18, tertiary hue 78 chroma 46, neutral 5, neutral variant 9.
 - Icons are Material Symbols Rounded, filled (`<name>_fill1_24px.xml` in google/material-design-icons, without the `android:tint` attribute), as `res/drawable/ic_<name>.xml`.
-- The typeface is Google Sans Flex, bundled unmodified in `res/font/google_sans_flex.ttf` under the SIL Open Font License 1.1. Keep `licenses/GoogleSansFlex-OFL.txt` with it.
+- The typeface is Allo 1.2.4 by Josh Puckett (github.com/joshpuckett/allo), the variable font `AlloVariable.ttf` bundled unmodified as `res/font/allo_variable.ttf` under the SIL Open Font License 1.1, no Reserved Font Name. SHA-256 `216d1457…3c75` matches upstream `fonts/SHA256SUMS` at tag v1.2.4. Keep `licenses/Allo-OFL.txt` with it. Axes: `opsz` 9–32 (14 text, 32 display), `wght` 100–900, `ROND` 0–100 (50 default).

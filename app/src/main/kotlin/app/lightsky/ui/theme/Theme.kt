@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -119,25 +120,43 @@ private val DarkColors = darkColorScheme(
     onTertiaryFixedVariant = Color(0xFF604100),
 )
 
-private fun FlexFont(weight: Int, width: Float = 100f) = Font(
-    R.font.google_sans_flex,
+private fun AlloFont(weight: Int, opticalSize: Float, roundness: Float = 50f) = Font(
+    R.font.allo_variable,
     weight = FontWeight(weight),
     variationSettings = FontVariation.Settings(
         FontVariation.weight(weight),
-        FontVariation.width(width),
-        FontVariation.Setting("ROND", 100f),
+        FontVariation.Setting("opsz", opticalSize),
+        FontVariation.Setting("ROND", roundness),
     ),
 )
 
-private val Flex = FontFamily(listOf(400, 500, 600, 700).map { FlexFont(it) })
-private val FlexHero = FontFamily(FlexFont(800, width = 112f))
-private val BaseTypography = Typography(fontFamily = Flex)
+private val Weights = listOf(400, 500, 600, 700, 800)
+private val AlloText = FontFamily(Weights.map { AlloFont(it, opticalSize = 14f) })
+private val AlloDisplay = FontFamily(Weights.map { AlloFont(it, opticalSize = 32f) })
+private val AlloHero = FontFamily(AlloFont(800, opticalSize = 32f, roundness = 100f))
 
-private val LightSkyTypography = BaseTypography.copy(
-    displayLargeEmphasized = BaseTypography.displayLargeEmphasized.copy(fontFamily = FlexHero, fontWeight = FontWeight(800)),
-    headlineMediumEmphasized = BaseTypography.headlineMediumEmphasized.copy(fontFamily = FlexHero, fontWeight = FontWeight(800)),
-    headlineSmallEmphasized = BaseTypography.headlineSmallEmphasized.copy(fontFamily = FlexHero, fontWeight = FontWeight(800)),
-)
+private fun TextStyle.Display() = copy(fontFamily = AlloDisplay)
+private fun TextStyle.DisplayEmphasized() = copy(fontFamily = AlloDisplay, fontWeight = FontWeight.Bold)
+private fun TextStyle.Hero() = copy(fontFamily = AlloHero, fontWeight = FontWeight(800))
+
+private val BaseTypography = Typography(fontFamily = AlloText)
+
+private val LightSkyTypography = with(BaseTypography) {
+    copy(
+        displayLarge = displayLarge.Display(),
+        displayMedium = displayMedium.Display(),
+        displaySmall = displaySmall.Display(),
+        headlineLarge = headlineLarge.Display(),
+        headlineMedium = headlineMedium.Display(),
+        headlineSmall = headlineSmall.Display(),
+        displayLargeEmphasized = displayLargeEmphasized.Hero(),
+        displayMediumEmphasized = displayMediumEmphasized.DisplayEmphasized(),
+        displaySmallEmphasized = displaySmallEmphasized.DisplayEmphasized(),
+        headlineLargeEmphasized = headlineLargeEmphasized.DisplayEmphasized(),
+        headlineMediumEmphasized = headlineMediumEmphasized.DisplayEmphasized(),
+        headlineSmallEmphasized = headlineSmallEmphasized.DisplayEmphasized(),
+    )
+}
 
 @Composable
 fun LightSkyTheme(
