@@ -128,10 +128,28 @@ class mockupScreenshotTest {
     fun AlertsFullPage() = Capture("alerts-full-light", AlertsTab)
 
     @Test
-    fun DayLight() = CaptureScreen("day-light") { DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}) }
+    @Config(qualifiers = "+h1500dp")
+    fun DayLight() = CaptureScreen("day-light") {
+        DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal)
+    }
 
     @Test
-    fun DayDark() = CaptureScreen("day-dark", dark = true) { DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}) }
+    @Config(qualifiers = "+h1500dp")
+    fun DayDark() = CaptureScreen("day-dark", dark = true) {
+        DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal)
+    }
+
+    @Test
+    fun HistoryLight() = CaptureScreen("history-light") {
+        HistoryScreen(
+            historyState(SamplePastDay.date, SamplePastDay, SampleNormal.copy(date = SamplePastDay.date, usualHighC = 24.1, usualLowC = 14.0)),
+            SampleSettings,
+            "Kreuzberg, Berlin",
+            latest = SampleNow.atZone(java.time.ZoneId.of("Europe/Berlin")).toLocalDate().minusDays(5),
+            onPick = {},
+            onBack = {},
+        )
+    }
 
     @Test
     fun SettingsLight() = CaptureScreen("settings-light") { SettingsScreen(SampleSettings, onChange = {}, onBack = {}) }

@@ -60,16 +60,16 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Temperature layer from a 7 × 7 Open-Meteo grid snapped to 0.25° (the request never contains the exact location).
 - Radar frames and grid load only when the Radar tab opens; only the current and next frame layers are live.
 
-### M6 Rain and weather alerts ⏳ (P1)
+### M6 Rain and weather alerts ✅ (P1)
 - Background check with WorkManager, only while alerts are on; network constraint.
 - Rain starting and stopping notifications from the nowcast; sensitivity levels; snooze.
 - Severe weather from LibreWXR alerts; daily summary notification.
 
-### M7 Forecast uncertainty ⏳ (P1)
+### M7 Forecast uncertainty ✅ (P1)
 - Open-Meteo ensemble: temperature range and precipitation chance from members.
 - Confidence band on the day detail screen.
 
-### M8 Historical weather ⏳ (P2)
+### M8 Historical weather ✅ (P2)
 - Open-Meteo archive: any past date; same day in past years; "warmer than usual" comparison.
 
 ### M9 Widgets ⏳ (P1)

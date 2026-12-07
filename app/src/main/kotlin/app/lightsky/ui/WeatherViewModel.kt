@@ -21,9 +21,13 @@ import app.lightsky.domain.weatherAlert
 import app.lightsky.domain.radarMaps
 import app.lightsky.domain.alertSettings
 import app.lightsky.domain.sentAlert
+import app.lightsky.domain.climateNormal
+import app.lightsky.domain.forecastUncertainty
+import java.time.LocalDate
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import app.lightsky.lightSkyApplication
+import app.lightsky.work.ScheduleAlerts
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.Job
@@ -47,9 +51,13 @@ data class appState(
     val recent: List<sentAlert> = emptyList(),
     val radar: radarMaps? = null,
     val temperatures: List<gridTemperature> = emptyList(),
+    val uncertainty: forecastUncertainty? = null,
+    val normals: Map<LocalDate, climateNormal> = emptyMap(),
 )
 
 private data class loadState(
+    val uncertainty: forecastUncertainty? = null,
+    val normals: Map<LocalDate, climateNormal> = emptyMap(),
     val radar: radarMaps? = null,
     val temperatures: List<gridTemperature> = emptyList(),
     val forecast: cached<forecast>? = null,
@@ -65,7 +73,11 @@ const val NoLocationMessage = "Light Sky needs your approximate location, or a p
 const val NoFixMessage = "Your location isn't available right now. Try again, or choose a place."
 const val OfflineMessage = "Can't reach the weather service. Check your connection and try again."
 
-class weatherViewModel(private val graph: appGraph, private val locationAllowed: () -> Boolean) : ViewModel() {
+class weatherViewModel(
+    private val graph: appGraph,
+    private val locationAllowed: () -> Boolean,
+    private val scheduleAlerts: (alertSettings) -> Unit = {},
+) : ViewModel() {
     private val load = MutableStateFlow(loadState(refreshing = true))
     private val results = MutableStateFlow<List<place>>(emptyList())
     private var refreshJob: Job? = null
@@ -75,7 +87,7 @@ class weatherViewModel(private val graph: appGraph, private val locationAllowed:
 
     val settings: StateFlow<appSettings> = graph.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, appSettings())
 
-    val state: StateFlow<appState> = combine(graph.settings.settings, load) { settings, l ->
+    val state: StateFlow<appState> = combine(graph.settings.settings, load, graph.recentAlerts) { settings, l, recent ->
         appState(
             now = nowState(
                 place = l.place,
@@ -90,10 +102,16 @@ class weatherViewModel(private val graph: appGraph, private val locationAllowed:
             needsLocation = l.needsLocation,
             radar = l.radar,
             temperatures = l.temperatures,
+            uncertainty = l.uncertainty,
+            normals = l.normals,
+            recent = recent,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), appState(nowState(null, null, null, appSettings())))
 
     init {
+        viewModelScope.launch {
+            graph.settings.settings.map { it.alerts.copy(snoozedUntil = null) }.distinctUntilChanged().collect { scheduleAlerts(it) }
+        }
         viewModelScope.launch {
             graph.settings.settings.map { it.selectedPlace }.distinctUntilChanged().drop(1).collect { Refresh(force = false) }
         }
@@ -118,9 +136,23 @@ class weatherViewModel(private val graph: appGraph, private val locationAllowed:
             }
             try {
                 val forecast = graph.forecasts.Forecast(point, forceRefresh = force)
-                load.update { it.copy(forecast = forecast, place = selected, refreshing = false, needsLocation = false) }
+                load.update {
+                    val moved = it.forecast?.value?.point != forecast.value.point
+                    it.copy(
+                        forecast = forecast,
+                        place = selected,
+                        refreshing = false,
+                        needsLocation = false,
+                        uncertainty = if (moved) null else it.uncertainty,
+                        normals = if (moved) emptyMap() else it.normals,
+                        radar = if (moved) null else it.radar,
+                        temperatures = if (moved) emptyList() else it.temperatures,
+                    )
+                }
                 val nowcast = graph.nowcasts.Nowcast(point, forecast.value.minutely15)
                 load.update { it.copy(nowcast = nowcast) }
+                val alerts = graph.ActiveAlertsFor(point)
+                load.update { it.copy(alerts = alerts) }
             } catch (e: IOException) {
                 load.update { it.copy(refreshing = false, error = OfflineMessage) }
             }
@@ -138,6 +170,29 @@ class weatherViewModel(private val graph: appGraph, private val locationAllowed:
                 emptyList()
             }
             if (grid.isNotEmpty()) load.update { it.copy(temperatures = grid) }
+        }
+    }
+
+    private val historyFlow = MutableStateFlow(historyState(LocalDate.now().minusYears(1)))
+    val history: StateFlow<historyState> = historyFlow.asStateFlow()
+
+    private fun Point() = load.value.place?.point ?: load.value.forecast?.value?.point
+
+    fun LoadDay(date: LocalDate) {
+        val point = Point() ?: return
+        viewModelScope.launch {
+            if (load.value.uncertainty == null) graph.insights.Uncertainty(point)?.let { u -> load.update { it.copy(uncertainty = u) } }
+            if (date !in load.value.normals) graph.insights.Normal(point, date)?.let { n -> load.update { it.copy(normals = it.normals + (date to n)) } }
+        }
+    }
+
+    fun LoadHistory(date: LocalDate) {
+        val point = Point() ?: return
+        historyFlow.value = historyState(date, loading = true)
+        viewModelScope.launch {
+            val day = graph.insights.Past(point, date)
+            val normal = graph.insights.Normal(point, date)
+            historyFlow.value = historyState(date, day, normal, loading = false, failed = day == null)
         }
     }
 
@@ -189,9 +244,13 @@ class weatherViewModel(private val graph: appGraph, private val locationAllowed:
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as lightSkyApplication
-                weatherViewModel(app.graph) {
-                    ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                }
+                weatherViewModel(
+                    app.graph,
+                    locationAllowed = {
+                        ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    },
+                    scheduleAlerts = { ScheduleAlerts(app, it) },
+                )
             }
         }
     }

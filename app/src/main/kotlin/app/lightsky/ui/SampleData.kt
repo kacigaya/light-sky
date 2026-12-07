@@ -14,6 +14,11 @@ import app.lightsky.domain.weatherAlert
 import app.lightsky.domain.alertSeverity
 import app.lightsky.domain.alertKind
 import app.lightsky.domain.sentAlert
+import app.lightsky.domain.climateNormal
+import app.lightsky.domain.dayUncertainty
+import app.lightsky.domain.forecastUncertainty
+import app.lightsky.domain.pastDay
+import app.lightsky.domain.temperatureBand
 import app.lightsky.domain.radarFrame
 import app.lightsky.domain.radarMaps
 import java.time.Instant
@@ -102,6 +107,26 @@ val SampleAlerts = listOf(
 )
 
 val SampleSettings = appSettings()
+
+val SampleUncertainty = forecastUncertainty(
+    hourly = (0..23).map { hour ->
+        val t = 9.0 + 6.5 * sin(PI * (hour - 8) / 14).coerceAtLeast(-0.3)
+        val spread = 0.8 + hour * 0.06
+        temperatureBand(SampleToday.atTime(hour, 0).atZone(SampleZone).toInstant(), t - spread, t, t + spread)
+    },
+    daily = listOf(dayUncertainty(SampleToday, 14.6, 16.8, 8.1, 9.7, wetChance = 85, members = 40)),
+)
+
+val SampleNormal = climateNormal(
+    date = SampleToday,
+    usualHighC = 4.2,
+    usualLowC = -0.8,
+    recordHigh = pastDay(LocalDate.of(2015, 12, 6), skyCondition.PartlyCloudy, 6.0, 14.3, 0.0),
+    recordLow = pastDay(LocalDate.of(2002, 12, 8), skyCondition.Clear, -16.9, -8.2, 0.0),
+    years = 30,
+)
+
+val SamplePastDay = pastDay(LocalDate.of(2016, 7, 14), skyCondition.Storm, 17.2, 29.4, 21.6)
 
 val SampleMaps = radarMaps(
     host = "sample",

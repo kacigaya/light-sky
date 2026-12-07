@@ -2,6 +2,7 @@ package app.lightsky.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
@@ -60,6 +61,9 @@ data object settingsKey : NavKey
 @Serializable
 data class dayKey(val epochDay: Long) : NavKey
 
+@Serializable
+data object historyKey : NavKey
+
 @Composable
 fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewModel.Factory)) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -69,6 +73,16 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.Refresh(force = false) }
     val askLocation = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val changeAlerts = { alerts: alertSettings ->
+        val wantsAny = alerts.rainStarting || alerts.rainStopping || alerts.severeWeather || alerts.dailySummary
+        if (wantsAny && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        viewModel.UpdateAlerts(alerts)
+    }
 
     LaunchedEffect(Unit) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -87,9 +101,13 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                     onRefresh = { viewModel.Refresh() },
                     onOpenDay = { backStack.add(dayKey(it.toEpochDay())) },
                     onAllowLocation = askLocation,
-                    onAlertSettings = viewModel::UpdateAlerts,
+                    onAlertSettings = changeAlerts,
                     onSnooze = viewModel::Snooze,
                     onRadarShown = viewModel::LoadRadar,
+                    onHistory = {
+                        viewModel.LoadHistory(viewModel.history.value.date)
+                        backStack.add(historyKey)
+                    },
                 )
             }
             entry<placesKey> {
@@ -109,9 +127,25 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                 SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() })
             }
             entry<dayKey> { key ->
+                val date = LocalDate.ofEpochDay(key.epochDay)
+                LaunchedEffect(date) { viewModel.LoadDay(date) }
                 DayScreen(
                     state = state.now,
-                    date = LocalDate.ofEpochDay(key.epochDay),
+                    date = date,
+                    onBack = { backStack.removeLastOrNull() },
+                    uncertainty = state.uncertainty,
+                    normal = state.normals[date],
+                )
+            }
+            entry<historyKey> {
+                val history by viewModel.history.collectAsStateWithLifecycle()
+                val zone = state.now.forecast?.zone ?: ZoneId.systemDefault()
+                HistoryScreen(
+                    state = history,
+                    settings = settings,
+                    placeTitle = PlaceTitle(state.now.place),
+                    latest = LocalDate.now(zone).minusDays(5),
+                    onPick = viewModel::LoadHistory,
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
@@ -130,6 +164,7 @@ fun HomeScreen(
     onAlertSettings: (alertSettings) -> Unit = {},
     onSnooze: () -> Unit = {},
     onRadarShown: () -> Unit = {},
+    onHistory: () -> Unit = {},
     startTab: Int = NowTab,
     radarOffset: Float = 0f,
     radarMap: (@Composable (radarView?, Int, Pair<Int, Double?>, Modifier) -> Unit)? = null,
@@ -177,7 +212,7 @@ fun HomeScreen(
     ) { padding ->
         Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { shown ->
             when (shown) {
-                NowTab -> NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, onAllowLocation = onAllowLocation, needsLocation = state.needsLocation)
+                NowTab -> NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory)
                 RadarTab -> {
                     val now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now()
                     val center = state.now.place?.point ?: forecast?.point

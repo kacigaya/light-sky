@@ -42,6 +42,8 @@ import app.lightsky.R
 import app.lightsky.domain.ConditionLabel
 import app.lightsky.domain.DaySummary
 import app.lightsky.domain.appSettings
+import app.lightsky.domain.climateNormal
+import app.lightsky.domain.forecastUncertainty
 import app.lightsky.domain.hourForecast
 import java.time.LocalDate
 import java.time.ZoneId
@@ -49,7 +51,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun DayScreen(state: nowState, date: LocalDate, onBack: () -> Unit) {
+fun DayScreen(
+    state: nowState,
+    date: LocalDate,
+    onBack: () -> Unit,
+    uncertainty: forecastUncertainty? = null,
+    normal: climateNormal? = null,
+) {
     val forecast = state.forecast
     val day = forecast?.daily?.firstOrNull { it.date == date }
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
@@ -95,6 +103,11 @@ fun DayScreen(state: nowState, date: LocalDate, onBack: () -> Unit) {
             if (hours.size >= 2) {
                 item { HourlyChart(hours, forecast.zone, units, is24Hour) }
             }
+            uncertainty?.daily?.firstOrNull { it.date == date }?.let { spread ->
+                val bands = uncertainty.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == date }
+                item { ConfidenceCard(spread, bands, units.temperature) }
+            }
+            normal?.let { item { NormalCard(it, day.maxC, units.temperature) } }
             item {
                 val tiles = listOf(
                     Triple(R.drawable.ic_umbrella, "Chance of rain", "${day.precipitationProbability}%"),

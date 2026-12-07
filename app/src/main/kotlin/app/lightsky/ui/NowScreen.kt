@@ -91,6 +91,7 @@ fun NowScreen(
     modifier: Modifier = Modifier,
     onAllowLocation: () -> Unit = {},
     needsLocation: Boolean = false,
+    onHistory: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
@@ -140,7 +141,7 @@ fun NowScreen(
             },
         ) {
             when {
-                forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay)
+                forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory)
                 state.error != null && needsLocation -> ErrorState(state.error, onAllowLocation, "Allow location", "Choose a place", onSearch)
                 state.error != null -> ErrorState(state.error, onRefresh, secondaryLabel = "Choose a place", onSecondary = onSearch)
                 else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
@@ -171,7 +172,7 @@ fun ErrorState(
 }
 
 @Composable
-private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean, bottom: Dp, onOpenDay: (LocalDate) -> Unit) {
+private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean, bottom: Dp, onOpenDay: (LocalDate) -> Unit, onHistory: () -> Unit) {
     val gutter = Modifier.padding(horizontal = 16.dp)
     val hours = remember(forecast) {
         forecast.hourly.filter { it.time.isAfter(forecast.current.time.minusSeconds(3600)) }.take(24)
@@ -185,6 +186,13 @@ private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean,
         if (hours.isNotEmpty()) item { HourlyStrip(hours, forecast.zone, state.settings, is24Hour) }
         item { DetailGrid(forecast, state.settings, gutter) }
         if (forecast.daily.isNotEmpty()) item { WeekList(forecast, state.settings, onOpenDay, gutter) }
+        item {
+            OutlinedButton(onClick = onHistory, shapes = ButtonDefaults.shapes(), modifier = gutter.fillMaxWidth()) {
+                Icon(painterResource(R.drawable.ic_history), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text("Past weather")
+            }
+        }
     }
 }
 
