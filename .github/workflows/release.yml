@@ -34,9 +34,9 @@ jobs:
             [ -n "${!name:-}" ] || { echo "::error::Secret $name is not set"; exit 1; }
           done
           export LIGHTSKY_KEYSTORE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$LIGHTSKY_KEYSTORE"' EXIT
           printf '%s' "$LIGHTSKY_KEYSTORE_BASE64" | base64 -d > "$LIGHTSKY_KEYSTORE"
           ./gradlew :app:assembleRelease
-          rm "$LIGHTSKY_KEYSTORE"
       - name: Verify and package
         run: |
           version="${GITHUB_REF_NAME#v}"

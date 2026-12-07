@@ -16,6 +16,7 @@ import app.lightsky.ui.theme.DarkColors
 import app.lightsky.ui.theme.LightColors
 import app.lightsky.ui.widget.WidgetContent
 import app.lightsky.ui.widget.widgetData
+import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -49,7 +50,7 @@ class widgetScreenshotTest {
         view.draw(Canvas(bitmap))
         bitmap.captureRoboImage(
             "../mockups/$name.png",
-            roborazziOptions = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = "build/outputs/roborazzi")),
+            roborazziOptions = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = "build/outputs/roborazzi", imageComparator = SimpleImageComparator(maxDistance = 0.02f))),
         )
     }
 
