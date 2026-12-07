@@ -28,6 +28,11 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 
 On this host `./gradlew :app:installDebug` fails ("Could not create ADB Bridge"). Install with `adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk`. Verified 2026-12-07: debug APK 60 MB, release APK 44 MB (no ABI splits; add them only above 60 MB). The release build (R8, no extra keep rules) was checked on the emulator 2026-12-07: place search, forecast, nowcast and MapLibre radar work, no crash logs.
 
+## CI and releases
+
+- `.github/workflows/ci.yml`: `testDebugUnitTest`, `lintDebug`, `assembleDebug` on pull requests and pushes to `main`. Uploads `app/build/reports/` and `app/build/outputs/roborazzi/` on failure.
+- `.github/workflows/release.yml`: on a `v<version>` tag, `tools/release-notes.sh` checks that `versionName` matches and takes the notes from the `CHANGELOG.md` section. Then it tests, builds a signed release APK, checks it with `apksigner`, and publishes `light-sky-<version>.apk` and `SHA256SUMS.txt`. `0.x` and `-` versions are pre-releases. Repository secrets: `LIGHTSKY_KEYSTORE_BASE64`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, `LIGHTSKY_KEY_PASSWORD`.
+
 ## Rules
 
 - Background work (`work/`): `rainAlertWorker` every 15 min only while a rain or severe alert is on, `dailySummaryWorker` at 07:00 only when enabled. `ScheduleAlerts` is called from `weatherViewModel` whenever alert settings change. The widget (`ui/widget/`) refreshes after app refreshes and after each alert check, reusing cached data; Glance rows hold at most 10 children.

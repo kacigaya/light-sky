@@ -45,9 +45,9 @@
 
 <h2 id="install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-install.svg"><img src="assets/readme/light/h-install.svg" alt="Install"></picture></h2>
 
-Download `light-sky-<version>-debug.apk` from the [newest release](https://github.com/kacigaya/light-sky/releases), then open it on your phone. The app needs Android 8.0 or later. Alpha releases are pre-releases.
+Download `light-sky-<version>.apk` from the [newest release](https://github.com/kacigaya/light-sky/releases), then open it on your phone. The app needs Android 8.0 or later. Alpha releases are pre-releases.
 
-The alpha APKs are signed with a debug key, because release signing is not set up yet. The first release signed with the release key will need you to uninstall the alpha first.
+Releases after 0.1.0 are signed with the release key. Version 0.1.0 was signed with a debug key, so uninstall it before you install a later release.
 
 <h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
 
@@ -83,6 +83,13 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 - Code: `app/src/main/kotlin/app/lightsky/` has `domain/` (shared types and pure logic), `data/` (API clients, caches, settings, location), `work/` (alert workers), and `ui/` (Compose screens, the view model, and the widget). [docs/architecture.md](docs/architecture.md) explains the data flow, the nowcast, and the caching.
 - Tests: `:app:testDebugUnitTest` runs the unit tests, the screenshot tests, and the accessibility tests. The unit tests use real API responses recorded in `app/src/test/resources/`. The screenshot tests use Robolectric and Roborazzi, and compare the screens and the widget with the images in `mockups/`. To record new images after an intended change, add `-Proborazzi.test.record=true`.
 - Release builds: `./gradlew :app:assembleRelease` shrinks the app with R8. Set `LIGHTSKY_KEYSTORE`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, and `LIGHTSKY_KEY_PASSWORD` to sign it. If any value is missing, the release APK stays unsigned. Keep keys outside the repository.
+- CI: `.github/workflows/ci.yml` runs the unit tests, the screenshot tests, lint, and the debug build on each pull request and each push to `main`.
+- Releases: `.github/workflows/release.yml` publishes a GitHub release when you push a `v<version>` tag. Versions `0.x` and versions with a `-` become pre-releases. To release:
+  1. Set `versionName` and increase `versionCode` in `app/build.gradle.kts`.
+  2. Add a `## <version> (<date>)` section to `CHANGELOG.md`. It becomes the release notes.
+  3. Push the commit, then push the tag: `git tag v<version> && git push origin v<version>`.
+
+  The workflow needs four repository secrets: `LIGHTSKY_KEYSTORE_BASE64` (the keystore, from `base64 -w0 release.jks`), `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, and `LIGHTSKY_KEY_PASSWORD`. Without them the release fails, and no unsigned APK is published.
 - Icons: `cd tools/icons && npm install && npm run build` draws the app icons; `npm run launcher` draws the app icon.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.
 

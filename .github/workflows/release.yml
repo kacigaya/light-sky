@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Install Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Check version and changelog
+        run: tools/release-notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+      - name: Test and lint
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+      - name: Build signed APK
+        env:
+          LIGHTSKY_KEYSTORE_BASE64: ${{ secrets.LIGHTSKY_KEYSTORE_BASE64 }}
+          LIGHTSKY_KEYSTORE_PASSWORD: ${{ secrets.LIGHTSKY_KEYSTORE_PASSWORD }}
+          LIGHTSKY_KEY_ALIAS: ${{ secrets.LIGHTSKY_KEY_ALIAS }}
+          LIGHTSKY_KEY_PASSWORD: ${{ secrets.LIGHTSKY_KEY_PASSWORD }}
+        run: |
+          for name in LIGHTSKY_KEYSTORE_BASE64 LIGHTSKY_KEYSTORE_PASSWORD LIGHTSKY_KEY_ALIAS LIGHTSKY_KEY_PASSWORD; do
+            [ -n "${!name:-}" ] || { echo "::error::Secret $name is not set"; exit 1; }
+          done
+          export LIGHTSKY_KEYSTORE="$RUNNER_TEMP/release.jks"
+          printf '%s' "$LIGHTSKY_KEYSTORE_BASE64" | base64 -d > "$LIGHTSKY_KEYSTORE"
+          ./gradlew :app:assembleRelease
+          rm "$LIGHTSKY_KEYSTORE"
+      - name: Verify and package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          apk="light-sky-$version.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+          sha256sum "$apk" > SHA256SUMS.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          prerelease=()
+          case "$version" in 0.*|*-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag "${prerelease[@]}" \
+            --title "Light Sky $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
+            "light-sky-$version.apk" SHA256SUMS.txt
