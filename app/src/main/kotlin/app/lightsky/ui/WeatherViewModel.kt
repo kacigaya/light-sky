@@ -28,6 +28,8 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import app.lightsky.lightSkyApplication
 import app.lightsky.work.ScheduleAlerts
+import app.lightsky.ui.widget.lightSkyWidget
+import androidx.glance.appwidget.updateAll
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.Job
@@ -77,6 +79,7 @@ class weatherViewModel(
     private val graph: appGraph,
     private val locationAllowed: () -> Boolean,
     private val scheduleAlerts: (alertSettings) -> Unit = {},
+    private val refreshWidgets: suspend () -> Unit = {},
 ) : ViewModel() {
     private val load = MutableStateFlow(loadState(refreshing = true))
     private val results = MutableStateFlow<List<place>>(emptyList())
@@ -153,6 +156,7 @@ class weatherViewModel(
                 load.update { it.copy(nowcast = nowcast) }
                 val alerts = graph.ActiveAlertsFor(point)
                 load.update { it.copy(alerts = alerts) }
+                refreshWidgets()
             } catch (e: IOException) {
                 load.update { it.copy(refreshing = false, error = OfflineMessage) }
             }
@@ -250,6 +254,7 @@ class weatherViewModel(
                         ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                     },
                     scheduleAlerts = { ScheduleAlerts(app, it) },
+                    refreshWidgets = { lightSkyWidget().updateAll(app) },
                 )
             }
         }

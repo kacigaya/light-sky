@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import app.lightsky.R
 
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = Color(0xFF315BB1),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFDAE2FF),
@@ -69,7 +69,7 @@ private val LightColors = lightColorScheme(
     onTertiaryFixed = Color(0xFF281900),
     onTertiaryFixedVariant = Color(0xFF604100),
 )
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = Color(0xFFB1C5FF),
     onPrimary = Color(0xFF002C70),
     primaryContainer = Color(0xFF0E4298),

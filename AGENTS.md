@@ -27,6 +27,8 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 
 ## Rules
 
+- Background work (`work/`): `rainAlertWorker` every 15 min only while a rain or severe alert is on, `dailySummaryWorker` at 07:00 only when enabled. `ScheduleAlerts` is called from `weatherViewModel` whenever alert settings change. The widget (`ui/widget/`) refreshes after app refreshes and after each alert check, reusing cached data; Glance rows hold at most 10 children.
+
 - Nowcast order (`nowcastRepository`): MET Norway inside lat 54–72, lon 3–32 when its radar coverage is ok; else LibreWXR point tiles (`/256/8/{lat}/{lon}/255/0_0.png`, raw grayscale, dBZ = pixel / 2 − 32, Marshall-Palmer A 200, B 1.6); else Open-Meteo `minutely_15`. Results are cached 5 minutes. Point-tile coordinates must contain a dot, or the server reads them as tile indices.
 - The radar map uses OpenFreeMap `positron` (light) and `dark` styles, LibreWXR radar tiles with color scheme 2 (`/256/{z}/{x}/{y}/2/1_1.png`, max zoom 10) and satellite tiles (`/0/0_0.png`). MapLibre does not render under Robolectric, so `RadarScreen` takes the map as a slot and the screenshot tests pass `SampleRadarMap`.
 

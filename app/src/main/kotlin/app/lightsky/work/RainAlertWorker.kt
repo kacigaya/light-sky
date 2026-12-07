@@ -18,10 +18,13 @@ import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerializationException
+import androidx.glance.appwidget.updateAll
+import app.lightsky.ui.widget.lightSkyWidget
 
 class rainAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): ListenableWorker.Result = try {
         Check((applicationContext as lightSkyApplication).graph)
+        lightSkyWidget().updateAll(applicationContext)
         ListenableWorker.Result.success()
     } catch (error: CancellationException) {
         throw error

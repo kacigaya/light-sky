@@ -72,8 +72,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 ### M8 Historical weather ✅ (P2)
 - Open-Meteo archive: any past date; same day in past years; "warmer than usual" comparison.
 
-### M9 Widgets ⏳ (P1)
-- Glance widgets: current conditions, next hour.
+### M9 Widgets ✅ (P1)
+- One responsive Glance widget: current conditions at 2 × 2, plus next-hour summary and rain bars when wider.
 - Updates shared with the alert worker; no extra requests.
 
 ### M10 Quality ⏳ (P1)
