@@ -120,6 +120,6 @@ Every request carries the User-Agent `LightSky/<version> (Android; open source)`
 
 Weather data: [Open-Meteo](https://open-meteo.com) (CC BY 4.0), [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) public server (CC BY 4.0), and [MET Norway](https://api.met.no) (CC BY 4.0). Map: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Map rendering: [MapLibre](https://maplibre.org). The app text and the README images use the [Allo](https://allo.joshpuckett.me/) typeface by Josh Puckett, under the SIL Open Font License 1.1 ([licenses/Allo-OFL.txt](licenses/Allo-OFL.txt)). The app icons are drawn for Light Sky. The badge glyphs in this README are Material Symbols, under the Apache License 2.0.
 
-The license of the Light Sky code is to be decided. Light Sky is inspired by Dark Sky and is not affiliated with Dark Sky or Apple.
+The Light Sky code is free software under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`). Light Sky is inspired by Dark Sky and is not affiliated with Dark Sky or Apple.
 
 Version history is in [CHANGELOG.md](CHANGELOG.md). Planned features are in [ROADMAP.md](ROADMAP.md).

@@ -89,4 +89,4 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Adaptive layout for tablets and foldables: `WideNavigationRail`, two-pane Now and Radar. (P2)
 - Baseline profile for startup and first radar frame. (P2)
 - Release pipeline: CI checks, signed GitHub releases. (P2)
-- A LICENSE for the code. (P1, owner decision)
+- A LICENSE for the code: GPL-3.0-or-later. ✅
