@@ -36,7 +36,7 @@ fun DaySummary(day: dayForecast, hourly: List<hourForecast>, zone: ZoneId): Stri
     val hourOf = { index: Int -> "%02d:00".format(hours[index].time.atZone(zone).hour) }
     if (wet.first()) {
         val dry = wet.indexOfFirst { !it }
-        if (wet.drop(dry).none { it }) return "$word until ${hourOf(dry)}"
+        return if (wet.drop(dry).none { it }) "$word until ${hourOf(dry)}" else "$word until ${hourOf(dry)}, then again later"
     }
     return "$word after ${hourOf(wet.indexOfFirst { it })}"
 }

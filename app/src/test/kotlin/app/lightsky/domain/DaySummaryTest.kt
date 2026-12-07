@@ -32,5 +32,8 @@ class daySummaryTest {
     fun ShowerInTheMiddle() = assertEquals("Rain after 10:00", DaySummary(Day(), Hours { it in 10..12 }, zone))
 
     @Test
+    fun RainReturns() = assertEquals("Rain until 03:00, then again later", DaySummary(Day(), Hours { it < 3 || it in 15..17 }, zone))
+
+    @Test
     fun WithoutHoursUsesTheCondition() = assertEquals("Overcast", DaySummary(Day(skyCondition.Cloudy), emptyList(), zone))
 }
