@@ -131,3 +131,28 @@ data class radarMaps(val host: String, val radar: List<radarFrame>, val satellit
 enum class alertKind { RainStarting, RainStopping, Severe, DailySummary }
 
 data class sentAlert(val kind: alertKind, val title: String, val detail: String, val time: Instant)
+
+data class temperatureBand(val time: Instant, val lowC: Double, val medianC: Double, val highC: Double)
+
+data class dayUncertainty(
+    val date: LocalDate,
+    val highLowC: Double,
+    val highHighC: Double,
+    val lowLowC: Double,
+    val lowHighC: Double,
+    val wetChance: Int,
+    val members: Int,
+)
+
+data class forecastUncertainty(val hourly: List<temperatureBand>, val daily: List<dayUncertainty>)
+
+data class pastDay(val date: LocalDate, val condition: skyCondition, val minC: Double, val maxC: Double, val precipitationMm: Double)
+
+data class climateNormal(
+    val date: LocalDate,
+    val usualHighC: Double,
+    val usualLowC: Double,
+    val recordHigh: pastDay,
+    val recordLow: pastDay,
+    val years: Int,
+)
