@@ -1,0 +1,12 @@
+{
+  "name": "light-sky-icons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node set.mjs build/svg ../../app/src/main/res/drawable"
+  },
+  "dependencies": {
+    "paper": "0.17.0",
+    "paperjs-offset": "2.2.2"
+  }
+}

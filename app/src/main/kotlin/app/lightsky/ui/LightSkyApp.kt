@@ -41,7 +41,7 @@ fun LightSkyApp(report: weatherReport = SampleWeather, startTab: Int = NowTab, r
                 ShortNavigationBarItem(
                     selected = tab == NowTab,
                     onClick = { tab = NowTab },
-                    icon = { Icon(painterResource(R.drawable.ic_partly_cloudy_day), contentDescription = null) },
+                    icon = { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) },
                     label = { Text("Now") },
                 )
                 ShortNavigationBarItem(
@@ -58,7 +58,7 @@ fun LightSkyApp(report: weatherReport = SampleWeather, startTab: Int = NowTab, r
                             badge = { Badge { Text("$ActiveAlerts") } },
                             modifier = Modifier.semantics { contentDescription = "$ActiveAlerts active alerts" },
                         ) {
-                            Icon(painterResource(R.drawable.ic_notifications), contentDescription = null)
+                            Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
                         }
                     },
                     label = { Text("Alerts") },

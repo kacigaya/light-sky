@@ -52,7 +52,7 @@ fun NowScreen(report: weatherReport, modifier: Modifier = Modifier) {
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(painterResource(R.drawable.ic_near_me), contentDescription = "Current location", Modifier.size(20.dp))
+                        Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = "Current location", Modifier.size(20.dp))
                         Text(report.place)
                     }
                 },
@@ -168,8 +168,8 @@ private fun HourChip(hour: hourForecast, current: Boolean) {
 @Composable
 private fun DetailGrid(report: weatherReport, modifier: Modifier = Modifier) {
     val rows = listOf(
-        listOf(R.drawable.ic_air to report.wind, R.drawable.ic_humidity_percentage to report.humidity),
-        listOf(R.drawable.ic_sunny to report.uvIndex, R.drawable.ic_visibility to report.visibility),
+        listOf(R.drawable.ic_wind to report.wind, R.drawable.ic_droplet to report.humidity),
+        listOf(R.drawable.ic_sun to report.uvIndex, R.drawable.ic_eye to report.visibility),
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->

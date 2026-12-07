@@ -55,15 +55,15 @@ private val AlertTypes = listOf(
     Triple(R.drawable.ic_umbrella, "Rain starting soon", "Up to 60 min ahead, for your exact location"),
     Triple(R.drawable.ic_check, "Rain stopping", "When it is dry enough to head out"),
     Triple(R.drawable.ic_warning, "Severe weather", "Official warnings for your area"),
-    Triple(R.drawable.ic_schedule, "Daily summary", "Every morning at 07:00"),
+    Triple(R.drawable.ic_clock, "Daily summary", "Every morning at 07:00"),
 )
 
 private val Sensitivities = listOf("Any rain", "Moderate", "Heavy only")
 
 private val RecentAlerts = listOf(
     Triple(R.drawable.ic_check, "Rain stopped", "Today 09:32 · lasted 20 min"),
-    Triple(R.drawable.ic_rainy, "Rain started", "Today 09:12 · light"),
-    Triple(R.drawable.ic_thunderstorm, "Thunderstorm warning ended", "Yesterday 23:40"),
+    Triple(R.drawable.ic_rain, "Rain started", "Today 09:12 · light"),
+    Triple(R.drawable.ic_storm, "Thunderstorm warning ended", "Yesterday 23:40"),
 )
 
 @Composable
@@ -182,7 +182,7 @@ private fun RainAlertCard(summary: String, onOpenRadar: () -> Unit) {
                     Text("Open radar")
                 }
                 OutlinedButton(onClick = {}, shapes = ButtonDefaults.shapes()) {
-                    Icon(painterResource(R.drawable.ic_snooze), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                    Icon(painterResource(R.drawable.ic_alarm_clock), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text("Snooze 1 h")
                 }

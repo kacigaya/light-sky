@@ -166,13 +166,13 @@ fun RadarScreen(report: weatherReport, modifier: Modifier = Modifier, startOffse
             expandedShadowElevation = FloatingElevation,
         ) {
             IconButton(onClick = { zoom = MinZoom; pan = Offset.Zero }) {
-                Icon(painterResource(R.drawable.ic_my_location), contentDescription = "Center on my location")
+                Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my location")
             }
             IconButton(onClick = { zoom = (zoom * 1.5f).coerceAtMost(MaxZoom) }) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = "Zoom in")
+                Icon(painterResource(R.drawable.ic_plus), contentDescription = "Zoom in")
             }
             IconButton(onClick = { zoom = (zoom / 1.5f).coerceAtLeast(MinZoom); pan = Offset.Zero }) {
-                Icon(painterResource(R.drawable.ic_remove), contentDescription = "Zoom out")
+                Icon(painterResource(R.drawable.ic_minus), contentDescription = "Zoom out")
             }
         }
         Surface(
@@ -205,7 +205,7 @@ fun RadarScreen(report: weatherReport, modifier: Modifier = Modifier, startOffse
                         modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
                     ) {
                         Icon(
-                            painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                            painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
                             contentDescription = if (playing) "Pause radar" else "Play radar",
                             modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
                         )

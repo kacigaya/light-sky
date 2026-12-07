@@ -37,13 +37,23 @@ import app.lightsky.data.RainLevel
 import app.lightsky.data.skyCondition
 
 fun ConditionIcon(condition: skyCondition) = when (condition) {
-    skyCondition.Clear -> R.drawable.ic_clear_day
-    skyCondition.PartlyCloudy -> R.drawable.ic_partly_cloudy_day
+    skyCondition.Clear -> R.drawable.ic_sun
+    skyCondition.PartlyCloudy -> R.drawable.ic_sun_cloud
     skyCondition.Cloudy -> R.drawable.ic_cloud
-    skyCondition.LightRain -> R.drawable.ic_rainy_light
-    skyCondition.Rain -> R.drawable.ic_rainy
-    skyCondition.Storm -> R.drawable.ic_thunderstorm
-    skyCondition.ClearNight -> R.drawable.ic_bedtime
+    skyCondition.LightRain -> R.drawable.ic_drizzle
+    skyCondition.Rain -> R.drawable.ic_rain
+    skyCondition.Storm -> R.drawable.ic_storm
+    skyCondition.ClearNight -> R.drawable.ic_moon
+}
+
+fun ConditionLargeIcon(condition: skyCondition) = when (condition) {
+    skyCondition.Clear -> R.drawable.ic_sun_large
+    skyCondition.PartlyCloudy -> R.drawable.ic_sun_cloud_large
+    skyCondition.Cloudy -> R.drawable.ic_cloud_large
+    skyCondition.LightRain -> R.drawable.ic_drizzle_large
+    skyCondition.Rain -> R.drawable.ic_rain_large
+    skyCondition.Storm -> R.drawable.ic_storm_large
+    skyCondition.ClearNight -> R.drawable.ic_moon_large
 }
 
 @Composable
@@ -59,7 +69,7 @@ fun ConditionBadge(condition: skyCondition, modifier: Modifier = Modifier) {
     }
     Box(modifier.background(container, polygon.toShape()), contentAlignment = Alignment.Center) {
         Icon(
-            painterResource(ConditionIcon(condition)),
+            painterResource(ConditionLargeIcon(condition)),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(0.48f),
             tint = contentColorFor(container),
