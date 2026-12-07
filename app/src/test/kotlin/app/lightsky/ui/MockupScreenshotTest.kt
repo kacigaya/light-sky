@@ -1,0 +1,126 @@
+package app.lightsky.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import app.lightsky.ui.theme.LightSkyTheme
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "en-rUS-w412dp-h915dp-xxhdpi")
+class mockupScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f) {
+        compose.setContent {
+            LightSkyTheme(darkTheme = dark, dynamicColor = false) {
+                val scheme = MaterialTheme.colorScheme
+                DeviceChrome(if (tab == RadarTab) scheme.surfaceContainer else scheme.surface) {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                        LightSkyApp(startTab = tab, radarOffset = radarOffset)
+                    }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage(
+            "../mockups/$name.png",
+            roborazziOptions = RoborazziOptions(
+                compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = "build/outputs/roborazzi"),
+            ),
+        )
+    }
+
+    @Composable
+    private fun DeviceChrome(statusBar: Color, content: @Composable () -> Unit) {
+        val scheme = MaterialTheme.colorScheme
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().background(statusBar).height(36.dp).padding(horizontal = 28.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("14:20", Modifier.weight(1f), color = scheme.onSurface, style = MaterialTheme.typography.labelLarge)
+                Canvas(Modifier.size(width = 24.dp, height = 12.dp)) {
+                    val body = Size(size.width - 3.dp.toPx(), size.height)
+                    drawRoundRect(scheme.onSurface.copy(alpha = 0.3f), size = body, cornerRadius = CornerRadius(3.dp.toPx()))
+                    drawRoundRect(scheme.onSurface, size = Size(body.width * 0.72f, body.height), cornerRadius = CornerRadius(3.dp.toPx()))
+                    drawRoundRect(
+                        scheme.onSurface.copy(alpha = 0.3f),
+                        topLeft = Offset(body.width + 1.dp.toPx(), size.height * 0.3f),
+                        size = Size(2.dp.toPx(), size.height * 0.4f),
+                        cornerRadius = CornerRadius(1.dp.toPx()),
+                    )
+                }
+            }
+            Box(Modifier.weight(1f)) { content() }
+            Box(Modifier.fillMaxWidth().background(scheme.surfaceContainer).height(24.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 108.dp, height = 4.dp).background(scheme.onSurface, CircleShape))
+            }
+        }
+    }
+
+    @Test
+    fun NowLight() = Capture("now-light", NowTab)
+
+    @Test
+    fun NowDark() = Capture("now-dark", NowTab, dark = true)
+
+    @Test
+    @Config(qualifiers = "+h1680dp")
+    fun NowFullPage() = Capture("now-full-light", NowTab)
+
+    @Test
+    @Config(qualifiers = "+h1680dp")
+    fun NowFullPageDark() = Capture("now-full-dark", NowTab, dark = true)
+
+    @Test
+    @Config(qualifiers = "+h2400dp")
+    fun NowLargeText() = Capture("now-large-text", NowTab, fontScale = 2f)
+
+    @Test
+    fun RadarLight() = Capture("radar-light", RadarTab, radarOffset = 20f)
+
+    @Test
+    fun RadarDark() = Capture("radar-dark", RadarTab, dark = true, radarOffset = 20f)
+
+    @Test
+    fun AlertsLight() = Capture("alerts-light", AlertsTab)
+
+    @Test
+    fun AlertsDark() = Capture("alerts-dark", AlertsTab, dark = true)
+
+    @Test
+    @Config(qualifiers = "+h1280dp")
+    fun AlertsFullPage() = Capture("alerts-full-light", AlertsTab)
+}
