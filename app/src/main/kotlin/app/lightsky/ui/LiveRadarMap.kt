@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import kotlin.math.abs
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.luminance
@@ -110,6 +111,13 @@ fun LiveRadarMap(
             val here = rememberGeoJsonSource(GeoJsonData.Features(Point(Position(center.longitude, center.latitude))))
             CircleLayer(id = "here-halo", source = here, color = const(marker.copy(alpha = 0.2f)), radius = const(18.dp))
             CircleLayer(id = "here", source = here, color = const(marker), radius = const(7.dp), strokeColor = const(ring), strokeWidth = const(3.dp))
+        }
+    }
+    LaunchedEffect(center) {
+        val target = center ?: return@LaunchedEffect
+        val here = state.cameraPosition.center
+        if (abs(here.latitude - target.latitude) > 0.05 || abs(here.longitude - target.longitude) > 0.05) {
+            state.animateCamera(CameraUpdate(center = Position(target.longitude, target.latitude), zoom = StartZoom))
         }
     }
     LaunchedEffect(zoomRequest) {
