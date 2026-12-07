@@ -1,0 +1,133 @@
+package app.lightsky.domain
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+data class geoPoint(val latitude: Double, val longitude: Double)
+
+data class place(
+    val name: String,
+    val region: String?,
+    val point: geoPoint,
+    val isDeviceLocation: Boolean = false,
+)
+
+enum class skyCondition {
+    Clear,
+    PartlyCloudy,
+    Cloudy,
+    Fog,
+    Drizzle,
+    Rain,
+    HeavyRain,
+    Snow,
+    Sleet,
+    Storm,
+}
+
+data class currentWeather(
+    val time: Instant,
+    val temperatureC: Double,
+    val feelsLikeC: Double,
+    val condition: skyCondition,
+    val isDay: Boolean,
+    val humidityPercent: Int,
+    val dewPointC: Double,
+    val windSpeedKmh: Double,
+    val windGustKmh: Double,
+    val windDirectionDegrees: Int,
+    val uvIndex: Double,
+    val visibilityMeters: Double,
+    val pressureHpa: Double,
+)
+
+data class precipitationStep(val start: Instant, val precipitationMm: Double)
+
+data class hourForecast(
+    val time: Instant,
+    val temperatureC: Double,
+    val condition: skyCondition,
+    val isDay: Boolean,
+    val precipitationProbability: Int,
+    val precipitationMm: Double,
+)
+
+data class dayForecast(
+    val date: LocalDate,
+    val condition: skyCondition,
+    val minC: Double,
+    val maxC: Double,
+    val precipitationProbability: Int,
+    val precipitationSumMm: Double,
+    val sunrise: Instant?,
+    val sunset: Instant?,
+    val uvIndexMax: Double,
+    val windMaxKmh: Double,
+)
+
+data class forecast(
+    val point: geoPoint,
+    val zone: ZoneId,
+    val fetchedAt: Instant,
+    val current: currentWeather,
+    val minutely15: List<precipitationStep>,
+    val hourly: List<hourForecast>,
+    val daily: List<dayForecast>,
+)
+
+enum class nowcastSource { MetNorway, LibreWxr, OpenMeteo }
+
+data class nowcast(
+    val start: Instant,
+    val ratesMmPerHour: List<Float>,
+    val source: nowcastSource,
+)
+
+enum class alertSeverity { Minor, Moderate, Severe, Extreme, Unknown }
+
+data class weatherAlert(
+    val title: String,
+    val severity: alertSeverity,
+    val start: Instant?,
+    val end: Instant?,
+    val description: String,
+    val regions: String,
+    val uri: String,
+)
+
+data class cached<T>(val value: T, val fetchedAt: Instant, val isStale: Boolean)
+
+enum class temperatureUnit { Celsius, Fahrenheit }
+enum class windUnit { KilometersPerHour, MilesPerHour, MetersPerSecond, Knots }
+enum class precipitationUnit { Millimeters, Inches }
+enum class themeMode { System, Light, Dark }
+enum class rainSensitivity { AnyRain, Moderate, HeavyOnly }
+
+data class alertSettings(
+    val rainStarting: Boolean = true,
+    val rainStopping: Boolean = false,
+    val severeWeather: Boolean = true,
+    val dailySummary: Boolean = false,
+    val sensitivity: rainSensitivity = rainSensitivity.AnyRain,
+    val snoozedUntil: Instant? = null,
+)
+
+data class appSettings(
+    val temperature: temperatureUnit = temperatureUnit.Celsius,
+    val wind: windUnit = windUnit.KilometersPerHour,
+    val precipitation: precipitationUnit = precipitationUnit.Millimeters,
+    val theme: themeMode = themeMode.System,
+    val dynamicColor: Boolean = true,
+    val alerts: alertSettings = alertSettings(),
+    val savedPlaces: List<place> = emptyList(),
+    val selectedPlace: place? = null,
+)
+
+data class radarFrame(val time: Instant, val path: String, val isForecast: Boolean)
+
+data class radarMaps(val host: String, val radar: List<radarFrame>, val satellite: List<radarFrame>)
+
+enum class alertKind { RainStarting, RainStopping, Severe, DailySummary }
+
+data class sentAlert(val kind: alertKind, val title: String, val detail: String, val time: Instant)
