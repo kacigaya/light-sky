@@ -38,18 +38,21 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "en-rUS-w412dp-h915dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "en-rGB-w412dp-h915dp-xxhdpi")
 class mockupScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f) {
+    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f) =
+        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab) { SampleHome(tab, radarOffset) }
+
+    private fun CaptureScreen(name: String, dark: Boolean = false, fontScale: Float = 1f, statusOnContainer: Boolean = false, screen: @Composable () -> Unit) {
         compose.setContent {
             LightSkyTheme(darkTheme = dark, dynamicColor = false) {
                 val scheme = MaterialTheme.colorScheme
-                DeviceChrome(if (tab == RadarTab) scheme.surfaceContainer else scheme.surface) {
+                DeviceChrome(if (statusOnContainer) scheme.surfaceContainer else scheme.surface) {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                        LightSkyApp(startTab = tab, radarOffset = radarOffset)
+                        screen()
                     }
                 }
             }
@@ -123,4 +126,25 @@ class mockupScreenshotTest {
     @Test
     @Config(qualifiers = "+h1280dp")
     fun AlertsFullPage() = Capture("alerts-full-light", AlertsTab)
+
+    @Test
+    fun DayLight() = CaptureScreen("day-light") { DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}) }
+
+    @Test
+    fun DayDark() = CaptureScreen("day-dark", dark = true) { DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}) }
+
+    @Test
+    fun SettingsLight() = CaptureScreen("settings-light") { SettingsScreen(SampleSettings, onChange = {}, onBack = {}) }
+
+    @Test
+    fun PlacesLight() = CaptureScreen("places-light") {
+        PlacesScreen(
+            SampleSettings.copy(savedPlaces = listOf(SamplePlace.copy(name = "Kreuzberg", region = "Berlin, Germany", isDeviceLocation = false))),
+            results = emptyList(),
+            onSearch = {},
+            onChoose = {},
+            onRemove = {},
+            onBack = {},
+        )
+    }
 }

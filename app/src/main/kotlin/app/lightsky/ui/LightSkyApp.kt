@@ -1,5 +1,9 @@
 package app.lightsky.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -13,27 +17,124 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import app.lightsky.R
-import app.lightsky.data.SampleWeather
-import app.lightsky.data.weatherReport
+import app.lightsky.domain.alertSettings
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.serialization.Serializable
 
 const val NowTab = 0
 const val RadarTab = 1
 const val AlertsTab = 2
 
-private const val ActiveAlerts = 2
+@Serializable
+data object homeKey : NavKey
+
+@Serializable
+data object placesKey : NavKey
+
+@Serializable
+data object settingsKey : NavKey
+
+@Serializable
+data class dayKey(val epochDay: Long) : NavKey
 
 @Composable
-fun LightSkyApp(report: weatherReport = SampleWeather, startTab: Int = NowTab, radarOffset: Float = 0f) {
+fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewModel.Factory)) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val results by viewModel.searchResults.collectAsStateWithLifecycle()
+    val backStack = rememberNavBackStack(homeKey)
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.Refresh(force = false) }
+    val askLocation = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+
+    LaunchedEffect(Unit) {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!granted && viewModel.settings.value.selectedPlace == null) askLocation() else viewModel.Refresh(force = false)
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryProvider = entryProvider {
+            entry<homeKey> {
+                HomeScreen(
+                    state = state,
+                    onSearch = { backStack.add(placesKey) },
+                    onSettings = { backStack.add(settingsKey) },
+                    onRefresh = { viewModel.Refresh() },
+                    onOpenDay = { backStack.add(dayKey(it.toEpochDay())) },
+                    onAllowLocation = askLocation,
+                    onAlertSettings = viewModel::UpdateAlerts,
+                    onSnooze = viewModel::Snooze,
+                )
+            }
+            entry<placesKey> {
+                PlacesScreen(
+                    settings = settings,
+                    results = results,
+                    onSearch = viewModel::Search,
+                    onChoose = {
+                        viewModel.Choose(it)
+                        backStack.removeLastOrNull()
+                    },
+                    onRemove = viewModel::Remove,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<settingsKey> {
+                SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<dayKey> { key ->
+                DayScreen(
+                    state = state.now,
+                    date = LocalDate.ofEpochDay(key.epochDay),
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+        },
+    )
+}
+
+@Composable
+fun HomeScreen(
+    state: appState,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    onAllowLocation: () -> Unit,
+    onAlertSettings: (alertSettings) -> Unit = {},
+    onSnooze: () -> Unit = {},
+    startTab: Int = NowTab,
+    radarOffset: Float = 0f,
+) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
+    val backState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+    NavigationBackHandler(state = backState, isBackEnabled = tab != NowTab, onBackCompleted = { tab = NowTab })
+    val forecast = state.now.forecast
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
@@ -54,11 +155,15 @@ fun LightSkyApp(report: weatherReport = SampleWeather, startTab: Int = NowTab, r
                     selected = tab == AlertsTab,
                     onClick = { tab = AlertsTab },
                     icon = {
-                        BadgedBox(
-                            badge = { Badge { Text("$ActiveAlerts") } },
-                            modifier = Modifier.semantics { contentDescription = "$ActiveAlerts active alerts" },
-                        ) {
+                        if (state.alerts.isEmpty()) {
                             Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
+                        } else {
+                            BadgedBox(
+                                badge = { Badge { Text("${state.alerts.size}") } },
+                                modifier = Modifier.semantics { contentDescription = "${state.alerts.size} active alerts" },
+                            ) {
+                                Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
+                            }
                         }
                     },
                     label = { Text("Alerts") },
@@ -68,9 +173,24 @@ fun LightSkyApp(report: weatherReport = SampleWeather, startTab: Int = NowTab, r
     ) { padding ->
         Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { shown ->
             when (shown) {
-                NowTab -> NowScreen(report)
-                RadarTab -> RadarScreen(report, startOffset = radarOffset)
-                else -> AlertsScreen(report, onOpenRadar = { tab = RadarTab })
+                NowTab -> NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, onAllowLocation = onAllowLocation, needsLocation = state.needsLocation)
+                RadarTab -> RadarScreen(
+                    nowcast = state.now.nowcast,
+                    now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now(),
+                    zone = forecast?.zone ?: ZoneId.systemDefault(),
+                    startOffset = radarOffset,
+                )
+                else -> AlertsScreen(
+                    placeTitle = PlaceTitle(state.now.place),
+                    nowcast = state.now.nowcast,
+                    alerts = state.alerts,
+                    settings = state.now.settings.alerts,
+                    recent = state.recent,
+                    onSettingsChange = onAlertSettings,
+                    onSnooze = onSnooze,
+                    onOpenRadar = { tab = RadarTab },
+                    now = forecast?.current?.time ?: Instant.now(),
+                )
             }
         }
     }

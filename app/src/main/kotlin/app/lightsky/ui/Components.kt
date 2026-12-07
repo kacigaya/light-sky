@@ -32,44 +32,50 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.data.RainIntensityLabel
-import app.lightsky.data.RainLevel
-import app.lightsky.data.skyCondition
+import app.lightsky.domain.RainIntensityLabel
+import app.lightsky.domain.RainLevel
+import app.lightsky.domain.skyCondition
 
-fun ConditionIcon(condition: skyCondition) = when (condition) {
-    skyCondition.Clear -> R.drawable.ic_sun
-    skyCondition.PartlyCloudy -> R.drawable.ic_sun_cloud
+fun ConditionIcon(condition: skyCondition, isDay: Boolean = true) = when (condition) {
+    skyCondition.Clear -> if (isDay) R.drawable.ic_sun else R.drawable.ic_moon
+    skyCondition.PartlyCloudy -> if (isDay) R.drawable.ic_sun_cloud else R.drawable.ic_moon_cloud
     skyCondition.Cloudy -> R.drawable.ic_cloud
-    skyCondition.LightRain -> R.drawable.ic_drizzle
+    skyCondition.Fog -> R.drawable.ic_fog
+    skyCondition.Drizzle -> R.drawable.ic_drizzle
     skyCondition.Rain -> R.drawable.ic_rain
+    skyCondition.HeavyRain -> R.drawable.ic_heavy_rain
+    skyCondition.Snow -> R.drawable.ic_snow
+    skyCondition.Sleet -> R.drawable.ic_sleet
     skyCondition.Storm -> R.drawable.ic_storm
-    skyCondition.ClearNight -> R.drawable.ic_moon
 }
 
-fun ConditionLargeIcon(condition: skyCondition) = when (condition) {
-    skyCondition.Clear -> R.drawable.ic_sun_large
-    skyCondition.PartlyCloudy -> R.drawable.ic_sun_cloud_large
+fun ConditionLargeIcon(condition: skyCondition, isDay: Boolean = true) = when (condition) {
+    skyCondition.Clear -> if (isDay) R.drawable.ic_sun_large else R.drawable.ic_moon_large
+    skyCondition.PartlyCloudy -> if (isDay) R.drawable.ic_sun_cloud_large else R.drawable.ic_moon_cloud_large
     skyCondition.Cloudy -> R.drawable.ic_cloud_large
-    skyCondition.LightRain -> R.drawable.ic_drizzle_large
+    skyCondition.Fog -> R.drawable.ic_fog_large
+    skyCondition.Drizzle -> R.drawable.ic_drizzle_large
     skyCondition.Rain -> R.drawable.ic_rain_large
+    skyCondition.HeavyRain -> R.drawable.ic_heavy_rain_large
+    skyCondition.Snow -> R.drawable.ic_snow_large
+    skyCondition.Sleet -> R.drawable.ic_sleet_large
     skyCondition.Storm -> R.drawable.ic_storm_large
-    skyCondition.ClearNight -> R.drawable.ic_moon_large
 }
 
 @Composable
-fun ConditionBadge(condition: skyCondition, modifier: Modifier = Modifier) {
+fun ConditionBadge(condition: skyCondition, isDay: Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val (polygon, container) = when (condition) {
-        skyCondition.Clear -> MaterialShapes.Sunny to scheme.tertiaryContainer
-        skyCondition.PartlyCloudy -> MaterialShapes.SoftBurst to scheme.tertiaryContainer
-        skyCondition.Cloudy -> MaterialShapes.Puffy to scheme.secondaryContainer
-        skyCondition.LightRain, skyCondition.Rain -> MaterialShapes.Cookie12Sided to scheme.primaryContainer
+        skyCondition.Clear -> if (isDay) MaterialShapes.Sunny to scheme.tertiaryContainer else MaterialShapes.Cookie4Sided to scheme.secondaryContainer
+        skyCondition.PartlyCloudy -> MaterialShapes.SoftBurst to if (isDay) scheme.tertiaryContainer else scheme.secondaryContainer
+        skyCondition.Cloudy, skyCondition.Fog -> MaterialShapes.Puffy to scheme.secondaryContainer
+        skyCondition.Drizzle, skyCondition.Rain, skyCondition.HeavyRain -> MaterialShapes.Cookie12Sided to scheme.primaryContainer
+        skyCondition.Snow, skyCondition.Sleet -> MaterialShapes.Flower to scheme.primaryContainer
         skyCondition.Storm -> MaterialShapes.Burst to scheme.tertiaryContainer
-        skyCondition.ClearNight -> MaterialShapes.Cookie4Sided to scheme.secondaryContainer
     }
     Box(modifier.background(container, polygon.toShape()), contentAlignment = Alignment.Center) {
         Icon(
-            painterResource(ConditionLargeIcon(condition)),
+            painterResource(ConditionLargeIcon(condition, isDay)),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(0.48f),
             tint = contentColorFor(container),
@@ -119,15 +125,15 @@ fun PrecipitationGraph(rainPerMinute: List<Float>, modifier: Modifier = Modifier
 }
 
 @Composable
-fun TemperatureRangeBar(low: Int, high: Int, weekLow: Int, weekHigh: Int, modifier: Modifier = Modifier) {
+fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Double, modifier: Modifier = Modifier) {
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val cool = MaterialTheme.colorScheme.primary
     val warm = MaterialTheme.colorScheme.tertiary
     Canvas(modifier.height(8.dp)) {
         val corner = CornerRadius(size.height / 2)
-        val span = (weekHigh - weekLow).coerceAtLeast(1).toFloat()
-        val start = size.width * (low - weekLow) / span
-        val end = size.width * (high - weekLow) / span
+        val span = (weekHigh - weekLow).coerceAtLeast(1.0).toFloat()
+        val start = size.width * (low - weekLow).toFloat() / span
+        val end = size.width * (high - weekLow).toFloat() / span
         drawRoundRect(track, cornerRadius = corner)
         drawRoundRect(
             Brush.horizontalGradient(listOf(cool, warm), 0f, size.width),

@@ -32,19 +32,21 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 ### M0 Mockups ✅
 - Now, Radar and Alerts screens on sample data, screenshot tests in light, dark and 200% text.
 
-### M1 Typography ✅
+### M1 Typography and icons ✅
 - Allo variable font (OFL 1.1, verified), optical size per role, emphasized styles.
+- Own icon set (outline + tint), see `ICONS.md`.
 
-### M2 Forecast data ⏳ (P0)
+### M2 Forecast data ✅ (P0)
 - HTTP client: HttpURLConnection, response cache, generic User-Agent, timeouts.
 - Open-Meteo forecast client and parser, domain model, unit tests on recorded responses.
 - Forecast repository: memory and disk cache with freshness windows, offline fallback.
 - Settings store (DataStore): units, theme, dynamic color, saved places, alert options.
 - Device location: platform `LocationManager`, coarse, last known first.
 
-### M3 Now screen on live data ⏳ (P0)
+### M3 Now screen on live data ✅ (P0)
 - Navigation 3 shell: Now, Radar, Alerts tabs; place search, day detail and settings destinations.
 - Loading, error and offline states; pull to refresh.
+- Day detail with hourly temperature and rain chance; settings for units, theme and dynamic color.
 - Place search with Open-Meteo geocoding; saved places.
 
 ### M4 Precipitation nowcasting ⏳ (P0)

@@ -1,0 +1,161 @@
+package app.lightsky.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import app.lightsky.R
+import app.lightsky.domain.appSettings
+import app.lightsky.domain.place
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+
+private const val SearchDelayMillis = 300L
+
+@Composable
+fun PlacesScreen(
+    settings: appSettings,
+    results: List<place>,
+    onSearch: (String) -> Unit,
+    onChoose: (place?) -> Unit,
+    onRemove: (place) -> Unit,
+    onBack: () -> Unit,
+) {
+    val text = rememberTextFieldState()
+    val searchState = rememberSearchBarState()
+    LaunchedEffect(text) {
+        snapshotFlow { text.text.toString() }.collectLatest {
+            delay(SearchDelayMillis)
+            onSearch(it)
+        }
+    }
+    val query = text.text.isNotBlank()
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Places") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), end = 16.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            item {
+                SearchBar(
+                    state = searchState,
+                    inputField = {
+                        SearchBarDefaults.InputField(
+                            textFieldState = text,
+                            searchBarState = searchState,
+                            onSearch = onSearch,
+                            placeholder = { Text("Search for a city") },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (query) {
+                item {
+                    PlaceGroup(if (results.isEmpty()) "No matches yet" else "Results") {
+                        results.forEachIndexed { index, place ->
+                            PlaceRow(place, index, results.size, selected = false, icon = R.drawable.ic_pin, onClick = { onChoose(place) })
+                        }
+                    }
+                }
+            } else {
+                item {
+                    PlaceGroup("Your places") {
+                        val count = settings.savedPlaces.size + 1
+                        SegmentedListItem(
+                            selected = settings.selectedPlace == null,
+                            onClick = { onChoose(null) },
+                            shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+                            colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                            leadingContent = { Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = null) },
+                            supportingContent = { Text("Approximate device location") },
+                        ) { Text("Current location") }
+                        settings.savedPlaces.forEachIndexed { index, place ->
+                            PlaceRow(
+                                place,
+                                index + 1,
+                                count,
+                                selected = settings.selectedPlace == place,
+                                icon = R.drawable.ic_pin,
+                                onClick = { onChoose(place) },
+                                onRemove = { onRemove(place) },
+                            )
+                        }
+                    }
+                }
+                item {
+                    Text(
+                        "Searching sends only the name you type to Open-Meteo. Your places stay on this device.",
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceGroup(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle(title, Modifier.padding(horizontal = 8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) { content() }
+    }
+}
+
+@Composable
+private fun PlaceRow(
+    place: place,
+    index: Int,
+    count: Int,
+    selected: Boolean,
+    icon: Int,
+    onClick: () -> Unit,
+    onRemove: (() -> Unit)? = null,
+) {
+    SegmentedListItem(
+        selected = selected,
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        leadingContent = { Icon(painterResource(icon), contentDescription = null) },
+        supportingContent = place.region?.let { { Text(it) } },
+        trailingContent = onRemove?.let {
+            {
+                IconButton(onClick = it) {
+                    Icon(painterResource(R.drawable.ic_trash), contentDescription = "Remove ${place.name}")
+                }
+            }
+        },
+    ) { Text(place.name) }
+}

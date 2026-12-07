@@ -1,0 +1,173 @@
+package app.lightsky.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.lightsky.data.appGraph
+import app.lightsky.data.openmeteo.SearchPlaces
+import app.lightsky.domain.appSettings
+import app.lightsky.domain.cached
+import app.lightsky.domain.forecast
+import app.lightsky.domain.nowcast
+import app.lightsky.domain.place
+import app.lightsky.domain.weatherAlert
+import app.lightsky.domain.alertSettings
+import app.lightsky.domain.sentAlert
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import app.lightsky.lightSkyApplication
+import java.io.IOException
+import java.util.Locale
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class appState(
+    val now: nowState,
+    val alerts: List<weatherAlert> = emptyList(),
+    val needsLocation: Boolean = false,
+    val recent: List<sentAlert> = emptyList(),
+)
+
+private data class loadState(
+    val forecast: cached<forecast>? = null,
+    val nowcast: nowcast? = null,
+    val alerts: List<weatherAlert> = emptyList(),
+    val place: place? = null,
+    val refreshing: Boolean = false,
+    val error: String? = null,
+    val needsLocation: Boolean = false,
+)
+
+const val NoLocationMessage = "Light Sky needs your approximate location, or a place you choose."
+const val NoFixMessage = "Your location isn't available right now. Try again, or choose a place."
+const val OfflineMessage = "Can't reach the weather service. Check your connection and try again."
+
+class weatherViewModel(private val graph: appGraph, private val locationAllowed: () -> Boolean) : ViewModel() {
+    private val load = MutableStateFlow(loadState(refreshing = true))
+    private val results = MutableStateFlow<List<place>>(emptyList())
+    private var refreshJob: Job? = null
+    private var searchJob: Job? = null
+
+    val searchResults: StateFlow<List<place>> = results.asStateFlow()
+
+    val settings: StateFlow<appSettings> = graph.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, appSettings())
+
+    val state: StateFlow<appState> = combine(graph.settings.settings, load) { settings, l ->
+        appState(
+            now = nowState(
+                place = l.place,
+                forecast = l.forecast?.value,
+                nowcast = l.nowcast,
+                settings = settings,
+                isRefreshing = l.refreshing && l.forecast != null,
+                isStale = l.forecast?.isStale == true,
+                error = l.error,
+            ),
+            alerts = l.alerts,
+            needsLocation = l.needsLocation,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), appState(nowState(null, null, null, appSettings())))
+
+    init {
+        viewModelScope.launch {
+            graph.settings.settings.map { it.selectedPlace }.distinctUntilChanged().drop(1).collect { Refresh(force = false) }
+        }
+    }
+
+    fun Refresh(force: Boolean = true) {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            load.update { it.copy(refreshing = true, error = null) }
+            val selected = graph.settings.settings.first().selectedPlace
+            val point = selected?.point ?: graph.location.Current()
+            if (point == null) {
+                val allowed = locationAllowed()
+                load.update {
+                    it.copy(
+                        refreshing = false,
+                        needsLocation = !allowed,
+                        error = if (it.forecast == null) (if (allowed) NoFixMessage else NoLocationMessage) else null,
+                    )
+                }
+                return@launch
+            }
+            try {
+                val forecast = graph.forecasts.Forecast(point, forceRefresh = force)
+                load.update { it.copy(forecast = forecast, place = selected, refreshing = false, needsLocation = false) }
+            } catch (e: IOException) {
+                load.update { it.copy(refreshing = false, error = OfflineMessage) }
+            }
+        }
+    }
+
+    fun Search(query: String) {
+        searchJob?.cancel()
+        if (query.isBlank()) {
+            results.value = emptyList()
+            return
+        }
+        searchJob = viewModelScope.launch {
+            results.value = try {
+                SearchPlaces(graph.http, query.trim(), Locale.getDefault().language)
+            } catch (e: IOException) {
+                emptyList()
+            }
+        }
+    }
+
+    fun Choose(place: place?) {
+        viewModelScope.launch {
+            if (place != null) graph.settings.SavePlace(place)
+            graph.settings.SelectPlace(place)
+        }
+    }
+
+    fun Remove(place: place) {
+        viewModelScope.launch {
+            graph.settings.RemovePlace(place)
+            if (graph.settings.settings.first().selectedPlace == place) graph.settings.SelectPlace(null)
+        }
+    }
+
+    fun UpdateAlerts(alerts: alertSettings) {
+        viewModelScope.launch { graph.settings.SetAlerts(alerts) }
+    }
+
+    fun Snooze() {
+        viewModelScope.launch {
+            val current = graph.settings.settings.first().alerts
+            graph.settings.SetAlerts(current.copy(snoozedUntil = Instant.now().plus(1, ChronoUnit.HOURS)))
+        }
+    }
+
+    fun UpdateSettings(change: suspend (app.lightsky.data.settingsStore) -> Unit) {
+        viewModelScope.launch { change(graph.settings) }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer {
+                val app = this[APPLICATION_KEY] as lightSkyApplication
+                weatherViewModel(app.graph) {
+                    ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                }
+            }
+        }
+    }
+}

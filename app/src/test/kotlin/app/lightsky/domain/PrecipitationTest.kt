@@ -1,9 +1,9 @@
-package app.lightsky.data
+package app.lightsky.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class weatherTest {
+class precipitationTest {
     private fun Minutes(vararg spans: Pair<IntRange, Float>) =
         List(61) { minute -> spans.firstOrNull { minute in it.first }?.second ?: 0f }
 
@@ -27,9 +27,6 @@ class weatherTest {
     @Test
     fun NoData() = assertEquals("No rain data for the next hour.", NextHourSummary(emptyList()))
 
-    @Test
-    fun SampleMatchesTheMockups() =
-        assertEquals("Rain starting in 12 min, stopping 35 min later.", NextHourSummary(SampleWeather.rainPerMinute))
 
     @Test
     fun RainLevelSplitsTheGraphInThreeBands() {
@@ -39,10 +36,4 @@ class weatherTest {
         assertEquals(1f, RainLevel(80f), 0.001f)
     }
 
-    @Test
-    fun ClockWrapsAroundMidnight() {
-        assertEquals("14:20", ClockLabel(14 * 60 + 20))
-        assertEquals("00:10", ClockLabel(24 * 60 + 10))
-        assertEquals("23:50", ClockLabel(-10))
-    }
 }

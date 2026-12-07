@@ -1,0 +1,139 @@
+package app.lightsky.ui
+
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.lightsky.R
+import app.lightsky.data.settingsStore
+import app.lightsky.domain.appSettings
+import app.lightsky.domain.precipitationUnit
+import app.lightsky.domain.temperatureUnit
+import app.lightsky.domain.themeMode
+import app.lightsky.domain.windUnit
+
+private val Credits = listOf(
+    "Forecasts, places and history" to "Open-Meteo · CC BY 4.0",
+    "Radar, satellite and warnings" to "LibreWXR (api.librewxr.net) · CC BY 4.0",
+    "Nordic rain nowcast" to "MET Norway · CC BY 4.0",
+    "Map" to "OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors",
+    "Typeface" to "Allo by Josh Puckett · SIL Open Font License 1.1",
+)
+
+@Composable
+fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), end = 16.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            item {
+                Choice("Temperature", temperatureUnit.entries, settings.temperature, { if (it == temperatureUnit.Celsius) "°C" else "°F" }) { unit ->
+                    onChange { it.SetTemperatureUnit(unit) }
+                }
+            }
+            item {
+                Choice("Wind", windUnit.entries, settings.wind, {
+                    when (it) {
+                        windUnit.KilometersPerHour -> "km/h"
+                        windUnit.MilesPerHour -> "mph"
+                        windUnit.MetersPerSecond -> "m/s"
+                        windUnit.Knots -> "kn"
+                    }
+                }) { unit -> onChange { it.SetWindUnit(unit) } }
+            }
+            item {
+                Choice("Precipitation", precipitationUnit.entries, settings.precipitation, { if (it == precipitationUnit.Millimeters) "mm" else "in" }) { unit ->
+                    onChange { it.SetPrecipitationUnit(unit) }
+                }
+            }
+            item {
+                Choice("Theme", themeMode.entries, settings.theme, { it.name }) { mode -> onChange { it.SetTheme(mode) } }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                item {
+                    SegmentedListItem(
+                        checked = settings.dynamicColor,
+                        onCheckedChange = { enabled -> onChange { it.SetDynamicColor(enabled) } },
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        leadingContent = { Icon(painterResource(R.drawable.ic_sun), contentDescription = null) },
+                        supportingContent = { Text("Colors from your wallpaper") },
+                        trailingContent = { Switch(checked = settings.dynamicColor, onCheckedChange = null) },
+                    ) { Text("Dynamic color") }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionTitle("Data and credits", Modifier.padding(horizontal = 8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        Credits.forEachIndexed { index, (what, who) ->
+                            SegmentedListItem(
+                                shapes = ListItemDefaults.segmentedShapes(index = index, count = Credits.size),
+                                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                                supportingContent = { Text(who) },
+                            ) { Text(what) }
+                        }
+                    }
+                    Text(
+                        "No account, no ads, no tracking. Locations are rounded to about 100 m before they are sent.",
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle(title, Modifier.padding(horizontal = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            options.forEachIndexed { index, option ->
+                ToggleButton(
+                    checked = option == selected,
+                    onCheckedChange = { onSelect(option) },
+                    shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                ) { Text(label(option), maxLines = 1) }
+            }
+        }
+    }
+}

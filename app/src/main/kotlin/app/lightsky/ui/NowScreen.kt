@@ -1,12 +1,17 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package app.lightsky.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,83 +22,191 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.data.NextHourSummary
-import app.lightsky.data.dayForecast
-import app.lightsky.data.hourForecast
-import app.lightsky.data.weatherDetail
-import app.lightsky.data.weatherReport
+import app.lightsky.domain.ConditionLabel
+import app.lightsky.domain.DaySummary
+import app.lightsky.domain.NextHourSummary
+import app.lightsky.domain.appSettings
+import app.lightsky.domain.forecast
+import app.lightsky.domain.hourForecast
+import app.lightsky.domain.nowcast
+import app.lightsky.domain.place
+import java.time.LocalDate
+import java.time.ZoneId
+
+data class nowState(
+    val place: place?,
+    val forecast: forecast?,
+    val nowcast: nowcast?,
+    val settings: appSettings,
+    val isRefreshing: Boolean = false,
+    val isStale: Boolean = false,
+    val error: String? = null,
+)
+
+fun PlaceTitle(place: place?): String {
+    if (place == null) return "Current location"
+    val area = place.region?.substringBefore(",")?.trim().orEmpty()
+    return if (area.isEmpty() || area.contains(place.name, ignoreCase = true) || place.name.contains(area, ignoreCase = true)) place.name else "${place.name}, $area"
+}
 
 @Composable
-fun NowScreen(report: weatherReport, modifier: Modifier = Modifier) {
+fun NowScreen(
+    state: nowState,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    onAllowLocation: () -> Unit = {},
+    needsLocation: Boolean = false,
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = "Current location", Modifier.size(20.dp))
-                        Text(report.place)
+                        if (state.place?.isDeviceLocation != false) {
+                            Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = "Current location", Modifier.size(20.dp))
+                        }
+                        Text(PlaceTitle(state.place), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
-                subtitle = { Text(report.updated) },
+                subtitle = {
+                    state.forecast?.let {
+                        val time = ClockText(it.fetchedAt, it.zone, is24Hour)
+                        Text(if (state.isStale) "Offline · updated $time" else "Updated $time")
+                    }
+                },
                 actions = {
-                    IconButton(onClick = {}) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Search places")
+                    IconButton(onClick = onSearch) {
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Places")
+                    }
+                    IconButton(onClick = onSettings) {
+                        Icon(painterResource(R.drawable.ic_gear), contentDescription = "Settings")
                     }
                 },
                 scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
-        val gutter = Modifier.padding(horizontal = 16.dp)
-        LazyColumn(
-            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+        val forecast = state.forecast
+        val refresh = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = onRefresh,
+            state = refresh,
+            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = refresh,
+                    isRefreshing = state.isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            },
         ) {
-            item { CurrentConditions(report, gutter.padding(horizontal = 8.dp)) }
-            item { NextHourCard(report.rainPerMinute, gutter) }
-            item { HourlyStrip(report.hourly) }
-            item { DetailGrid(report, gutter) }
-            item { WeekList(report.daily, gutter) }
+            when {
+                forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay)
+                state.error != null && needsLocation -> ErrorState(state.error, onAllowLocation, "Allow location", "Choose a place", onSearch)
+                state.error != null -> ErrorState(state.error, onRefresh, secondaryLabel = "Choose a place", onSecondary = onSearch)
+                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            }
         }
     }
 }
 
 @Composable
-private fun CurrentConditions(report: weatherReport, modifier: Modifier = Modifier) {
-    val today = report.daily.first()
+fun ErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    retryLabel: String = "Try again",
+    secondaryLabel: String? = null,
+    onSecondary: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(painterResource(R.drawable.ic_cloud_large), contentDescription = null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(retryLabel) }
+        if (secondaryLabel != null) OutlinedButton(onClick = onSecondary, shapes = ButtonDefaults.shapes()) { Text(secondaryLabel) }
+    }
+}
+
+@Composable
+private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean, bottom: Dp, onOpenDay: (LocalDate) -> Unit) {
+    val gutter = Modifier.padding(horizontal = 16.dp)
+    val hours = remember(forecast) {
+        forecast.hourly.filter { it.time.isAfter(forecast.current.time.minusSeconds(3600)) }.take(24)
+    }
+    LazyColumn(
+        contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item { CurrentConditions(forecast, state.settings, gutter.padding(horizontal = 8.dp)) }
+        state.nowcast?.let { item { NextHourCard(it.ratesMmPerHour, gutter) } }
+        if (hours.isNotEmpty()) item { HourlyStrip(hours, forecast.zone, state.settings, is24Hour) }
+        item { DetailGrid(forecast, state.settings, gutter) }
+        if (forecast.daily.isNotEmpty()) item { WeekList(forecast, state.settings, onOpenDay, gutter) }
+    }
+}
+
+@Composable
+private fun CurrentConditions(forecast: forecast, settings: appSettings, modifier: Modifier = Modifier) {
+    val current = forecast.current
+    val today = forecast.daily.firstOrNull()
+    val unit = settings.temperature
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("${report.temperature}°", style = MaterialTheme.typography.displayLargeEmphasized)
-            Text(report.condition.label, style = MaterialTheme.typography.titleLarge)
+            Text(FormatTemperature(current.temperatureC, unit), style = MaterialTheme.typography.displayLargeEmphasized)
+            Text(ConditionLabel(current.condition, current.isDay), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Feels like ${report.feelsLike}° · High ${today.high}° · Low ${today.low}°",
+                buildString {
+                    append("Feels like ${FormatTemperature(current.feelsLikeC, unit)}")
+                    if (today != null) append(" · High ${FormatTemperature(today.maxC, unit)} · Low ${FormatTemperature(today.minC, unit)}")
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        ConditionBadge(report.condition, Modifier.size(112.dp))
+        ConditionBadge(current.condition, current.isDay, Modifier.size(112.dp))
     }
 }
 
@@ -124,20 +237,22 @@ private fun NextHourCard(rainPerMinute: List<Float>, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun HourlyStrip(hours: List<hourForecast>) {
+private fun HourlyStrip(hours: List<hourForecast>, zone: ZoneId, settings: appSettings, is24Hour: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle("Today", Modifier.padding(horizontal = 24.dp))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            itemsIndexed(hours) { index, hour -> HourChip(hour, current = index == 0) }
+            itemsIndexed(hours) { index, hour ->
+                HourChip(hour, if (index == 0) "Now" else HourText(hour.time, zone, is24Hour), settings, current = index == 0)
+            }
         }
     }
 }
 
 @Composable
-private fun HourChip(hour: hourForecast, current: Boolean) {
+private fun HourChip(hour: hourForecast, label: String, settings: appSettings, current: Boolean) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.semantics(mergeDescendants = true) {},
@@ -149,15 +264,19 @@ private fun HourChip(hour: hourForecast, current: Boolean) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(hour.label, style = MaterialTheme.typography.labelLarge)
-            Icon(painterResource(ConditionIcon(hour.condition)), contentDescription = hour.condition.label, Modifier.size(24.dp))
-            Text("${hour.temperature}°", style = MaterialTheme.typography.titleMediumEmphasized)
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            Icon(
+                painterResource(ConditionIcon(hour.condition, hour.isDay)),
+                contentDescription = ConditionLabel(hour.condition, hour.isDay),
+                modifier = Modifier.size(24.dp),
+            )
+            Text(FormatTemperature(hour.temperatureC, settings.temperature), style = MaterialTheme.typography.titleMediumEmphasized)
             Text(
-                "${hour.rainChance}%",
+                "${hour.precipitationProbability}%",
                 style = MaterialTheme.typography.labelMedium,
                 color = when {
                     current -> LocalContentColor.current
-                    hour.rainChance >= 30 -> scheme.primary
+                    hour.precipitationProbability >= 30 -> scheme.primary
                     else -> scheme.onSurfaceVariant
                 },
             )
@@ -165,23 +284,37 @@ private fun HourChip(hour: hourForecast, current: Boolean) {
     }
 }
 
+private data class detail(val icon: Int, val label: String, val value: String, val note: String)
+
 @Composable
-private fun DetailGrid(report: weatherReport, modifier: Modifier = Modifier) {
+private fun DetailGrid(forecast: forecast, settings: appSettings, modifier: Modifier = Modifier) {
+    val c = forecast.current
     val rows = listOf(
-        listOf(R.drawable.ic_wind to report.wind, R.drawable.ic_droplet to report.humidity),
-        listOf(R.drawable.ic_sun to report.uvIndex, R.drawable.ic_eye to report.visibility),
+        listOf(
+            detail(
+                R.drawable.ic_wind,
+                "Wind",
+                FormatSpeed(c.windSpeedKmh, settings.wind),
+                "${CompassLabel(c.windDirectionDegrees)}, gusts ${SpeedNumber(c.windGustKmh, settings.wind)}",
+            ),
+            detail(R.drawable.ic_droplet, "Humidity", "${c.humidityPercent}%", "Dew point ${FormatTemperature(c.dewPointC, settings.temperature)}"),
+        ),
+        listOf(
+            detail(R.drawable.ic_sun, "UV index", "${c.uvIndex.toInt()}", UvLabel(c.uvIndex)),
+            detail(R.drawable.ic_eye, "Visibility", FormatDistance(c.visibilityMeters, settings), VisibilityLabel(c.visibilityMeters)),
+        ),
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (icon, detail) -> DetailTile(icon, detail, Modifier.weight(1f).fillMaxHeight()) }
+                row.forEach { DetailTile(it, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
     }
 }
 
 @Composable
-private fun DetailTile(icon: Int, detail: weatherDetail, modifier: Modifier = Modifier) {
+private fun DetailTile(detail: detail, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.largeIncreased,
@@ -189,7 +322,7 @@ private fun DetailTile(icon: Int, detail: weatherDetail, modifier: Modifier = Mo
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(painterResource(detail.icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(detail.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(detail.value, style = MaterialTheme.typography.titleLargeEmphasized)
@@ -199,33 +332,35 @@ private fun DetailTile(icon: Int, detail: weatherDetail, modifier: Modifier = Mo
 }
 
 @Composable
-private fun WeekList(days: List<dayForecast>, modifier: Modifier = Modifier) {
-    val weekLow = days.minOf { it.low }
-    val weekHigh = days.maxOf { it.high }
+private fun WeekList(forecast: forecast, settings: appSettings, onOpenDay: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    val days = forecast.daily
+    val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
+    val weekLow = days.minOf { it.minC }
+    val weekHigh = days.maxOf { it.maxC }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Next 7 days", Modifier.padding(horizontal = 8.dp))
+        SectionTitle("Next ${days.size} days", Modifier.padding(horizontal = 8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             days.forEachIndexed { index, day ->
                 SegmentedListItem(
-                    onClick = {},
+                    onClick = { onOpenDay(day.date) },
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = days.size),
                     colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = {
-                        Icon(painterResource(ConditionIcon(day.condition)), contentDescription = day.condition.label)
+                        Icon(painterResource(ConditionIcon(day.condition)), contentDescription = ConditionLabel(day.condition, true))
                     },
-                    supportingContent = { Text(day.summary) },
+                    supportingContent = { Text(DaySummary(day, forecast.hourly, forecast.zone)) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                "${day.low}°",
+                                FormatTemperature(day.minC, settings.temperature),
                                 modifier = Modifier.widthIn(min = 28.dp),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.End,
                             )
-                            TemperatureRangeBar(day.low, day.high, weekLow, weekHigh, Modifier.width(72.dp))
+                            TemperatureRangeBar(day.minC, day.maxC, weekLow, weekHigh, Modifier.width(72.dp))
                             Text(
-                                "${day.high}°",
+                                FormatTemperature(day.maxC, settings.temperature),
                                 modifier = Modifier.widthIn(min = 28.dp),
                                 style = MaterialTheme.typography.bodyLargeEmphasized,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -233,7 +368,7 @@ private fun WeekList(days: List<dayForecast>, modifier: Modifier = Modifier) {
                         }
                     },
                 ) {
-                    Text(day.day)
+                    Text(DayText(day.date, today))
                 }
             }
         }

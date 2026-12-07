@@ -64,9 +64,12 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.data.ClockLabel
-import app.lightsky.data.RainIntensityLabel
-import app.lightsky.data.weatherReport
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalContext
+import app.lightsky.domain.RainIntensityLabel
+import app.lightsky.domain.nowcast
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -117,7 +120,8 @@ private const val MaxZoom = 4f
 private val FloatingElevation = 3.dp
 
 @Composable
-fun RadarScreen(report: weatherReport, modifier: Modifier = Modifier, startOffset: Float = 0f) {
+fun RadarScreen(nowcast: nowcast?, now: Instant, zone: ZoneId, modifier: Modifier = Modifier, startOffset: Float = 0f) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     var layer by rememberSaveable { mutableIntStateOf(0) }
     var playing by rememberSaveable { mutableStateOf(false) }
     var zoom by remember { mutableFloatStateOf(MinZoom) }
@@ -190,11 +194,11 @@ fun RadarScreen(report: weatherReport, modifier: Modifier = Modifier, startOffse
                                 offset == 0 -> "Now"
                                 offset > 0 -> "In $offset min"
                                 else -> "${abs(offset)} min ago"
-                            } + " · " + ClockLabel(report.nowMinutes + offset),
+                            } + " · " + ClockText(now.plusSeconds(offset * 60L), zone, is24Hour),
                             style = MaterialTheme.typography.titleLargeEmphasized,
                         )
                         Text(
-                            RainIntensityLabel(report.rainPerMinute.getOrElse(offset) { 0f }) + " at your location",
+                            RainIntensityLabel(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f) + " at your location",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -216,7 +220,7 @@ fun RadarScreen(report: weatherReport, modifier: Modifier = Modifier, startOffse
                     onValueChange = { timeline.value = it },
                     modifier = Modifier.semantics {
                         contentDescription = "Radar time"
-                        stateDescription = ClockLabel(report.nowMinutes + offset)
+                        stateDescription = ClockText(now.plusSeconds(offset * 60L), zone, is24Hour)
                     },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
