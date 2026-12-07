@@ -23,7 +23,10 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 ./gradlew :app:testDebugUnitTest      # unit tests, and screenshot tests compared against mockups/
 ./gradlew :app:lintDebug              # lint
 ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true   # write mockups/*.png again
+./gradlew :app:assembleRelease        # R8 + resource shrinking; signed only if LIGHTSKY_KEYSTORE, LIGHTSKY_KEYSTORE_PASSWORD, LIGHTSKY_KEY_ALIAS, LIGHTSKY_KEY_PASSWORD are all set
 ```
+
+On this host `./gradlew :app:installDebug` fails ("Could not create ADB Bridge"). Install with `adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk`. Verified 2026-12-07: debug APK 60 MB, release APK 44 MB (no ABI splits; add them only above 60 MB). The release build (R8, no extra keep rules) was checked on the emulator 2026-12-07: place search, forecast, nowcast and MapLibre radar work, no crash logs.
 
 ## Rules
 

@@ -4,6 +4,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val releaseSigningVariables = listOf(
+    "LIGHTSKY_KEYSTORE",
+    "LIGHTSKY_KEYSTORE_PASSWORD",
+    "LIGHTSKY_KEY_ALIAS",
+    "LIGHTSKY_KEY_PASSWORD",
+).map { System.getenv(it) }
+val hasReleaseSigning = releaseSigningVariables.all { it != null }
+
 android {
     namespace = "app.lightsky"
     compileSdk {
@@ -18,6 +26,26 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseSigningVariables[0]!!)
+                storePassword = releaseSigningVariables[1]
+                keyAlias = releaseSigningVariables[2]
+                keyPassword = releaseSigningVariables[3]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     buildFeatures {
