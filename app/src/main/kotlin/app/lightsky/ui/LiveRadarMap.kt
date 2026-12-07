@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import app.lightsky.data.openmeteo.gridTemperature
@@ -121,7 +123,7 @@ fun LiveRadarMap(
         }
     }
     MaplibreMap(
-        modifier = modifier,
+        modifier = modifier.semantics { contentDescription = "Weather map. Use the layer buttons and the time slider below." },
         state = state,
         viewportInsets = PaddingValues(top = 72.dp, bottom = 232.dp),
         overlay = { include(MapOverlay.AttributionOnly) },

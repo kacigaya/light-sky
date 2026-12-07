@@ -29,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -86,7 +87,11 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
 
     LaunchedEffect(Unit) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!granted && viewModel.settings.value.selectedPlace == null) askLocation() else viewModel.Refresh(force = false)
+        if (!granted && viewModel.settings.value.selectedPlace == null) askLocation()
+    }
+    LifecycleResumeEffect(Unit) {
+        viewModel.Refresh(force = false)
+        onPauseOrDispose {}
     }
 
     NavDisplay(
