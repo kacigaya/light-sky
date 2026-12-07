@@ -27,6 +27,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import app.lightsky.ui.theme.LightSkyTheme
+import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -60,7 +61,10 @@ class mockupScreenshotTest {
         compose.onRoot().captureRoboImage(
             "../mockups/$name.png",
             roborazziOptions = RoborazziOptions(
-                compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = "build/outputs/roborazzi"),
+                compareOptions = RoborazziOptions.CompareOptions(
+                    outputDirectoryPath = "build/outputs/roborazzi",
+                    imageComparator = SimpleImageComparator(maxDistance = 0.02f),
+                ),
             ),
         )
     }

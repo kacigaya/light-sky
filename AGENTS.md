@@ -28,6 +28,11 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 
 On this host `./gradlew :app:installDebug` fails ("Could not create ADB Bridge"). Install with `adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk`. Verified 2026-12-07: debug APK 60 MB, release APK 44 MB (no ABI splits; add them only above 60 MB). The release build (R8, no extra keep rules) was checked on the emulator 2026-12-07: place search, forecast, nowcast and MapLibre radar work, no crash logs.
 
+## CI and releases
+
+- `.github/workflows/ci.yml`: `testDebugUnitTest`, `lintDebug`, `assembleDebug` on pull requests and pushes to `main`. Uploads `app/build/reports/` and `app/build/outputs/roborazzi/` on failure.
+- `.github/workflows/release.yml`: on a `v<version>` tag, `tools/release-notes.sh` checks that `versionName` matches and takes the notes from the `CHANGELOG.md` section. Then it tests, builds a signed release APK, checks it with `apksigner`, and publishes `light-sky-<version>.apk` and `SHA256SUMS.txt`. `0.x` and `-` versions are pre-releases. Repository secrets: `LIGHTSKY_KEYSTORE_BASE64`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, `LIGHTSKY_KEY_PASSWORD`.
+
 ## Rules
 
 - Background work (`work/`): `rainAlertWorker` every 15 min only while a rain or severe alert is on, `dailySummaryWorker` at 07:00 only when enabled. `ScheduleAlerts` is called from `weatherViewModel` whenever alert settings change. The widget (`ui/widget/`) refreshes after app refreshes and after each alert check, reusing cached data; Glance rows hold at most 10 children.
@@ -35,7 +40,7 @@ On this host `./gradlew :app:installDebug` fails ("Could not create ADB Bridge")
 - Nowcast order (`nowcastRepository`): MET Norway inside lat 54–72, lon 3–32 when its radar coverage is ok; else LibreWXR point tiles (`/256/8/{lat}/{lon}/255/0_0.png`, raw grayscale, dBZ = pixel / 2 − 32, Marshall-Palmer A 200, B 1.6); else Open-Meteo `minutely_15`. Results are cached 5 minutes. Point-tile coordinates must contain a dot, or the server reads them as tile indices.
 - The radar map uses OpenFreeMap `positron` (light) and `dark` styles, LibreWXR radar tiles with color scheme 2 (`/256/{z}/{x}/{y}/2/1_1.png`, max zoom 10) and satellite tiles (`/0/0_0.png`). MapLibre does not render under Robolectric, so `RadarScreen` takes the map as a slot and the screenshot tests pass `SampleRadarMap`.
 
-- `mockups/*.png` are the reference images of `mockupScreenshotTest`. After a UI change, record them again, inspect them, then run the normal checks.
+- `mockups/*.png` are the reference images of `mockupScreenshotTest`. The comparison allows a color distance of 0.02 (`SimpleImageComparator`), because GitHub's x86 runners render anti-aliasing up to 2/255 off from this aarch64 host. Mockups are recorded on this host. After a UI change, record them again, inspect them, then run the normal checks.
 - The status bar and gesture handle in the mockups come from `DeviceChrome` in the test. The app does not draw them.
 - Naming: PascalCase for functions, camelCase for classes.
 - Work split: data and background code may be delegated to helper agents; UI code (`ui/`, `res/`, mockups) is written by the lead only.
