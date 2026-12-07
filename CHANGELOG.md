@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 (2026-12-07)
+
+First alpha.
+
+- Forecasts for your location and saved places: now, 24 hours, 10 days, and a day view.
+- Minute-by-minute rain for the next hour from radar nowcasts (MET Norway, LibreWXR, Open-Meteo).
+- Animated radar with past and nowcast frames, satellite clouds, and a temperature map.
+- Rain start and stop alerts, severe weather warnings, and a daily summary.
+- Forecast confidence from 40 model runs, 30-year normals, and past weather since 1940.
+- Home screen widget, units, dynamic color, and light and dark themes.
+- Keyless public APIs only. No account, ads, or telemetry.

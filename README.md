@@ -1,60 +1,61 @@
 <div align="center">
 
-<img src="assets/icon.svg" width="96" height="96" alt="">
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 640px)" srcset="assets/readme/dark/banner-m.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/banner.svg"><source media="(max-width: 640px)" srcset="assets/readme/light/banner-m.svg"><img src="assets/readme/light/banner.svg" alt="Light Sky: Open-source weather for Android" width="100%"></picture>
 
-<h1>Light Sky</h1>
+<a href="https://github.com/kacigaya/light-sky/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/btn-download.svg"><img src="assets/readme/light/btn-download.svg" alt="Download APK"></picture></a>
+<a href="ROADMAP.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/btn-roadmap.svg"><img src="assets/readme/light/btn-roadmap.svg" alt="Roadmap"></picture></a>
+<a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/btn-changelog.svg"><img src="assets/readme/light/btn-changelog.svg" alt="Changelog"></picture></a>
 
-<p>Open-source weather for Android, with minute-by-minute rain forecasts</p>
-
-<a href="ROADMAP.md"><img src="https://img.shields.io/badge/Roadmap-5B5F97?style=for-the-badge" alt="Roadmap"></a>
-
-<img src="https://img.shields.io/badge/No_ads-5B5F97" alt="No ads">
-<img src="https://img.shields.io/badge/No_server-5B5F97" alt="No server">
-<img src="https://img.shields.io/badge/No_API_keys-5B5F97" alt="No API keys">
-<img src="https://img.shields.io/badge/Material_3_Expressive-5B5F97" alt="Material 3 Expressive">
-<img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-5B5F97" alt="Kotlin, Jetpack Compose">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/badge-adfree.svg"><img src="assets/readme/light/badge-adfree.svg" alt="No ads"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/badge-server.svg"><img src="assets/readme/light/badge-server.svg" alt="No server"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/badge-m3e.svg"><img src="assets/readme/light/badge-m3e.svg" alt="Material 3 Expressive"></picture>
 
 </div>
 
-## Features
+<h2 id="features"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-features.svg"><img src="assets/readme/light/h-features.svg" alt="Features"></picture></h2>
 
-Light Sky is a free, open-source, privacy-focused weather app inspired by Dark Sky. It is in early development: the screens below are mockups on sample data. Live forecasts and the other features are planned. [ROADMAP.md](ROADMAP.md) has the current status of each milestone.
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 640px)" srcset="assets/readme/dark/features-m.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/features.svg"><source media="(max-width: 640px)" srcset="assets/readme/light/features-m.svg"><img src="assets/readme/light/features.svg" alt="Features: next-hour rain, animated radar, rain alerts, forecast confidence, past weather, and private by design" width="100%"></picture>
+
+<details>
+<summary><b>All features</b></summary>
+
+- Forecasts for your location and for saved places: current conditions, the next 24 hours, and 10 days. Search places by name.
+- Minute-by-minute rain for the next hour. Light Sky uses MET Norway radar in the Nordics, LibreWXR radar and radar nowcast elsewhere, and Open-Meteo where there is no radar.
+- An animated radar map with 2 hours of past radar and 1 hour of nowcast. Switch to satellite clouds or to a temperature map. Play the loop or move the time slider.
+- Notifications when rain starts or stops near you, with three sensitivity levels and a 1-hour snooze. Official severe weather warnings (WMO and US NWS) for your place. An optional daily summary at 07:00.
+- A day view with hourly temperature and rain chance, sunrise, sunset, UV, and wind.
+- Forecast confidence: the likely range of the high and low, and how many of 40 model runs show rain.
+- How a day compares with the last 30 years: the usual high and low, and the records.
+- Past weather for any date since 1940.
+- A home screen widget with current conditions, and the next-hour rain when it is wide.
+- Units for temperature, wind, and precipitation. Light and dark themes, with Material You colors on Android 12 and later.
+- The last forecast stays on your phone and shows when you are offline.
+
+</details>
+
+<details>
+<summary><b>Screenshots</b></summary>
 
 | Now | Radar | Alerts |
 |---|---|---|
 | <img src="mockups/now-light.png" width="240" alt="Now screen, light theme"> | <img src="mockups/radar-light.png" width="240" alt="Radar screen, light theme"> | <img src="mockups/alerts-light.png" width="240" alt="Alerts screen, light theme"> |
 | <img src="mockups/now-dark.png" width="240" alt="Now screen, dark theme"> | <img src="mockups/radar-dark.png" width="240" alt="Radar screen, dark theme"> | <img src="mockups/alerts-dark.png" width="240" alt="Alerts screen, dark theme"> |
 
-<details>
-<summary><b>All features</b></summary>
-
-Done:
-
-- Hyperlocal forecasts for your location and for saved places, with place search: current conditions, the next 24 hours, and 10 days.
-- Minute-by-minute rain for the next hour, from radar nowcasts (MET Norway in the Nordics, LibreWXR elsewhere).
-- Animated radar with 2 hours of past and 1 hour of nowcast frames, satellite clouds, and a temperature map.
-- Rain alerts when rain starts or stops near you, severe weather warnings, and an optional daily summary.
-- A day view with hourly temperature and rain chance, forecast confidence from 40 model runs, and how the day compares with 30 years of history.
-- Past weather for any date since 1940.
-- A home screen widget with current conditions and the next hour.
-- Settings for units, theme, and dynamic color. Light and dark themes, with dynamic color on Android 12 and later.
-- Offline: the last forecast stays on the phone and shows when the network is down.
-- The Allo typeface, with an optical size for each text role, and an icon set drawn for Light Sky.
-- Tests: unit tests on recorded API responses, screenshot tests in light, dark and 200% text, and accessibility checks.
-
-Planned: translations, a release build on GitHub, and more. See [ROADMAP.md](ROADMAP.md).
-
 </details>
 
-## Install
+<h2 id="install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-install.svg"><img src="assets/readme/light/h-install.svg" alt="Install"></picture></h2>
 
-There is no release yet. To try Light Sky, [build it from source](#build-from-source). The app needs Android 8.0 or later.
+Download `light-sky-<version>-debug.apk` from the [newest release](https://github.com/kacigaya/light-sky/releases), then open it on your phone. The app needs Android 8.0 or later. Alpha releases are pre-releases.
 
-## Build from source
+The alpha APKs are signed with a debug key, because release signing is not set up yet. The first release signed with the release key will need you to uninstall the alpha first.
 
-Requirements: JDK 21 and the Android SDK with platform `android-37.2`. Set `sdk.dir` in `local.properties`.
+<h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
+
+Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties`.
 
 ```sh
+git clone https://github.com/kacigaya/light-sky.git
+cd light-sky
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:lintDebug
@@ -65,51 +66,60 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <details>
 <summary><b>Technical specifications</b></summary>
 
-- **Core platform**: Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.2, JDK 21. Compile SDK 37, min SDK 26 (Android 8.0).
-- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3. Dynamic color on Android 12 and later, generated fallback colors otherwise. Light and dark themes. The Allo variable typeface (`res/font/allo_variable.ttf`, SIL Open Font License 1.1). A custom icon set drawn for Light Sky: outline icons with a 35% tint, no third-party icon library.
-- **Weather data**: free, public APIs that need no key. [Open-Meteo](https://open-meteo.com) for forecasts, geocoding, the historical archive, and ensembles. The [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) public server (`api.librewxr.net`) for radar and satellite tiles, the 60-minute radar nowcast, and WMO and NWS alerts. [MET Norway](https://api.met.no) for the Nordic radar nowcast. [OpenFreeMap](https://openfreemap.org) for map tiles.
-- **Storage**: DataStore for settings.
-- **Requirements**: no account, no ads, no telemetry. Android 8.0 or later.
+- **Core platform**: Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.2, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
+- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3. Dynamic color (Material You) on Android 12+, Light Sky's own scheme otherwise. Light and dark themes. The Allo variable typeface (`res/font/allo_variable.ttf`, SIL Open Font License 1.1). An icon set drawn for Light Sky ([ICONS.md](ICONS.md)).
+- **Weather data**: [Open-Meteo](https://open-meteo.com) (forecast, places, ensemble, ERA5 archive), [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) (radar, satellite, nowcast, warnings), and [MET Norway](https://api.met.no) (Nordic nowcast). All free and keyless.
+- **Map**: [MapLibre Compose](https://github.com/maplibre/maplibre-compose) with [OpenFreeMap](https://openfreemap.org) styles.
+- **Storage**: DataStore for settings, places, and alert history. A disk cache for the last forecast and for history.
+- **Background work**: WorkManager for rain alerts every 15 minutes and the daily summary.
+- **Widget**: Jetpack Glance.
+- **Requirements**: no account, no ads, no analytics. Android 8.0 or later.
 
 </details>
 
 <details>
-<summary><b>Project structure and tests</b></summary>
+<summary><b>Project structure, tests, and release signing</b></summary>
 
-- Code: `app/src/main/kotlin/app/lightsky/` has `data/` (HTTP client, Open-Meteo client, forecast repository, settings, location), `domain/` (the weather model), and `ui/` (Compose screens and the theme). The screens still use the sample data in `data/Weather.kt`. The data layer is not connected to them yet.
-- Tests: `:app:testDebugUnitTest` runs the unit tests and the screenshot tests. The unit tests use real Open-Meteo responses recorded in `app/src/test/resources/openmeteo/` and never call the network. The screenshot tests use Robolectric and Roborazzi, and compare the screens with the images in `mockups/`. To record new images after an intended change, run `./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true`.
+- Code: `app/src/main/kotlin/app/lightsky/` has `domain/` (shared types and pure logic), `data/` (API clients, caches, settings, location), `work/` (alert workers), and `ui/` (Compose screens, the view model, and the widget). [docs/architecture.md](docs/architecture.md) explains the data flow, the nowcast, and the caching.
+- Tests: `:app:testDebugUnitTest` runs the unit tests, the screenshot tests, and the accessibility tests. The unit tests use real API responses recorded in `app/src/test/resources/`. The screenshot tests use Robolectric and Roborazzi, and compare the screens and the widget with the images in `mockups/`. To record new images after an intended change, add `-Proborazzi.test.record=true`.
+- Release builds: `./gradlew :app:assembleRelease` shrinks the app with R8. Set `LIGHTSKY_KEYSTORE`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, and `LIGHTSKY_KEY_PASSWORD` to sign it. If any value is missing, the release APK stays unsigned. Keep keys outside the repository.
+- Icons: `cd tools/icons && npm install && npm run build` draws the app icons; `npm run launcher` draws the app icon.
+- README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.
 
 </details>
 
-For how the app is built, see [docs/architecture.md](docs/architecture.md).
-
-## Privacy
+<h2 id="privacy"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-privacy.svg"><img src="assets/readme/light/h-privacy.svg" alt="Privacy"></picture></h2>
 
 - No account, no analytics, no ads.
-- Light Sky has no server. Your phone talks to the weather APIs directly.
-- Your location stays on your phone. Coordinates are rounded to about 100 m before they leave the device.
-- The User-Agent names the app only: `LightSky/<version> (Android; open source)`.
+- Light Sky has no server. Your phone talks to the weather services directly.
+- Location is approximate and used only while the app is open. Light Sky never asks for background location. Background alerts use your chosen place, or the last location from when the app was open.
+- Coordinates are rounded to about 100 m before they leave your phone. The temperature map asks for a grid snapped to 0.25°, so that request never contains your position.
+- Places, settings, and alert history stay on your phone. Android cloud backup is off.
 
-When the live data features are ready, the app will send requests to these services only:
+The app sends requests to these services only:
 
 | Service | Use | Data sent |
 |---|---|---|
-| [Open-Meteo](https://open-meteo.com) | Forecasts, place search, historical weather, forecast uncertainty | Rounded coordinates, or the place name you search for |
-| [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) (`api.librewxr.net`) | Radar and satellite tiles, radar nowcast, severe weather alerts | Rounded coordinates, or the map tiles you view |
-| [MET Norway](https://api.met.no) | Radar nowcast in the Nordic countries | Rounded coordinates |
-| [OpenFreeMap](https://openfreemap.org) | Map tiles | The map tiles you view |
+| [Open-Meteo](https://open-meteo.com) | Forecast, place search, temperature map, forecast confidence, past weather | Rounded coordinates, the place names you search, and dates for past weather |
+| [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) (`api.librewxr.net`) | Radar and satellite map, minute nowcast, warnings | Rounded coordinates, and the map tiles you view |
+| [MET Norway](https://api.met.no) | Minute nowcast in the Nordics | Rounded coordinates, only inside its radar area |
+| [OpenFreeMap](https://openfreemap.org) | Base map | The map tiles you view |
 
-## FAQ
+Every request carries the User-Agent `LightSky/<version> (Android; open source)`, with no personal data.
 
-- **Is Light Sky free?** Yes. It is open source, with no ads, no analytics, and no account.
-- **Can I download it?** Not yet. There is no release. You can [build it from source](#build-from-source).
-- **Does it need an API key?** No. All data sources are free, public, and keyless.
-- **Does it work now?** Yes, built from source. There is no published release yet. [ROADMAP.md](ROADMAP.md) shows what is done and what comes next.
+<h2 id="faq"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-faq.svg"><img src="assets/readme/light/h-faq.svg" alt="FAQ"></picture></h2>
 
-## Credits
+- **Is Light Sky really free?** Yes. No ads, no analytics, and no account.
+- **Does it need an API key?** No. Every data source is free, public, and keyless.
+- **Why does it say "Current location" instead of my town?** None of the keyless services can turn coordinates into a place name. Search for your town and save it to see its name.
+- **Why are there no rain alerts?** Allow notifications, and check that the alert is on in the Alerts tab. Alerts need a network connection and a battery that is not low.
+- **Why is the satellite layer faint at night?** At night the satellite only sees cold cloud tops.
+- **How do I verify a download?** Compare it with `SHA256SUMS.txt` of the release.
 
-Weather data: [Open-Meteo](https://open-meteo.com), under CC BY 4.0. Radar, satellite, and alerts: the [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) public server, under CC-BY-4.0. Nordic radar nowcast: [MET Norway](https://api.met.no), under CC BY 4.0. Maps: [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. The icons are drawn for Light Sky. The app text uses the [Allo](https://github.com/joshpuckett/allo) typeface by Josh Puckett, under the SIL Open Font License 1.1 ([licenses/Allo-OFL.txt](licenses/Allo-OFL.txt)).
+<h2 id="credits"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-credits.svg"><img src="assets/readme/light/h-credits.svg" alt="Credits"></picture></h2>
 
-The license of the Light Sky code is to be decided. Light Sky is not affiliated with Dark Sky or Apple.
+Weather data: [Open-Meteo](https://open-meteo.com) (CC BY 4.0), [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) public server (CC BY 4.0), and [MET Norway](https://api.met.no) (CC BY 4.0). Map: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Map rendering: [MapLibre](https://maplibre.org). The app text and the README images use the [Allo](https://allo.joshpuckett.me/) typeface by Josh Puckett, under the SIL Open Font License 1.1 ([licenses/Allo-OFL.txt](licenses/Allo-OFL.txt)). The app icons are drawn for Light Sky. The badge glyphs in this README are Material Symbols, under the Apache License 2.0.
 
-Planned features are in [ROADMAP.md](ROADMAP.md).
+The license of the Light Sky code is to be decided. Light Sky is inspired by Dark Sky and is not affiliated with Dark Sky or Apple.
+
+Version history is in [CHANGELOG.md](CHANGELOG.md). Planned features are in [ROADMAP.md](ROADMAP.md).
