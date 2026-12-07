@@ -1,0 +1,79 @@
+# Roadmap
+
+Light Sky is a free, open-source, privacy-focused Android weather app inspired by Dark Sky. It talks only to free,
+public, keyless APIs: [Open-Meteo](https://open-meteo.com), [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR)
+(`api.librewxr.net`), [MET Norway](https://api.met.no) and [OpenFreeMap](https://openfreemap.org). No backend, no
+accounts, no advertisements, no telemetry.
+
+Status: ✅ done · 🚧 in progress · ⏳ planned
+
+## Principles
+
+- **Privacy.** Coordinates go only to the weather APIs, rounded to 3 decimals (about 100 m). Device location stays on the device. The User-Agent names the app only.
+- **Battery and data.** One forecast request per refresh, HTTP caching, a disk copy of the last forecast, background work only for enabled alerts and widgets.
+- **Material 3 Expressive.** Faithful to `mockups/`. Dynamic color, light and dark themes, 200% text, TalkBack.
+
+## Data sources
+
+| Need | Source | Notes |
+|---|---|---|
+| Forecast: current, 15-minutely, hourly, daily | Open-Meteo `/v1/forecast` | Best model per location |
+| Place search | Open-Meteo geocoding | Name search only; no reverse geocoding |
+| Minute nowcast (Nordics) | MET Norway `nowcast/2.0` | Radar, 5-minute steps |
+| Minute nowcast (elsewhere) | LibreWXR point tiles | Radar and 60-minute radar nowcast frames, sampled at the location |
+| Nowcast fallback | Open-Meteo `minutely_15` | Where radar is missing |
+| Radar and satellite map | LibreWXR tiles over OpenFreeMap vector style | MapLibre |
+| Severe weather alerts | LibreWXR `/v2/alerts` | WMO CAP and US NWS |
+| Historical weather | Open-Meteo archive API | ERA5 |
+| Forecast uncertainty | Open-Meteo ensemble API | Ensemble spread |
+
+## Milestones
+
+### M0 Mockups ✅
+- Now, Radar and Alerts screens on sample data, screenshot tests in light, dark and 200% text.
+
+### M1 Typography ✅
+- Allo variable font (OFL 1.1, verified), optical size per role, emphasized styles.
+
+### M2 Forecast data ⏳ (P0)
+- HTTP client: HttpURLConnection, response cache, generic User-Agent, timeouts.
+- Open-Meteo forecast client and parser, domain model, unit tests on recorded responses.
+- Forecast repository: memory and disk cache with freshness windows, offline fallback.
+- Settings store (DataStore): units, theme, dynamic color, saved places, alert options.
+- Device location: platform `LocationManager`, coarse, last known first.
+
+### M3 Now screen on live data ⏳ (P0)
+- Navigation 3 shell: Now, Radar, Alerts tabs; place search, day detail and settings destinations.
+- Loading, error and offline states; pull to refresh.
+- Place search with Open-Meteo geocoding; saved places.
+
+### M4 Precipitation nowcasting ⏳ (P0)
+- LibreWXR point sampling: past and nowcast frames at the location, dBZ to mm/h (Marshall-Palmer).
+- MET Norway nowcast inside its coverage area.
+- Merge to a 61-minute series with source attribution; Open-Meteo fallback.
+
+### M5 Animated radar ⏳ (P0)
+- MapLibre map with the OpenFreeMap style in light and dark.
+- LibreWXR radar frames (past and nowcast) and satellite layer, timeline, play and pause.
+- Temperature layer from an Open-Meteo grid.
+
+### M6 Rain and weather alerts ⏳ (P1)
+- Background check with WorkManager, only while alerts are on; network constraint.
+- Rain starting and stopping notifications from the nowcast; sensitivity levels; snooze.
+- Severe weather from LibreWXR alerts; daily summary notification.
+
+### M7 Forecast uncertainty ⏳ (P1)
+- Open-Meteo ensemble: temperature range and precipitation chance from members.
+- Confidence band on the day detail screen.
+
+### M8 Historical weather ⏳ (P2)
+- Open-Meteo archive: any past date; same day in past years; "warmer than usual" comparison.
+
+### M9 Widgets ⏳ (P1)
+- Glance widgets: current conditions, next hour.
+- Updates shared with the alert worker; no extra requests.
+
+### M10 Quality ⏳ (P1)
+- Settings screen: units, theme, dynamic color, about and attributions.
+- Accessibility pass, R8 release build, baseline profile, battery and data audit.
+- User and developer documentation.
