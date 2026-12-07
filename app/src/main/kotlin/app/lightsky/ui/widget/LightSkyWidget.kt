@@ -37,6 +37,7 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import app.lightsky.data.BackgroundPoint
 import app.lightsky.domain.ConditionLabel
 import app.lightsky.domain.NextHourSummary
 import app.lightsky.domain.RainLevel
@@ -74,7 +75,7 @@ class lightSkyWidget : GlanceAppWidget() {
     private suspend fun Load(context: Context): widgetData {
         val graph = (context.applicationContext as lightSkyApplication).graph
         val settings = graph.settings.settings.first()
-        val point = settings.selectedPlace?.point ?: graph.location.Current()
+        val point = BackgroundPoint(settings, graph.settings, graph.location::Current)
         val title = PlaceTitle(settings.selectedPlace)
         if (point == null) return widgetData(title, null, null, settings)
         val forecast = try {

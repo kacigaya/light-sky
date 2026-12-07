@@ -125,7 +125,9 @@ class weatherViewModel(
         refreshJob = viewModelScope.launch {
             load.update { it.copy(refreshing = true, error = null) }
             val selected = graph.settings.settings.first().selectedPlace
-            val point = selected?.point ?: graph.location.Current()
+            val point = selected?.point
+                ?: graph.location.Current()?.also { graph.settings.SaveDevicePoint(it) }
+                ?: graph.settings.lastDevicePoint.first()
             if (point == null) {
                 val allowed = locationAllowed()
                 load.update {

@@ -11,8 +11,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Looper
+import app.lightsky.domain.appSettings
 import app.lightsky.domain.geoPoint
 import kotlin.coroutines.resume
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -68,3 +70,9 @@ class deviceLocation(private val context: Context) {
         }
     }
 }
+
+suspend fun BackgroundPoint(
+    settings: appSettings,
+    store: settingsStore,
+    liveFix: suspend () -> geoPoint?,
+): geoPoint? = settings.selectedPlace?.point ?: liveFix() ?: store.lastDevicePoint.first()

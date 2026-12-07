@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import app.lightsky.data.alerts.pendingNotification
+import app.lightsky.data.BackgroundPoint
 import app.lightsky.data.appGraph
 import app.lightsky.domain.DaySummary
 import app.lightsky.domain.ConditionLabel
@@ -32,7 +33,7 @@ class dailySummaryWorker(context: Context, params: WorkerParameters) : Coroutine
     private suspend fun Summarize(graph: appGraph) {
         val settings = graph.settings.settings.first()
         if (!settings.alerts.dailySummary) return
-        val point = settings.selectedPlace?.point ?: graph.location.Current() ?: return
+        val point = BackgroundPoint(settings, graph.settings, graph.location::Current) ?: return
         val forecast = graph.forecasts.Forecast(point).value
         val today = LocalDate.now(forecast.zone)
         val store = graph.alerts

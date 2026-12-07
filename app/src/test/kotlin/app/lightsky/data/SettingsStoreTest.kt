@@ -15,6 +15,7 @@ import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -84,5 +85,26 @@ class settingsStoreTest {
             it[selectedPlaceKey] = "{"
         }
         assertEquals(appSettings(), settingsStore(dataStore).settings.first())
+    }
+
+    @Test
+    fun StoresDevicePointRoundedToThreeDecimals() = runTest {
+        val store = settingsStore(PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            folder.root.resolve("settings.preferences_pb")
+        })
+        store.SaveDevicePoint(geoPoint(52.52001, 13.40499))
+        assertEquals(geoPoint(52.52, 13.405), store.lastDevicePoint.first())
+    }
+
+    @Test
+    fun CorruptDevicePointReadsAsNull() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            folder.root.resolve("settings.preferences_pb")
+        }
+        val store = settingsStore(dataStore)
+        listOf("not,a point", "95.0,10.0", "NaN,1.0", "52.5").forEach { text ->
+            dataStore.edit { it[lastDevicePointKey] = text }
+            assertNull(store.lastDevicePoint.first())
+        }
     }
 }

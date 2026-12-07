@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.lightsky.data.openmeteo.RoundedCoordinate
 import app.lightsky.domain.alertSettings
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.geoPoint
@@ -44,6 +45,7 @@ internal val sensitivityKey = stringPreferencesKey("sensitivity")
 internal val snoozedUntilKey = longPreferencesKey("snoozedUntil")
 internal val savedPlacesKey = stringPreferencesKey("savedPlaces")
 internal val selectedPlaceKey = stringPreferencesKey("selectedPlace")
+internal val lastDevicePointKey = stringPreferencesKey("lastDevicePoint")
 
 private val settingsJson = Json { ignoreUnknownKeys = true }
 
@@ -68,6 +70,12 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
             savedPlaces = ReadPlaces(prefs[savedPlacesKey]),
             selectedPlace = ReadPlace(prefs[selectedPlaceKey]),
         )
+    }
+
+    val lastDevicePoint: Flow<geoPoint?> = dataStore.data.map { ReadDevicePoint(it[lastDevicePointKey]) }
+
+    suspend fun SaveDevicePoint(point: geoPoint) = dataStore.edit {
+        it[lastDevicePointKey] = "${RoundedCoordinate(point.latitude)},${RoundedCoordinate(point.longitude)}"
     }
 
     suspend fun SetTemperatureUnit(unit: temperatureUnit) = dataStore.edit { it[temperatureKey] = unit.name }
@@ -114,6 +122,12 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
 
     private fun ReadPlace(json: String?): place? =
         json?.let { runCatching { settingsJson.decodeFromString<PlaceDto>(it) }.getOrNull() }?.ToDomain()
+
+    private fun ReadDevicePoint(text: String?): geoPoint? = text
+        ?.split(",")
+        ?.takeIf { it.size == 2 }
+        ?.let { runCatching { geoPoint(it[0].toDouble(), it[1].toDouble()) }.getOrNull() }
+        ?.takeIf { it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0 }
 }
 
 @Serializable

@@ -6,6 +6,7 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import app.lightsky.data.alerts.Decide
 import app.lightsky.data.alerts.alertStore
+import app.lightsky.data.BackgroundPoint
 import app.lightsky.data.appGraph
 import app.lightsky.data.librewxr.ActiveAlerts
 import app.lightsky.domain.alertSettings
@@ -36,7 +37,7 @@ class rainAlertWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val settings = graph.settings.settings.first()
         val alerts = settings.alerts
         if (!alerts.rainStarting && !alerts.rainStopping && !alerts.severeWeather) return
-        val point = settings.selectedPlace?.point ?: graph.location.Current() ?: return
+        val point = BackgroundPoint(settings, graph.settings, graph.location::Current) ?: return
         val forecast = graph.forecasts.Forecast(point).value
         val rates = if (alerts.rainStarting || alerts.rainStopping) {
             graph.nowcasts.Nowcast(point, forecast.minutely15)?.ratesMmPerHour
