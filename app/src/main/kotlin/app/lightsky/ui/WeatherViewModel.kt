@@ -10,12 +10,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.lightsky.data.appGraph
 import app.lightsky.data.openmeteo.SearchPlaces
+import app.lightsky.data.openmeteo.TemperatureGrid
+import app.lightsky.data.openmeteo.gridTemperature
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.cached
 import app.lightsky.domain.forecast
 import app.lightsky.domain.nowcast
 import app.lightsky.domain.place
 import app.lightsky.domain.weatherAlert
+import app.lightsky.domain.radarMaps
 import app.lightsky.domain.alertSettings
 import app.lightsky.domain.sentAlert
 import java.time.Instant
@@ -42,9 +45,13 @@ data class appState(
     val alerts: List<weatherAlert> = emptyList(),
     val needsLocation: Boolean = false,
     val recent: List<sentAlert> = emptyList(),
+    val radar: radarMaps? = null,
+    val temperatures: List<gridTemperature> = emptyList(),
 )
 
 private data class loadState(
+    val radar: radarMaps? = null,
+    val temperatures: List<gridTemperature> = emptyList(),
     val forecast: cached<forecast>? = null,
     val nowcast: nowcast? = null,
     val alerts: List<weatherAlert> = emptyList(),
@@ -81,6 +88,8 @@ class weatherViewModel(private val graph: appGraph, private val locationAllowed:
             ),
             alerts = l.alerts,
             needsLocation = l.needsLocation,
+            radar = l.radar,
+            temperatures = l.temperatures,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), appState(nowState(null, null, null, appSettings())))
 
@@ -110,9 +119,25 @@ class weatherViewModel(private val graph: appGraph, private val locationAllowed:
             try {
                 val forecast = graph.forecasts.Forecast(point, forceRefresh = force)
                 load.update { it.copy(forecast = forecast, place = selected, refreshing = false, needsLocation = false) }
+                val nowcast = graph.nowcasts.Nowcast(point, forecast.value.minutely15)
+                load.update { it.copy(nowcast = nowcast) }
             } catch (e: IOException) {
                 load.update { it.copy(refreshing = false, error = OfflineMessage) }
             }
+        }
+    }
+
+    fun LoadRadar() {
+        viewModelScope.launch {
+            val maps = graph.nowcasts.Maps()
+            load.update { it.copy(radar = maps ?: it.radar) }
+            val point = load.value.place?.point ?: load.value.forecast?.value?.point ?: return@launch
+            val grid = try {
+                TemperatureGrid(graph.http, point)
+            } catch (e: IOException) {
+                emptyList()
+            }
+            if (grid.isNotEmpty()) load.update { it.copy(temperatures = grid) }
         }
     }
 

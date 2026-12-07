@@ -10,11 +10,25 @@ val SampleState = appState(
     now = nowState(SamplePlace.copy(name = "Kreuzberg", region = "Berlin"), SampleForecast, SampleNowcast, SampleSettings),
     alerts = SampleAlerts,
     recent = SampleRecent,
+    radar = SampleMaps,
 )
 
 @Composable
 fun SampleHome(tab: Int, radarOffset: Float = 0f, state: appState = SampleState) {
-    HomeScreen(state, onSearch = {}, onSettings = {}, onRefresh = {}, onOpenDay = {}, onAllowLocation = {}, startTab = tab, radarOffset = radarOffset)
+    HomeScreen(
+        state,
+        onSearch = {},
+        onSettings = {},
+        onRefresh = {},
+        onOpenDay = {},
+        onAllowLocation = {},
+        startTab = tab,
+        radarOffset = radarOffset,
+        radarMap = { view, layer, _, modifier ->
+            val frame = view?.frames?.getOrNull(view.current)
+            SampleRadarMap(frame?.let { (it.time.epochSecond - SampleNow.epochSecond) / 60f } ?: 0f, layer, modifier)
+        },
+    )
 }
 
 @Preview(name = "Light", widthDp = 412, heightDp = 915)

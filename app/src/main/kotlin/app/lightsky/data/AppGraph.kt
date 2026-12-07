@@ -1,6 +1,7 @@
 package app.lightsky.data
 
 import android.content.Context
+import app.lightsky.data.librewxr.bitmapSampler
 import app.lightsky.data.net.InstallHttpCache
 import app.lightsky.data.net.httpClient
 import app.lightsky.data.net.urlConnectionClient
@@ -12,10 +13,14 @@ class appGraph(private val context: Context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
 
-    val http: httpClient by lazy {
+    private val client by lazy {
         InstallHttpCache(context.cacheDir)
         urlConnectionClient("LightSky/$versionName (Android; open source)")
     }
+
+    val http: httpClient get() = client
+
+    val nowcasts by lazy { nowcastRepository(client, client, bitmapSampler, Clock.systemUTC()) }
 
     val forecasts by lazy { forecastRepository(http, context.cacheDir, Clock.systemUTC()) }
 

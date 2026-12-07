@@ -49,15 +49,16 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Day detail with hourly temperature and rain chance; settings for units, theme and dynamic color.
 - Place search with Open-Meteo geocoding; saved places.
 
-### M4 Precipitation nowcasting ⏳ (P0)
+### M4 Precipitation nowcasting ✅ (P0)
 - LibreWXR point sampling: past and nowcast frames at the location, dBZ to mm/h (Marshall-Palmer).
 - MET Norway nowcast inside its coverage area.
 - Merge to a 61-minute series with source attribution; Open-Meteo fallback.
 
-### M5 Animated radar ⏳ (P0)
+### M5 Animated radar ✅ (P0)
 - MapLibre map with the OpenFreeMap style in light and dark.
 - LibreWXR radar frames (past and nowcast) and satellite layer, timeline, play and pause.
-- Temperature layer from an Open-Meteo grid.
+- Temperature layer from a 7 × 7 Open-Meteo grid snapped to 0.25° (the request never contains the exact location).
+- Radar frames and grid load only when the Radar tab opens; only the current and next frame layers are live.
 
 ### M6 Rain and weather alerts ⏳ (P1)
 - Background check with WorkManager, only while alerts are on; network constraint.

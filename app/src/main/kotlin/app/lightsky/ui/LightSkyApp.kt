@@ -89,6 +89,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                     onAllowLocation = askLocation,
                     onAlertSettings = viewModel::UpdateAlerts,
                     onSnooze = viewModel::Snooze,
+                    onRadarShown = viewModel::LoadRadar,
                 )
             }
             entry<placesKey> {
@@ -128,13 +129,16 @@ fun HomeScreen(
     onAllowLocation: () -> Unit,
     onAlertSettings: (alertSettings) -> Unit = {},
     onSnooze: () -> Unit = {},
+    onRadarShown: () -> Unit = {},
     startTab: Int = NowTab,
     radarOffset: Float = 0f,
+    radarMap: (@Composable (radarView?, Int, Pair<Int, Double?>, Modifier) -> Unit)? = null,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     val backState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(state = backState, isBackEnabled = tab != NowTab, onBackCompleted = { tab = NowTab })
     val forecast = state.now.forecast
+    LaunchedEffect(tab == RadarTab) { if (tab == RadarTab) onRadarShown() }
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
@@ -174,12 +178,15 @@ fun HomeScreen(
         Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { shown ->
             when (shown) {
                 NowTab -> NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, onAllowLocation = onAllowLocation, needsLocation = state.needsLocation)
-                RadarTab -> RadarScreen(
-                    nowcast = state.now.nowcast,
-                    now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now(),
-                    zone = forecast?.zone ?: ZoneId.systemDefault(),
-                    startOffset = radarOffset,
-                )
+                RadarTab -> {
+                    val now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now()
+                    val center = state.now.place?.point ?: forecast?.point
+                    if (radarMap == null) {
+                        RadarScreen(state.now.nowcast, now, forecast?.zone ?: ZoneId.systemDefault(), state.radar, center, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature)
+                    } else {
+                        RadarScreen(state.now.nowcast, now, forecast?.zone ?: ZoneId.systemDefault(), state.radar, center, startOffset = radarOffset, map = radarMap)
+                    }
+                }
                 else -> AlertsScreen(
                     placeTitle = PlaceTitle(state.now.place),
                     nowcast = state.now.nowcast,

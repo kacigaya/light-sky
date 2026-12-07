@@ -31,6 +31,7 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +68,12 @@ import app.lightsky.R
 import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalContext
 import app.lightsky.domain.RainIntensityLabel
+import app.lightsky.data.openmeteo.gridTemperature
+import app.lightsky.domain.geoPoint
+import app.lightsky.domain.temperatureUnit
 import app.lightsky.domain.nowcast
+import app.lightsky.domain.radarFrame
+import app.lightsky.domain.radarMaps
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
@@ -115,52 +121,48 @@ private val Layers = listOf("Rain", "Clouds", "Temp")
 private val Home = Offset(0.5f, 0.46f)
 private const val StormDriftX = 0.006f
 private const val StormDriftY = -0.0035f
-private const val MinZoom = 1f
-private const val MaxZoom = 4f
 private val FloatingElevation = 3.dp
 
 @Composable
-fun RadarScreen(nowcast: nowcast?, now: Instant, zone: ZoneId, modifier: Modifier = Modifier, startOffset: Float = 0f) {
+fun RadarScreen(
+    nowcast: nowcast?,
+    now: Instant,
+    zone: ZoneId,
+    maps: radarMaps?,
+    center: geoPoint?,
+    modifier: Modifier = Modifier,
+    startOffset: Float = 0f,
+    temperatures: List<gridTemperature> = emptyList(),
+    unit: temperatureUnit = temperatureUnit.Celsius,
+    map: @Composable (view: radarView?, layer: Int, zoomRequest: Pair<Int, Double?>, modifier: Modifier) -> Unit = { view, layer, zoom, m ->
+        LiveRadarMap(view, center, zoom, m, if (layer == 2) temperatures else emptyList(), unit)
+    },
+) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     var layer by rememberSaveable { mutableIntStateOf(0) }
     var playing by rememberSaveable { mutableStateOf(false) }
-    var zoom by remember { mutableFloatStateOf(MinZoom) }
-    var pan by remember { mutableStateOf(Offset.Zero) }
-    val timeline = rememberSliderState(startOffset, 11, -60f..60f)
-    val frame by animateFloatAsState(timeline.value, MaterialTheme.motionScheme.slowSpatialSpec(), label = "frame")
-    val shownZoom by animateFloatAsState(zoom, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "zoom")
+    var zoomRequest by remember { mutableStateOf(0 to null as Double?) }
+    val frames = when {
+        maps == null || layer == 2 -> emptyList()
+        layer == 1 -> maps.satellite
+        else -> maps.radar
+    }
+    val startIndex = remember(frames) { StartFrame(frames, now.plusSeconds((startOffset * 60).toLong())) }
+    val timeline = key(frames) { rememberSliderState(startIndex.toFloat(), (frames.size - 2).coerceAtLeast(0), 0f..(frames.size - 1).coerceAtLeast(1).toFloat()) }
+    val index = timeline.value.roundToInt().coerceIn(0, (frames.size - 1).coerceAtLeast(0))
+    val frame = frames.getOrNull(index)
 
-    LaunchedEffect(playing) {
-        while (playing) {
-            delay(600)
-            timeline.value = if (timeline.value >= 60f) -60f else timeline.value + 10f
+    LaunchedEffect(playing, frames) {
+        while (playing && frames.size > 1) {
+            delay(FrameMillis)
+            timeline.value = ((timeline.value.roundToInt() + 1) % frames.size).toFloat()
         }
     }
 
     Box(modifier.fillMaxSize().clipToBounds()) {
-        RadarMap(
-            minuteOffset = frame,
-            layer = layer,
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, drag, pinch, _ ->
-                        zoom = (zoom * pinch).coerceIn(MinZoom, MaxZoom)
-                        val limit = Offset(size.width * (zoom - 1) / 2, size.height * (zoom - 1) / 2)
-                        pan = Offset(
-                            (pan.x + drag.x).coerceIn(-limit.x, limit.x),
-                            (pan.y + drag.y).coerceIn(-limit.y, limit.y),
-                        )
-                    }
-                }
-                .graphicsLayer {
-                    scaleX = shownZoom
-                    scaleY = shownZoom
-                    translationX = pan.x
-                    translationY = pan.y
-                },
-        )
-        LayerPicker(layer, onSelect = { layer = it }, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp))
+        val view = if (maps != null && frames.isNotEmpty()) radarView(maps, frames, index, satellite = layer == 1) else null
+        map(view, layer, zoomRequest, Modifier.fillMaxSize())
+        LayerPicker(layer, onSelect = { layer = it; playing = false }, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp))
         VerticalFloatingToolbar(
             expanded = true,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = FloatingToolbarDefaults.ScreenOffset),
@@ -169,13 +171,13 @@ fun RadarScreen(nowcast: nowcast?, now: Instant, zone: ZoneId, modifier: Modifie
             ),
             expandedShadowElevation = FloatingElevation,
         ) {
-            IconButton(onClick = { zoom = MinZoom; pan = Offset.Zero }) {
+            IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to null }) {
                 Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my location")
             }
-            IconButton(onClick = { zoom = (zoom * 1.5f).coerceAtMost(MaxZoom) }) {
+            IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to 1.0 }) {
                 Icon(painterResource(R.drawable.ic_plus), contentDescription = "Zoom in")
             }
-            IconButton(onClick = { zoom = (zoom / 1.5f).coerceAtLeast(MinZoom); pan = Offset.Zero }) {
+            IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to -1.0 }) {
                 Icon(painterResource(R.drawable.ic_minus), contentDescription = "Zoom out")
             }
         }
@@ -185,20 +187,32 @@ fun RadarScreen(nowcast: nowcast?, now: Instant, zone: ZoneId, modifier: Modifie
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = FloatingElevation,
         ) {
-            val offset = timeline.value.roundToInt()
             Column(Modifier.padding(start = 20.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                if (frame == null) {
+                    Text(
+                        if (layer == 2) "Temperature now" else "Radar unavailable",
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
+                    Text(
+                        if (layer == 2) "Across the area around you" else "Check your connection and try again.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    return@Column
+                }
+                val offset = Math.round((frame.time.epochSecond - now.epochSecond) / 60.0).toInt()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            when {
-                                offset == 0 -> "Now"
-                                offset > 0 -> "In $offset min"
-                                else -> "${abs(offset)} min ago"
-                            } + " · " + ClockText(now.plusSeconds(offset * 60L), zone, is24Hour),
+                            "${OffsetText(offset)} · ${ClockText(frame.time, zone, is24Hour)}",
                             style = MaterialTheme.typography.titleLargeEmphasized,
                         )
                         Text(
-                            RainIntensityLabel(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f) + " at your location",
+                            when {
+                                layer == 1 -> "Satellite clouds"
+                                frame.isForecast -> RainIntensityLabel(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f) + " at your location"
+                                else -> "Observed radar"
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -220,11 +234,13 @@ fun RadarScreen(nowcast: nowcast?, now: Instant, zone: ZoneId, modifier: Modifie
                     onValueChange = { timeline.value = it },
                     modifier = Modifier.semantics {
                         contentDescription = "Radar time"
-                        stateDescription = ClockText(now.plusSeconds(offset * 60L), zone, is24Hour)
+                        stateDescription = "${OffsetText(offset)}, ${ClockText(frame.time, zone, is24Hour)}"
                     },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("−60 min", "Now", "+60 min").forEach {
+                    val first = Math.round((frames.first().time.epochSecond - now.epochSecond) / 60.0).toInt()
+                    val last = Math.round((frames.last().time.epochSecond - now.epochSecond) / 60.0).toInt()
+                    listOfNotNull(EdgeText(first), if (first < 0 && last > 0) "Now" else null, EdgeText(last)).forEach {
                         Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -233,6 +249,32 @@ fun RadarScreen(nowcast: nowcast?, now: Instant, zone: ZoneId, modifier: Modifie
         }
     }
 }
+
+private const val FrameMillis = 500L
+
+fun StartFrame(frames: List<radarFrame>, target: Instant): Int =
+    frames.indices.minByOrNull { abs(frames[it].time.epochSecond - target.epochSecond) } ?: 0
+
+fun OffsetText(minutes: Int) = when {
+    abs(minutes) < 5 -> "Now"
+    abs(minutes) >= 120 -> if (minutes > 0) "In ${minutes / 60} h" else "${-minutes / 60} h ago"
+    minutes > 0 -> "In $minutes min"
+    else -> "${-minutes} min ago"
+}
+
+private fun EdgeText(minutes: Int) = when {
+    abs(minutes) >= 55 -> (if (minutes > 0) "+" else "−") + "${Math.round(abs(minutes) / 60.0)} h"
+    else -> (if (minutes > 0) "+" else "−") + "${Math.round(abs(minutes) / 10.0) * 10} min"
+}
+
+private val RadarLegendColors = listOf(
+    Color(0xFF88DDEE),
+    Color(0xFF0099CC),
+    Color(0xFF005588),
+    Color(0xFFFFEE00),
+    Color(0xFFFF7700),
+    Color(0xFFEE0000),
+)
 
 @Composable
 private fun IntensityLegend(modifier: Modifier = Modifier) {
@@ -245,7 +287,7 @@ private fun IntensityLegend(modifier: Modifier = Modifier) {
         Text("Light", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         Box(
             Modifier.weight(1f).height(8.dp).background(
-                Brush.horizontalGradient(listOf(scheme.primary.copy(alpha = 0.2f), scheme.primary, scheme.tertiaryFixedDim)),
+                Brush.horizontalGradient(RadarLegendColors),
                 CircleShape,
             ),
         )
@@ -281,7 +323,7 @@ private fun LayerPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun RadarMap(minuteOffset: Float, layer: Int, modifier: Modifier = Modifier) {
+fun SampleRadarMap(minuteOffset: Float, layer: Int, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val colors = mapColors(
         land = scheme.surfaceContainer,

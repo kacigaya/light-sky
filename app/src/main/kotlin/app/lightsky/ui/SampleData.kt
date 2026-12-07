@@ -14,6 +14,8 @@ import app.lightsky.domain.weatherAlert
 import app.lightsky.domain.alertSeverity
 import app.lightsky.domain.alertKind
 import app.lightsky.domain.sentAlert
+import app.lightsky.domain.radarFrame
+import app.lightsky.domain.radarMaps
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -100,6 +102,12 @@ val SampleAlerts = listOf(
 )
 
 val SampleSettings = appSettings()
+
+val SampleMaps = radarMaps(
+    host = "sample",
+    radar = (-11..6).map { step -> radarFrame(SampleNow.plusSeconds(step * 600L), "/sample/$step", isForecast = step > 0) },
+    satellite = (-11..0).map { step -> radarFrame(SampleNow.plusSeconds(step * 3600L), "/satellite/$step", isForecast = false) },
+)
 
 val SampleRecent = listOf(
     sentAlert(alertKind.RainStopping, "Rain stopped", "lasted 20 min", Instant.parse("2026-12-07T08:32:00Z")),
