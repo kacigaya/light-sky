@@ -31,22 +31,18 @@ Light Sky is a free, open-source, privacy-focused weather app inspired by Dark S
 Done:
 
 - Hyperlocal forecasts for your location and for saved places, with place search: current conditions, the next 24 hours, and 10 days.
-- A day view with hourly temperature and rain chance, sunrise, sunset, UV, and wind.
-- A settings screen for units, theme, and dynamic color.
+- Minute-by-minute rain for the next hour, from radar nowcasts (MET Norway in the Nordics, LibreWXR elsewhere).
+- Animated radar with 2 hours of past and 1 hour of nowcast frames, satellite clouds, and a temperature map.
+- Rain alerts when rain starts or stops near you, severe weather warnings, and an optional daily summary.
+- A day view with hourly temperature and rain chance, forecast confidence from 40 model runs, and how the day compares with 30 years of history.
+- Past weather for any date since 1940.
+- A home screen widget with current conditions and the next hour.
+- Settings for units, theme, and dynamic color. Light and dark themes, with dynamic color on Android 12 and later.
 - Offline: the last forecast stays on the phone and shows when the network is down.
-- Screenshot tests in light theme, dark theme, and 200% text.
-- Light and dark themes, with dynamic color on Android 12 and later.
 - The Allo typeface, with an optical size for each text role, and an icon set drawn for Light Sky.
+- Tests: unit tests on recorded API responses, screenshot tests in light, dark and 200% text, and accessibility checks.
 
-Planned:
-
-- Minute-by-minute precipitation for the next hour, from radar nowcasts.
-- Rain alerts: a notification when rain starts or stops, and severe weather alerts.
-- Animated radar and satellite map, with past and nowcast frames.
-- Historical weather for any past date, and a comparison with the same day in past years.
-- Forecast uncertainty: temperature range and precipitation chance from ensemble models.
-- Home screen widgets for current conditions and the next hour.
-- An accessibility pass for TalkBack and large text.
+Planned: translations, a release build on GitHub, and more. See [ROADMAP.md](ROADMAP.md).
 
 </details>
 
@@ -85,6 +81,8 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 
 </details>
 
+For how the app is built, see [docs/architecture.md](docs/architecture.md).
+
 ## Privacy
 
 - No account, no analytics, no ads.
@@ -106,7 +104,7 @@ When the live data features are ready, the app will send requests to these servi
 - **Is Light Sky free?** Yes. It is open source, with no ads, no analytics, and no account.
 - **Can I download it?** Not yet. There is no release. You can [build it from source](#build-from-source).
 - **Does it need an API key?** No. All data sources are free, public, and keyless.
-- **Does it work now?** Forecasts, places and settings work. Radar, alerts and widgets are next. [ROADMAP.md](ROADMAP.md) shows what is done and what comes next.
+- **Does it work now?** Yes, built from source. There is no published release yet. [ROADMAP.md](ROADMAP.md) shows what is done and what comes next.
 
 ## Credits
 
