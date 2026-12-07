@@ -40,7 +40,7 @@ On this host `./gradlew :app:installDebug` fails ("Could not create ADB Bridge")
 - Nowcast order (`nowcastRepository`): MET Norway inside lat 54–72, lon 3–32 when its radar coverage is ok; else LibreWXR point tiles (`/256/8/{lat}/{lon}/255/0_0.png`, raw grayscale, dBZ = pixel / 2 − 32, Marshall-Palmer A 200, B 1.6); else Open-Meteo `minutely_15`. Results are cached 5 minutes. Point-tile coordinates must contain a dot, or the server reads them as tile indices.
 - The radar map uses OpenFreeMap `positron` (light) and `dark` styles, LibreWXR radar tiles with color scheme 2 (`/256/{z}/{x}/{y}/2/1_1.png`, max zoom 10) and satellite tiles (`/0/0_0.png`). MapLibre does not render under Robolectric, so `RadarScreen` takes the map as a slot and the screenshot tests pass `SampleRadarMap`.
 
-- `mockups/*.png` are the reference images of `mockupScreenshotTest`. After a UI change, record them again, inspect them, then run the normal checks.
+- `mockups/*.png` are the reference images of `mockupScreenshotTest`. The comparison allows a color distance of 0.02 (`SimpleImageComparator`), because GitHub's x86 runners render anti-aliasing up to 2/255 off from this aarch64 host. Mockups are recorded on this host. After a UI change, record them again, inspect them, then run the normal checks.
 - The status bar and gesture handle in the mockups come from `DeviceChrome` in the test. The app does not draw them.
 - Naming: PascalCase for functions, camelCase for classes.
 - Work split: data and background code may be delegated to helper agents; UI code (`ui/`, `res/`, mockups) is written by the lead only.
