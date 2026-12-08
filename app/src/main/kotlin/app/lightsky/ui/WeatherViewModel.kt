@@ -54,6 +54,7 @@ data class appState(
     val needsLocation: Boolean = false,
     val recent: List<sentAlert> = emptyList(),
     val radar: radarMaps? = null,
+    val radarLoading: Boolean = false,
     val temperatures: List<gridTemperature> = emptyList(),
     val uncertainty: forecastUncertainty? = null,
     val normals: Map<LocalDate, climateNormal> = emptyMap(),
@@ -63,6 +64,7 @@ private data class loadState(
     val uncertainty: forecastUncertainty? = null,
     val normals: Map<LocalDate, climateNormal> = emptyMap(),
     val radar: radarMaps? = null,
+    val radarFailed: Boolean = false,
     val temperatures: List<gridTemperature> = emptyList(),
     val forecast: cached<forecast>? = null,
     val nowcast: nowcast? = null,
@@ -81,10 +83,13 @@ class weatherViewModel(
 ) : ViewModel() {
     private val load = MutableStateFlow(loadState(refreshing = true))
     private val results = MutableStateFlow<List<place>>(emptyList())
+    private val searchingFlow = MutableStateFlow(false)
     private var refreshJob: Job? = null
     private var searchJob: Job? = null
+    private var radarJob: Job? = null
 
     val searchResults: StateFlow<List<place>> = results.asStateFlow()
+    val searching: StateFlow<Boolean> = searchingFlow.asStateFlow()
 
     val settings: StateFlow<appSettings> = graph.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, appSettings())
 
@@ -102,6 +107,7 @@ class weatherViewModel(
             alerts = l.alerts,
             needsLocation = l.needsLocation,
             radar = l.radar,
+            radarLoading = l.radar == null && !l.radarFailed,
             temperatures = l.temperatures,
             uncertainty = l.uncertainty,
             normals = l.normals,
@@ -164,9 +170,11 @@ class weatherViewModel(
     }
 
     fun LoadRadar() {
-        viewModelScope.launch {
+        radarJob?.cancel()
+        radarJob = viewModelScope.launch {
+            load.update { it.copy(radarFailed = false) }
             val maps = graph.nowcasts.Maps()
-            load.update { it.copy(radar = maps ?: it.radar) }
+            load.update { it.copy(radar = maps ?: it.radar, radarFailed = maps == null && it.radar == null) }
             val point = load.value.place?.point ?: load.value.forecast?.value?.point ?: return@launch
             val grid = try {
                 TemperatureGrid(graph.http, point)
@@ -204,14 +212,17 @@ class weatherViewModel(
         searchJob?.cancel()
         if (query.isBlank()) {
             results.value = emptyList()
+            searchingFlow.value = false
             return
         }
+        searchingFlow.value = true
         searchJob = viewModelScope.launch {
             results.value = try {
                 SearchPlaces(graph.http, query.trim(), Locale.getDefault().language)
             } catch (e: IOException) {
                 emptyList()
             }
+            searchingFlow.value = false
         }
     }
 

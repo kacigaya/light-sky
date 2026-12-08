@@ -26,7 +26,7 @@ fun SampleHome(tab: Int, radarOffset: Float = 0f, state: appState = SampleState)
         radarOffset = radarOffset,
         radarMap = { view, layer, _, modifier ->
             val frame = view?.frames?.getOrNull(view.current)
-            SampleRadarMap(frame?.let { (it.time.epochSecond - SampleNow.epochSecond) / 60f } ?: 0f, layer, modifier)
+            SampleRadarMap(frame?.let { (it.time.epochSecond - SampleNow.epochSecond) / 60f } ?: 0f, layer, modifier, showData = view != null || layer == 2)
         },
     )
 }

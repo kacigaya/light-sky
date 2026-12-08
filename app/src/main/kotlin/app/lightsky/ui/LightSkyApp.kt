@@ -149,6 +149,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
+    val searching by viewModel.searching.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(homeKey)
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.Refresh(force = false) }
@@ -200,6 +201,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                 },
                 onRemove = viewModel::Remove,
                 onBack = { backStack.removeLastOrNull() },
+                searching = searching,
             )
         }
         entry<settingsKey> {
@@ -280,9 +282,9 @@ fun HomeScreen(
         val center = state.now.place?.point ?: forecast?.point
         val zone = forecast?.zone ?: ZoneId.systemDefault()
         if (radarMap == null) {
-            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature, layerState = radarLayer)
+            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature, layerState = radarLayer, loading = state.radarLoading)
         } else {
-            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, layerState = radarLayer, map = radarMap)
+            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, layerState = radarLayer, map = radarMap, loading = state.radarLoading)
         }
     }
     val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
@@ -347,6 +349,7 @@ fun HomeScreen(
                                 onSnooze = onSnooze,
                                 onOpenRadar = { select(radarKey) },
                                 now = forecast?.current?.time ?: Instant.now(),
+                                loading = forecast == null && state.now.error == null,
                             )
                         }
                         details()

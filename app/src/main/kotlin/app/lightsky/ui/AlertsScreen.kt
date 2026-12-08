@@ -91,6 +91,7 @@ fun AlertsScreen(
     onOpenRadar: () -> Unit,
     now: Instant,
     modifier: Modifier = Modifier,
+    loading: Boolean = false,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val enabled = listOf(settings.rainStarting, settings.rainStopping, settings.severeWeather, settings.dailySummary)
@@ -119,6 +120,7 @@ fun AlertsScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     nowcast?.let { RainAlertCard(NextHourText(res, NextHour(it.ratesMmPerHour)), onOpenRadar, onSnooze) }
+                    if (nowcast == null && loading) RainCardSkeleton()
                     alerts.forEach { WarningCard(it, zone, is24Hour) }
                 }
             }

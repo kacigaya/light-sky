@@ -1,7 +1,6 @@
 package app.lightsky.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
@@ -97,7 +95,7 @@ fun HistoryScreen(
             }
             item {
                 when {
-                    state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    state.loading -> PastDaySkeleton()
                     state.day != null -> PastDayCard(state.day, settings)
                     state.failed -> Text(
                         pluralStringResource(R.plurals.history_no_data, ArchiveDelayDays.toInt(), ArchiveDelayDays),

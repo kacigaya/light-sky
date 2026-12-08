@@ -92,3 +92,4 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - A LICENSE for the code: GPL-3.0-or-later. ✅
 - Predictive back: the page shrinks to a card over the previous page, like Android Settings. (P2) ✅
 - Floating bottom navbar (`HorizontalFloatingToolbar`) in `NavigationSuiteScaffold`, Now/Radar/Alerts in the Nav3 back stack, tab-direction page slides. (P2) ✅
+- Loading skeletons on Now, Radar, Alerts, past weather and place search, with `*-loading-*` mockups. (P2) ✅

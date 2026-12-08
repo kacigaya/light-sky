@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import app.lightsky.ui.theme.LightSkyTheme
 import com.dropbox.differ.SimpleImageComparator
@@ -44,10 +46,19 @@ class mockupScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f) =
-        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab) { SampleHome(tab, radarOffset) }
+    private val LoadingState = appState(SampleState.now.copy(forecast = null, nowcast = null), recent = SampleRecent, radarLoading = true)
 
-    private fun CaptureScreen(name: String, dark: Boolean = false, fontScale: Float = 1f, statusOnContainer: Boolean = false, screen: @Composable () -> Unit) {
+    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState) =
+        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab) { SampleHome(tab, radarOffset, state) }
+
+    private fun CaptureScreen(
+        name: String,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+        statusOnContainer: Boolean = false,
+        before: () -> Unit = {},
+        screen: @Composable () -> Unit,
+    ) {
         compose.setContent {
             LightSkyTheme(darkTheme = dark, dynamicColor = false) {
                 val scheme = MaterialTheme.colorScheme
@@ -58,6 +69,7 @@ class mockupScreenshotTest {
                 }
             }
         }
+        before()
         compose.onRoot().captureRoboImage(
             "../mockups/$name.png",
             roborazziOptions = RoborazziOptions(
@@ -188,5 +200,38 @@ class mockupScreenshotTest {
             onRemove = {},
             onBack = {},
         )
+    }
+
+    @Test
+    fun NowLoadingLight() = Capture("now-loading-light", NowTab, state = LoadingState)
+
+    @Test
+    fun NowLoadingDark() = Capture("now-loading-dark", NowTab, dark = true, state = LoadingState)
+
+    @Test
+    fun RadarLoadingLight() = Capture("radar-loading-light", RadarTab, state = LoadingState)
+
+    @Test
+    fun AlertsLoadingLight() = Capture("alerts-loading-light", AlertsTab, state = LoadingState)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w1280dp-h800dp-land-xhdpi")
+    fun TabletLoadingLight() = Capture("tablet-loading-light", NowTab, state = LoadingState)
+
+    @Test
+    fun HistoryLoadingLight() = CaptureScreen("history-loading-light") {
+        HistoryScreen(
+            historyState(SamplePastDay.date, loading = true),
+            SampleSettings,
+            "Kreuzberg, Berlin",
+            latest = SampleNow.atZone(java.time.ZoneId.of("Europe/Berlin")).toLocalDate().minusDays(5),
+            onPick = {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    fun PlacesLoadingLight() = CaptureScreen("places-loading-light", before = { compose.onNode(hasSetTextAction()).performTextInput("Pots") }) {
+        PlacesScreen(SampleSettings, results = emptyList(), onSearch = {}, onChoose = {}, onRemove = {}, onBack = {}, searching = true)
     }
 }
