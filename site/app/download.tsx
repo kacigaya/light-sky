@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { site } from "./config";
-import { latestDownloads, type Apk, type Downloads } from "./release";
-
-const ABI_LABELS: Record<string, string> = {
-  "arm64-v8a": "Most phones and tablets",
-  "armeabi-v7a": "Older 32-bit phones",
-  x86_64: "Emulators and some Chromebooks",
-  x86: "Older emulators",
-};
+import { latestDownloads, type Downloads } from "./release";
 
 function Size({ bytes }: { bytes: number }) {
   return (
@@ -27,21 +19,11 @@ function DownloadIcon() {
   );
 }
 
-function AbiRow({ apk }: { apk: Apk }) {
-  return (
-    <li>
-      <a href={apk.url}>{apk.abi}</a>
-      <span>{ABI_LABELS[apk.abi] ?? ""}</span>
-      <Size bytes={apk.size} />
-    </li>
-  );
-}
-
 export function DownloadCard({ initial }: { initial: Downloads }) {
   const [d, setD] = useState(initial);
 
   useEffect(() => {
-    latestDownloads(site.repo).then(setD, () => {});
+    latestDownloads().then(setD, () => {});
   }, []);
 
   const version = d.tag.replace(/^v/, "");
@@ -52,36 +34,24 @@ export function DownloadCard({ initial }: { initial: Downloads }) {
   return (
     <div className="download" id="download">
       <p className="release">
-        <b>
-          {site.name} {version}
-        </b>
+        <b>{d.tag ? `Light Sky ${version}` : "Latest release"}</b>
         <span>
           {d.prerelease ? "Prerelease" : "Release"}
           {date && <> · {date}</>}
         </span>
       </p>
-      <a className="button" href={d.universal.url}>
+      <a className="button block" href={d.apk.url}>
         <DownloadIcon />
         Download APK
       </a>
       <p className="meta">
-        <Size bytes={d.universal.size} /> · {site.minAndroid} · Works on all devices
+        {d.apk.size > 0 && (
+          <>
+            <Size bytes={d.apk.size} /> ·{" "}
+          </>
+        )}
+        Android 8.0 or later
       </p>
-      {d.universal.url.includes("debug") && (
-        <p className="note">
-          This build uses a debug signing key. A later version can need a reinstall, which deletes the app data.
-        </p>
-      )}
-      {d.perAbi.length > 0 && (
-        <details>
-          <summary>Smaller APK for your CPU type</summary>
-          <ul className="abis">
-            {d.perAbi.map((apk) => (
-              <AbiRow key={apk.abi} apk={apk} />
-            ))}
-          </ul>
-        </details>
-      )}
       <p className="links">
         <a href={d.notesUrl}>Release notes</a>
         {d.checksumsUrl && <a href={d.checksumsUrl}>SHA-256 checksums</a>}

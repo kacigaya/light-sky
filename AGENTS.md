@@ -45,11 +45,11 @@ The emulator has no location fix, so the journey picks Berlin through place sear
 
 ## Website
 
-- `site/`: Next.js 16 static export, made from the `android-site` skill template (the same design as Muzik and itivio). All content is in `site/app/config.ts`. The 14 color roles in `site/app/globals.css` are copied from the fallback scheme in `ui/theme/Theme.kt`. Typeface: Google Sans Flex (`site/app/fonts/`, keep `OFL.txt`).
-- Node 24 or later (checked with Node 26.14.0). Commands, in `site/`: `npm ci`, `npm test`, `GITHUB_TOKEN=$(gh auth token) PAGES_BASE_PATH=/light-sky npm run build` (writes `out/`). `prebuild` copies `assets/icon.svg` to `public/logo.svg`.
-- Base path `/light-sky`, URL `https://kacigaya.github.io/light-sky/`. The build fails if the newest release has no APK. In the browser, the download card reads the GitHub releases API again and links the newest APK.
-- `.github/workflows/pages.yml` deploys on a push to `main` that changes `site/`, `assets/icon.svg` or the workflow, after a successful `Release` workflow, on a release event (through the `redeploy` job), and on a manual run. Pages source must be "GitHub Actions".
-- No demo video (`demo: null`). If you add one, follow the media step of the `android-site` skill.
+- `site/`: Next.js 16 static export, adapted from the Muzik website (`kacigaya/muzik`, `web/`). `site/README.md` has the commands and layout. Colors in `site/app/globals.css` are copied from `ui/theme/Theme.kt`. Feature icons in `site/app/icons.tsx` are copied from `res/drawable/ic_<name>.xml`. Typeface: Google Sans Flex.
+- Node 24 or later (checked with Node 26.14.0). In `site/`: `npm ci`, `npm test`, `npm run typecheck`, `GITHUB_TOKEN=$(gh auth token) NEXT_PUBLIC_BASE_PATH=/light-sky npm run build` (writes `out/`). `prebuild` copies `assets/icon.svg` to `public/logo.svg`.
+- Base path `/light-sky`, URL `https://kacigaya.github.io/light-sky/`. The download card links the newest release's `light-sky-*.apk` (not `-debug`), and reads the GitHub releases API again in the browser.
+- Social card: `uv run tools/readme-art.py` writes `assets/og.svg`. Convert it with `@resvg/resvg-js` 2.6.2 to `site/public/light-sky-og.png` (1200 × 630).
+- `.github/workflows/pages.yml` deploys on a push to `main` that changes `site/`, `assets/icon.svg` or the workflow, after a successful `Release` workflow, on a release event (through the `redeploy` job), and on a manual run. Pages source is "GitHub Actions" (on since 2026-12-08).
 
 ## Rules
 

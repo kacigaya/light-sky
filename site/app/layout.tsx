@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { site } from "./config";
 import "./globals.css";
 
 const sans = localFont({
@@ -10,24 +9,36 @@ const sans = localFont({
   variable: "--font-sans",
 });
 
+const description =
+  "Open-source weather for Android. Light Sky shows the rain for the next hour, the radar, and rain alerts, with no ads and no server.";
+
 export const metadata: Metadata = {
-  title: site.title,
-  description: site.description,
+  metadataBase: new URL("https://kacigaya.github.io/"),
+  title: "Light Sky: open-source weather for Android",
+  description,
   icons: { icon: `${process.env.BASE_PATH}/logo.svg` },
-  openGraph: { title: site.name, description: site.description, type: "website" },
+  openGraph: {
+    title: "Light Sky",
+    description,
+    type: "website",
+    images: [{ url: `${process.env.BASE_PATH}/light-sky-og.png`, width: 1200, height: 630 }],
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: site.themeColor.light },
-    { media: "(prefers-color-scheme: dark)", color: site.themeColor.dark },
+    { media: "(prefers-color-scheme: light)", color: "#FAF8FE" },
+    { media: "(prefers-color-scheme: dark)", color: "#121317" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={sans.variable}>
-      <body>{children}</body>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: `document.documentElement.classList.add("js")` }} />
+        {children}
+      </body>
     </html>
   );
 }

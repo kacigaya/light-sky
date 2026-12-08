@@ -3,7 +3,8 @@
 # requires-python = ">=3.10"
 # dependencies = ["uharfbuzz==0.57.0"]
 # ///
-"""Builds the README images in assets/readme/light/ and assets/readme/dark/.
+"""Builds the README images in assets/readme/light/ and assets/readme/dark/, and the website's social
+image assets/og.svg (convert it to site/public/light-sky-og.png).
 
 Adapted from the same script in github.com/kacigaya/muzik. GitHub shows README SVGs as images, and
 an SVG image cannot load a font, so each text is shaped with HarfBuzz and written as outlines of
@@ -250,6 +251,21 @@ def banner(c: dict, mobile: bool) -> str:
     return svg(w, h, NAME, f'<rect width="{w}" height="{round(h)}" rx="32" fill="{c["banner"]}"/>' + "".join(parts))
 
 
+def og(c: dict) -> str:
+    w, h, pad, logo_size, word, tag, chip, ico = 1200, 630, 96, 144, 112, 36, 72, 36
+    if pad + width(TAGLINE, tag, 400) > w - pad:
+        raise SystemExit("The tagline does not fit in the social image")
+    parts = [f'<rect width="{w}" height="{h}" fill="{c["banner"]}"/>',
+             logo(pad - 8, pad - 8, logo_size, c["banner_ink"]),
+             text(NAME, pad - 4, 344, word, 800, c["banner_ink"]),
+             text(TAGLINE, pad, 410, tag, 400, c["banner_tagline"])]
+    for i, (name, _, _) in enumerate(FEATURES):
+        x, y = pad + i * (chip + 20), h - pad - chip
+        parts.append(f'<rect x="{x}" y="{y}" width="{chip}" height="{chip}" rx="{chip / 2}" fill="{c["primary_container"]}"/>')
+        parts.append(icon(name, x + (chip - ico) / 2, y + (chip - ico) / 2, ico, c["on_primary_container"]))
+    return svg(w, h, f"{NAME}: {TAGLINE}", "".join(parts))
+
+
 def heading(c: dict, label: str) -> str:
     size = 32
     w = width(label, size, 700)
@@ -314,6 +330,8 @@ def main():
         for name, content in files.items():
             (out / name).write_text(content)
         print(f"{out}: {len(files)} files")
+    Path("assets/og.svg").write_text(og(THEMES["dark"]))
+    print("assets/og.svg")
 
 
 if __name__ == "__main__":

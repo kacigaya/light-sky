@@ -1,16 +1,14 @@
 {
-  "name": "app-site",
+  "name": "light-sky-site",
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "mkdir -p public && cp ../assets/icon.svg public/logo.svg",
+    "predev": "cp ../assets/icon.svg public/logo.svg",
     "dev": "next dev",
-    "prebuild": "mkdir -p public && cp ../assets/icon.svg public/logo.svg",
+    "prebuild": "cp ../assets/icon.svg public/logo.svg",
     "build": "next build",
-    "test": "node --test app/*.test.ts"
-  },
-  "engines": {
-    "node": ">=24"
+    "test": "node --test app/*.test.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "16.4.6",
