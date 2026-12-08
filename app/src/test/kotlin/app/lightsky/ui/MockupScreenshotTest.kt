@@ -126,6 +126,10 @@ class mockupScreenshotTest {
     fun TabletLight() = Capture("tablet-light", NowTab, radarOffset = 20f)
 
     @Test
+    @Config(qualifiers = "en-rGB-w915dp-h412dp-land-xxhdpi")
+    fun PhoneLandscapeLight() = Capture("now-landscape-light", NowTab, radarOffset = 20f)
+
+    @Test
     @Config(qualifiers = "en-rGB-w673dp-h841dp-xhdpi")
     fun FoldableDark() = Capture("foldable-dark", AlertsTab, dark = true)
 

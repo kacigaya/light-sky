@@ -62,6 +62,7 @@ const val RadarTab = 1
 const val AlertsTab = 2
 private val RailWidth = 600.dp
 private val TwoPaneWidth = 840.dp
+private val TwoPaneHeight = 480.dp
 
 @Serializable
 data object homeKey : NavKey
@@ -247,7 +248,7 @@ fun HomeScreen(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= RailWidth
-        val twoPane = maxWidth >= TwoPaneWidth
+        val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
         LaunchedEffect(tab == RadarTab || (twoPane && tab == NowTab)) { if (tab == RadarTab || (twoPane && tab == NowTab)) onRadarShown() }
         if (wide) {
             Row(Modifier.fillMaxSize()) {
