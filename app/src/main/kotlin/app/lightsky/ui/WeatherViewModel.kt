@@ -86,6 +86,7 @@ class weatherViewModel(
     private val searchingFlow = MutableStateFlow(false)
     private var refreshJob: Job? = null
     private var searchJob: Job? = null
+    private var radarJob: Job? = null
 
     val searchResults: StateFlow<List<place>> = results.asStateFlow()
     val searching: StateFlow<Boolean> = searchingFlow.asStateFlow()
@@ -169,7 +170,8 @@ class weatherViewModel(
     }
 
     fun LoadRadar() {
-        viewModelScope.launch {
+        radarJob?.cancel()
+        radarJob = viewModelScope.launch {
             load.update { it.copy(radarFailed = false) }
             val maps = graph.nowcasts.Maps()
             load.update { it.copy(radar = maps ?: it.radar, radarFailed = maps == null && it.radar == null) }
