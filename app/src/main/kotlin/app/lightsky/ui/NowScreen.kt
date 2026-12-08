@@ -182,7 +182,7 @@ private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean,
         forecast.hourly.filter { it.time.isAfter(forecast.current.time.minusSeconds(3600)) }.take(24)
     }
     LazyColumn(
-        contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 24.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item { CurrentConditions(forecast, state.settings, gutter.padding(horizontal = 8.dp)) }

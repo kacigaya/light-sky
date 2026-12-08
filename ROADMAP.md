@@ -91,3 +91,4 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Baseline profile for startup and first radar frame: cold start about 7% faster on the emulator. (P2) ✅
 - A LICENSE for the code: GPL-3.0-or-later. ✅
 - Predictive back: the page shrinks to a card over the previous page, like Android Settings. (P2) ✅
+- Floating bottom navbar (`HorizontalFloatingToolbar`) in `NavigationSuiteScaffold`, Now/Radar/Alerts in the Nav3 back stack, tab-direction page slides. (P2) ✅

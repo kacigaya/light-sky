@@ -112,7 +112,7 @@ fun AlertsScreen(
                 start = 16.dp,
                 top = padding.calculateTopPadding() + 8.dp,
                 end = 16.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
+                bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {

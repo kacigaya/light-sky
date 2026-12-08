@@ -82,7 +82,7 @@ fun DayScreen(
         val units = state.settings
         val hours = forecast.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == date }
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding() + 8.dp, end = 16.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding() + 8.dp, end = 16.dp, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {

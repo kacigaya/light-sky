@@ -57,7 +57,7 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
         },
     ) { padding ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), end = 16.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), end = 16.dp, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {
