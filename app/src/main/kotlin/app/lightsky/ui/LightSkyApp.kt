@@ -315,7 +315,7 @@ fun HomeScreen(
                 LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) { if (radarVisible) onRadarShown() }
                 NavDisplay(
                     backStack = backStack,
-                    modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier,
+                    modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)) else Modifier,
                     onBack = { backStack.removeLastOrNull() },
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
                     transitionSpec = { pageSlide(TabSide() ?: 1) },
