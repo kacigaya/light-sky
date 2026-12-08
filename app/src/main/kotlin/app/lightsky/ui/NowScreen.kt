@@ -47,6 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -54,9 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.domain.ConditionLabel
 import app.lightsky.domain.DaySummary
-import app.lightsky.domain.NextHourSummary
+import app.lightsky.domain.NextHour
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.forecast
 import app.lightsky.domain.hourForecast
@@ -72,11 +76,11 @@ data class nowState(
     val settings: appSettings,
     val isRefreshing: Boolean = false,
     val isStale: Boolean = false,
-    val error: String? = null,
+    @param:StringRes val error: Int? = null,
 )
 
-fun PlaceTitle(place: place?): String {
-    if (place == null) return "Current location"
+fun PlaceTitle(res: Resources, place: place?): String {
+    if (place == null) return res.getString(R.string.current_location)
     val area = place.region?.substringBefore(",")?.trim().orEmpty()
     return if (area.isEmpty() || area.contains(place.name, ignoreCase = true) || place.name.contains(area, ignoreCase = true)) place.name else "${place.name}, $area"
 }
@@ -102,23 +106,23 @@ fun NowScreen(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (state.place?.isDeviceLocation != false) {
-                            Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = "Current location", Modifier.size(20.dp))
+                            Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = stringResource(R.string.current_location), Modifier.size(20.dp))
                         }
-                        Text(PlaceTitle(state.place), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(PlaceTitle(LocalResources.current, state.place), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
                 subtitle = {
                     state.forecast?.let {
                         val time = ClockText(it.fetchedAt, it.zone, is24Hour)
-                        Text(if (state.isStale) "Offline · updated $time" else "Updated $time")
+                        Text(stringResource(if (state.isStale) R.string.offline_updated else R.string.updated, time))
                     }
                 },
                 actions = {
                     IconButton(onClick = onSearch) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Places")
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.places))
                     }
                     IconButton(onClick = onSettings) {
-                        Icon(painterResource(R.drawable.ic_gear), contentDescription = "Settings")
+                        Icon(painterResource(R.drawable.ic_gear), contentDescription = stringResource(R.string.settings))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -142,8 +146,8 @@ fun NowScreen(
         ) {
             when {
                 forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory)
-                state.error != null && needsLocation -> ErrorState(state.error, onAllowLocation, "Allow location", "Choose a place", onSearch)
-                state.error != null -> ErrorState(state.error, onRefresh, secondaryLabel = "Choose a place", onSecondary = onSearch)
+                state.error != null && needsLocation -> ErrorState(stringResource(state.error), onAllowLocation, stringResource(R.string.allow_location), stringResource(R.string.choose_place), onSearch)
+                state.error != null -> ErrorState(stringResource(state.error), onRefresh, secondaryLabel = stringResource(R.string.choose_place), onSecondary = onSearch)
                 else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
             }
         }
@@ -154,7 +158,7 @@ fun NowScreen(
 fun ErrorState(
     message: String,
     onRetry: () -> Unit,
-    retryLabel: String = "Try again",
+    retryLabel: String = stringResource(R.string.try_again),
     secondaryLabel: String? = null,
     onSecondary: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -190,7 +194,7 @@ private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean,
             OutlinedButton(onClick = onHistory, shapes = ButtonDefaults.shapes(), modifier = gutter.fillMaxWidth()) {
                 Icon(painterResource(R.drawable.ic_history), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                Text("Past weather")
+                Text(stringResource(R.string.past_weather))
             }
         }
     }
@@ -201,14 +205,21 @@ private fun CurrentConditions(forecast: forecast, settings: appSettings, modifie
     val current = forecast.current
     val today = forecast.daily.firstOrNull()
     val unit = settings.temperature
+    val res = LocalResources.current
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(FormatTemperature(current.temperatureC, unit), style = MaterialTheme.typography.displayLargeEmphasized)
-            Text(ConditionLabel(current.condition, current.isDay), style = MaterialTheme.typography.titleLarge)
+            Text(ConditionLabel(res, current.condition, current.isDay), style = MaterialTheme.typography.titleLarge)
             Text(
-                buildString {
-                    append("Feels like ${FormatTemperature(current.feelsLikeC, unit)}")
-                    if (today != null) append(" · High ${FormatTemperature(today.maxC, unit)} · Low ${FormatTemperature(today.minC, unit)}")
+                if (today == null) {
+                    stringResource(R.string.feels_like, FormatTemperature(current.feelsLikeC, unit))
+                } else {
+                    stringResource(
+                        R.string.feels_like_high_low,
+                        FormatTemperature(current.feelsLikeC, unit),
+                        FormatTemperature(today.maxC, unit),
+                        FormatTemperature(today.minC, unit),
+                    )
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -228,15 +239,15 @@ private fun NextHourCard(rainPerMinute: List<Float>, modifier: Modifier = Modifi
         Column(Modifier.padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_umbrella), contentDescription = null, Modifier.size(20.dp))
-                Text("Next hour", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.next_hour), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(12.dp))
-            Text(NextHourSummary(rainPerMinute), style = MaterialTheme.typography.headlineMediumEmphasized)
+            Text(NextHourText(LocalResources.current, NextHour(rainPerMinute)), style = MaterialTheme.typography.headlineMediumEmphasized)
             Spacer(Modifier.height(20.dp))
             PrecipitationGraph(rainPerMinute, Modifier.fillMaxWidth().height(132.dp))
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("Now", "15", "30", "45", "60 min").forEach {
+                listOf(stringResource(R.string.now), "15", "30", "45", stringResource(R.string.minutes, 60)).forEach {
                     Text(it, style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -247,13 +258,14 @@ private fun NextHourCard(rainPerMinute: List<Float>, modifier: Modifier = Modifi
 @Composable
 private fun HourlyStrip(hours: List<hourForecast>, zone: ZoneId, settings: appSettings, is24Hour: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Today", Modifier.padding(horizontal = 24.dp))
+        SectionTitle(stringResource(R.string.today), Modifier.padding(horizontal = 24.dp))
+        val now = stringResource(R.string.now)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(hours) { index, hour ->
-                HourChip(hour, if (index == 0) "Now" else HourText(hour.time, zone, is24Hour), settings, current = index == 0)
+                HourChip(hour, if (index == 0) now else HourText(hour.time, zone, is24Hour), settings, current = index == 0)
             }
         }
     }
@@ -275,7 +287,7 @@ private fun HourChip(hour: hourForecast, label: String, settings: appSettings, c
             Text(label, style = MaterialTheme.typography.labelLarge)
             Icon(
                 painterResource(ConditionIcon(hour.condition, hour.isDay)),
-                contentDescription = ConditionLabel(hour.condition, hour.isDay),
+                contentDescription = ConditionLabel(LocalResources.current, hour.condition, hour.isDay),
                 modifier = Modifier.size(24.dp),
             )
             Text(FormatTemperature(hour.temperatureC, settings.temperature), style = MaterialTheme.typography.titleMediumEmphasized)
@@ -297,19 +309,20 @@ private data class detail(val icon: Int, val label: String, val value: String, v
 @Composable
 private fun DetailGrid(forecast: forecast, settings: appSettings, modifier: Modifier = Modifier) {
     val c = forecast.current
+    val res = LocalResources.current
     val rows = listOf(
         listOf(
             detail(
                 R.drawable.ic_wind,
-                "Wind",
+                res.getString(R.string.wind),
                 FormatSpeed(c.windSpeedKmh, settings.wind),
-                "${CompassLabel(c.windDirectionDegrees)}, gusts ${SpeedNumber(c.windGustKmh, settings.wind)}",
+                res.getString(R.string.wind_note, CompassLabel(res, c.windDirectionDegrees), SpeedNumber(c.windGustKmh, settings.wind)),
             ),
-            detail(R.drawable.ic_droplet, "Humidity", "${c.humidityPercent}%", "Dew point ${FormatTemperature(c.dewPointC, settings.temperature)}"),
+            detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "${c.humidityPercent}%", res.getString(R.string.dew_point, FormatTemperature(c.dewPointC, settings.temperature))),
         ),
         listOf(
-            detail(R.drawable.ic_sun, "UV index", "${c.uvIndex.toInt()}", UvLabel(c.uvIndex)),
-            detail(R.drawable.ic_eye, "Visibility", FormatDistance(c.visibilityMeters, settings), VisibilityLabel(c.visibilityMeters)),
+            detail(R.drawable.ic_sun, res.getString(R.string.uv_index), "${c.uvIndex.toInt()}", UvLabel(res, c.uvIndex)),
+            detail(R.drawable.ic_eye, res.getString(R.string.visibility), FormatDistance(c.visibilityMeters, settings), VisibilityLabel(res, c.visibilityMeters)),
         ),
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -345,8 +358,9 @@ private fun WeekList(forecast: forecast, settings: appSettings, onOpenDay: (Loca
     val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
     val weekLow = days.minOf { it.minC }
     val weekHigh = days.maxOf { it.maxC }
+    val res = LocalResources.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Next ${days.size} days", Modifier.padding(horizontal = 8.dp))
+        SectionTitle(pluralStringResource(R.plurals.next_days, days.size, days.size), Modifier.padding(horizontal = 8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             days.forEachIndexed { index, day ->
                 SegmentedListItem(
@@ -354,9 +368,9 @@ private fun WeekList(forecast: forecast, settings: appSettings, onOpenDay: (Loca
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = days.size),
                     colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = {
-                        Icon(painterResource(ConditionIcon(day.condition)), contentDescription = ConditionLabel(day.condition, true))
+                        Icon(painterResource(ConditionIcon(day.condition)), contentDescription = ConditionLabel(res, day.condition, true))
                     },
-                    supportingContent = { Text(DaySummary(day, forecast.hourly, forecast.zone)) },
+                    supportingContent = { Text(DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone))) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
@@ -376,7 +390,7 @@ private fun WeekList(forecast: forecast, settings: appSettings, onOpenDay: (Loca
                         }
                     },
                 ) {
-                    Text(DayText(day.date, today))
+                    Text(DayText(res, day.date, today))
                 }
             }
         }

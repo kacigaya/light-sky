@@ -134,6 +134,14 @@ class mockupScreenshotTest {
     fun FoldableDark() = Capture("foldable-dark", AlertsTab, dark = true)
 
     @Test
+    @Config(qualifiers = "fr-rFR-w412dp-h1680dp-xxhdpi")
+    fun NowFrench() = Capture("now-full-fr-light", NowTab)
+
+    @Test
+    @Config(qualifiers = "fr-rFR-w412dp-h1280dp-xxhdpi")
+    fun AlertsFrench() = Capture("alerts-full-fr-light", AlertsTab)
+
+    @Test
     fun AlertsLight() = Capture("alerts-light", AlertsTab)
 
     @Test

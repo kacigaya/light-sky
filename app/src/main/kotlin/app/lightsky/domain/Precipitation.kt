@@ -7,11 +7,13 @@ const val ExtremeRainLimit = 20f
 
 fun IsRaining(rate: Float) = rate >= RainThreshold
 
-fun RainIntensityLabel(rate: Float) = when {
-    !IsRaining(rate) -> "No rain"
-    rate < LightRainLimit -> "Light rain"
-    rate < HeavyRainLimit -> "Rain"
-    else -> "Heavy rain"
+enum class rainIntensity { None, Light, Moderate, Heavy }
+
+fun RainIntensity(rate: Float) = when {
+    !IsRaining(rate) -> rainIntensity.None
+    rate < LightRainLimit -> rainIntensity.Light
+    rate < HeavyRainLimit -> rainIntensity.Moderate
+    else -> rainIntensity.Heavy
 }
 
 fun RainLevel(rate: Float): Float = when {
@@ -20,15 +22,23 @@ fun RainLevel(rate: Float): Float = when {
     else -> ((2 + (rate - HeavyRainLimit) / (ExtremeRainLimit - HeavyRainLimit)) / 3).coerceAtMost(1f)
 }
 
-fun NextHourSummary(rainPerMinute: List<Float>): String {
-    if (rainPerMinute.isEmpty()) return "No rain data for the next hour."
-    val kind = RainIntensityLabel(rainPerMinute.max())
+sealed interface nextHour {
+    data object noData : nextHour
+    data object dry : nextHour
+    data class allHour(val intensity: rainIntensity) : nextHour
+    data class stopping(val intensity: rainIntensity, val minutes: Int) : nextHour
+    data class starting(val intensity: rainIntensity, val minutes: Int, val lastsMinutes: Int?) : nextHour
+}
+
+fun NextHour(rainPerMinute: List<Float>): nextHour {
+    if (rainPerMinute.isEmpty()) return nextHour.noData
+    val intensity = RainIntensity(rainPerMinute.max())
     if (IsRaining(rainPerMinute.first())) {
         val stop = rainPerMinute.indexOfFirst { !IsRaining(it) }
-        return if (stop < 0) "$kind for the hour." else "$kind stopping in $stop min."
+        return if (stop < 0) nextHour.allHour(intensity) else nextHour.stopping(intensity, stop)
     }
     val start = rainPerMinute.indexOfFirst(::IsRaining)
-    if (start < 0) return "No rain for the next hour."
+    if (start < 0) return nextHour.dry
     val length = rainPerMinute.drop(start).indexOfFirst { !IsRaining(it) }
-    return if (length < 0) "$kind starting in $start min." else "$kind starting in $start min, stopping $length min later."
+    return nextHour.starting(intensity, start, length.takeIf { it >= 0 })
 }

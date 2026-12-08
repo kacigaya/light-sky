@@ -42,13 +42,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.domain.NextHourSummary
+import app.lightsky.domain.NextHour
 import app.lightsky.domain.nowcast
 import app.lightsky.domain.alertKind
 import app.lightsky.domain.alertSettings
@@ -61,13 +64,13 @@ import java.time.Instant
 import java.time.ZoneId
 
 private val AlertTypes = listOf(
-    Triple(R.drawable.ic_umbrella, "Rain starting soon", "Up to 60 min ahead, for your exact location"),
-    Triple(R.drawable.ic_check, "Rain stopping", "When it is dry enough to head out"),
-    Triple(R.drawable.ic_warning, "Severe weather", "Official warnings for your area"),
-    Triple(R.drawable.ic_clock, "Daily summary", "Every morning at 07:00"),
+    Triple(R.drawable.ic_umbrella, R.string.alert_rain_starting, R.string.alert_rain_starting_summary),
+    Triple(R.drawable.ic_check, R.string.alert_rain_stopping, R.string.alert_rain_stopping_summary),
+    Triple(R.drawable.ic_warning, R.string.alert_severe, R.string.alert_severe_summary),
+    Triple(R.drawable.ic_clock, R.string.alert_daily, R.string.alert_daily_summary),
 )
 
-private val Sensitivities = listOf("Any rain", "Moderate", "Heavy only")
+private val Sensitivities = listOf(R.string.sensitivity_any, R.string.sensitivity_moderate, R.string.sensitivity_heavy)
 
 private fun KindIcon(kind: alertKind) = when (kind) {
     alertKind.RainStarting -> R.drawable.ic_rain
@@ -93,11 +96,12 @@ fun AlertsScreen(
     val enabled = listOf(settings.rainStarting, settings.rainStopping, settings.severeWeather, settings.dailySummary)
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val zone = ZoneId.systemDefault()
+    val res = LocalResources.current
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
-                title = { Text("Alerts") },
+                title = { Text(stringResource(R.string.alerts)) },
                 subtitle = { Text(placeTitle) },
                 scrollBehavior = scrollBehavior,
             )
@@ -114,13 +118,13 @@ fun AlertsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    nowcast?.let { RainAlertCard(NextHourSummary(it.ratesMmPerHour), onOpenRadar, onSnooze) }
+                    nowcast?.let { RainAlertCard(NextHourText(res, NextHour(it.ratesMmPerHour)), onOpenRadar, onSnooze) }
                     alerts.forEach { WarningCard(it, zone, is24Hour) }
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Notify me about", Modifier.padding(horizontal = 8.dp))
+                    SectionTitle(stringResource(R.string.notify_me_about), Modifier.padding(horizontal = 8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         AlertTypes.forEachIndexed { index, (icon, title, summary) ->
                             SegmentedListItem(
@@ -138,10 +142,10 @@ fun AlertsScreen(
                                 shapes = ListItemDefaults.segmentedShapes(index = index, count = AlertTypes.size),
                                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                                 leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-                                supportingContent = { Text(summary) },
+                                supportingContent = { Text(stringResource(summary)) },
                                 trailingContent = { Switch(checked = enabled[index], onCheckedChange = null) },
                             ) {
-                                Text(title)
+                                Text(stringResource(title))
                             }
                         }
                     }
@@ -149,7 +153,7 @@ fun AlertsScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Alert me for", Modifier.padding(horizontal = 8.dp))
+                    SectionTitle(stringResource(R.string.alert_me_for), Modifier.padding(horizontal = 8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                         Sensitivities.forEachIndexed { index, label ->
                             ToggleButton(
@@ -162,7 +166,7 @@ fun AlertsScreen(
                                 },
                                 modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
                             ) {
-                                Text(label, maxLines = 1)
+                                Text(stringResource(label), maxLines = 1)
                             }
                         }
                     }
@@ -170,14 +174,14 @@ fun AlertsScreen(
             }
             if (recent.isNotEmpty()) item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Recent", Modifier.padding(horizontal = 8.dp))
+                    SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         recent.forEachIndexed { index, sent ->
                             SegmentedListItem(
                                 shapes = ListItemDefaults.segmentedShapes(index = index, count = recent.size),
                                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                                 leadingContent = { Icon(painterResource(KindIcon(sent.kind)), contentDescription = null) },
-                                supportingContent = { Text("${RelativeDay(sent.time, zone, now.atZone(zone).toLocalDate())} ${ClockText(sent.time, zone, is24Hour)} · ${sent.detail}") },
+                                supportingContent = { Text("${RelativeDay(res, sent.time, zone, now.atZone(zone).toLocalDate())} ${ClockText(sent.time, zone, is24Hour)} · ${sent.detail}") },
                             ) {
                                 Text(sent.title)
                             }
@@ -202,7 +206,7 @@ private fun RainAlertCard(summary: String, onOpenRadar: () -> Unit, onSnooze: ()
                     Icon(painterResource(R.drawable.ic_umbrella), contentDescription = null, Modifier.size(32.dp), tint = scheme.onTertiary)
                 }
                 Column {
-                    Text("Rain alert", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.rain_alert), style = MaterialTheme.typography.labelLarge)
                     Text(summary, style = MaterialTheme.typography.headlineSmallEmphasized)
                 }
             }
@@ -210,12 +214,12 @@ private fun RainAlertCard(summary: String, onOpenRadar: () -> Unit, onSnooze: ()
                 Button(onClick = onOpenRadar, shapes = ButtonDefaults.shapes()) {
                     Icon(painterResource(R.drawable.ic_radar), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                    Text("Open radar")
+                    Text(stringResource(R.string.open_radar))
                 }
                 OutlinedButton(onClick = onSnooze, shapes = ButtonDefaults.shapes()) {
                     Icon(painterResource(R.drawable.ic_alarm_clock), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                    Text("Snooze 1 h")
+                    Text(stringResource(R.string.snooze_hour))
                 }
             }
         }
@@ -230,18 +234,19 @@ private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_warning), contentDescription = "Warning")
+            Icon(painterResource(R.drawable.ic_warning), contentDescription = stringResource(R.string.warning))
             Column {
                 Text(alert.title, style = MaterialTheme.typography.titleMediumEmphasized)
-                Text(listOfNotNull(AlertWindow(alert, zone, is24Hour), alert.description.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+                Text(listOfNotNull(AlertWindow(LocalResources.current, alert, zone, is24Hour), alert.description.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
             }
         }
     }
 }
 
-private fun AlertWindow(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean): String? {
-    val start = alert.start ?: return alert.end?.let { "Until ${ClockText(it, zone, is24Hour)}" }
+private fun AlertWindow(res: Resources, alert: weatherAlert, zone: ZoneId, is24Hour: Boolean): String? {
+    val start = alert.start ?: return alert.end?.let { res.getString(R.string.until, ClockText(it, zone, is24Hour)) }
     val day = start.atZone(zone).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
-    val end = alert.end?.let { " to ${ClockText(it, zone, is24Hour)}" }.orEmpty()
-    return "$day ${ClockText(start, zone, is24Hour)}$end"
+    val from = ClockText(start, zone, is24Hour)
+    return alert.end?.let { res.getString(R.string.alert_window_range, day, from, ClockText(it, zone, is24Hour)) }
+        ?: res.getString(R.string.alert_window, day, from)
 }

@@ -4,6 +4,7 @@
 
 - Tablets and foldables: a navigation rail, and Now and Radar side by side on wide screens.
 - Faster cold start with a baseline profile.
+- French translation. On Android 13 and later, pick the app language in system settings.
 
 ## 0.1.0 (2026-12-07)
 

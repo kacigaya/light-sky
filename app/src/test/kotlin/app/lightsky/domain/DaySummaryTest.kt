@@ -17,23 +17,23 @@ class daySummaryTest {
     }
 
     @Test
-    fun DryDay() = assertEquals("Dry all day", DaySummary(Day(), Hours { false }, zone))
+    fun DryDay() = assertEquals(daySummary.dryAllDay, DaySummary(Day(), Hours { false }, zone))
 
     @Test
-    fun RainUntil() = assertEquals("Rain until 15:00", DaySummary(Day(), Hours { it < 15 }, zone))
+    fun RainUntil() = assertEquals(daySummary.until(precipitationKind.Rain, 15, returnsLater = false), DaySummary(Day(), Hours { it < 15 }, zone))
 
     @Test
-    fun StormsAfter() = assertEquals("Storms after 18:00", DaySummary(Day(skyCondition.Storm), Hours { it >= 18 }, zone))
+    fun StormsAfter() = assertEquals(daySummary.after(precipitationKind.Storms, 18), DaySummary(Day(skyCondition.Storm), Hours { it >= 18 }, zone))
 
     @Test
-    fun MostOfTheDay() = assertEquals("Rain most of the day", DaySummary(Day(), Hours { it >= 4 }, zone))
+    fun MostOfTheDay() = assertEquals(daySummary.mostOfTheDay(precipitationKind.Rain), DaySummary(Day(), Hours { it >= 4 }, zone))
 
     @Test
-    fun ShowerInTheMiddle() = assertEquals("Rain after 10:00", DaySummary(Day(), Hours { it in 10..12 }, zone))
+    fun ShowerInTheMiddle() = assertEquals(daySummary.after(precipitationKind.Rain, 10), DaySummary(Day(), Hours { it in 10..12 }, zone))
 
     @Test
-    fun RainReturns() = assertEquals("Rain until 03:00, then again later", DaySummary(Day(), Hours { it < 3 || it in 15..17 }, zone))
+    fun RainReturns() = assertEquals(daySummary.until(precipitationKind.Rain, 3, returnsLater = true), DaySummary(Day(), Hours { it < 3 || it in 15..17 }, zone))
 
     @Test
-    fun WithoutHoursUsesTheCondition() = assertEquals("Overcast", DaySummary(Day(skyCondition.Cloudy), emptyList(), zone))
+    fun WithoutHoursUsesTheCondition() = assertEquals(daySummary.condition(skyCondition.Cloudy), DaySummary(Day(skyCondition.Cloudy), emptyList(), zone))
 }

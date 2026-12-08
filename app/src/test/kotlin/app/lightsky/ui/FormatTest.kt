@@ -6,18 +6,26 @@ import app.lightsky.domain.temperatureUnit
 import app.lightsky.domain.windUnit
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "en-rGB")
 class formatTest {
+    private val res get() = RuntimeEnvironment.getApplication().resources
+
     private fun Place(name: String, region: String?) = place(name, region, geoPoint(0.0, 0.0))
 
     @Test
-    fun TitleDropsRepeatedRegion() = assertEquals("Berlin", PlaceTitle(Place("Berlin", "State of Berlin, Germany")))
+    fun TitleDropsRepeatedRegion() = assertEquals("Berlin", PlaceTitle(res, Place("Berlin", "State of Berlin, Germany")))
 
     @Test
-    fun TitleKeepsDistinctArea() = assertEquals("Kreuzberg, Berlin", PlaceTitle(Place("Kreuzberg", "Berlin")))
+    fun TitleKeepsDistinctArea() = assertEquals("Kreuzberg, Berlin", PlaceTitle(res, Place("Kreuzberg", "Berlin")))
 
     @Test
-    fun TitleForDeviceLocation() = assertEquals("Current location", PlaceTitle(null))
+    fun TitleForDeviceLocation() = assertEquals("Current location", PlaceTitle(res, null))
 
     @Test
     fun Fahrenheit() = assertEquals("57°", FormatTemperature(14.0, temperatureUnit.Fahrenheit))
@@ -34,7 +42,7 @@ class formatTest {
 
     @Test
     fun CompassWrapsAround() {
-        assertEquals("North", CompassLabel(355))
-        assertEquals("Southwest", CompassLabel(225))
+        assertEquals("North", CompassLabel(res, 355))
+        assertEquals("Southwest", CompassLabel(res, 225))
     }
 }

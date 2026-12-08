@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import android.content.res.Resources
+import app.lightsky.R
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.precipitationUnit
 import app.lightsky.domain.temperatureUnit
@@ -32,28 +34,32 @@ fun SpeedNumber(kmh: Double, unit: windUnit): Int = when (unit) {
 }.roundToInt()
 
 fun FormatPrecipitation(mm: Double, unit: precipitationUnit): String =
-    if (unit == precipitationUnit.Inches) "%.2f in".format(Locale.ROOT, mm / 25.4) else "%.1f mm".format(Locale.ROOT, mm)
+    if (unit == precipitationUnit.Inches) "%.2f in".format(mm / 25.4) else "%.1f mm".format(mm)
 
 fun FormatDistance(meters: Double, settings: appSettings): String =
     if (settings.wind == windUnit.MilesPerHour) "${(meters / 1609.344).roundToInt()} mi" else "${(meters / 1000).roundToInt()} km"
 
-fun CompassLabel(degrees: Int): String =
-    listOf("North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest")[Math.floorMod(((degrees + 22.5) / 45).toInt(), 8)]
+fun CompassLabel(res: Resources, degrees: Int): String =
+    res.getStringArray(R.array.compass)[Math.floorMod(((degrees + 22.5) / 45).toInt(), 8)]
 
-fun UvLabel(uv: Double) = when {
-    uv < 3 -> "Low"
-    uv < 6 -> "Moderate"
-    uv < 8 -> "High"
-    uv < 11 -> "Very high"
-    else -> "Extreme"
-}
+fun UvLabel(res: Resources, uv: Double): String = res.getStringArray(R.array.uv_levels)[
+    when {
+        uv < 3 -> 0
+        uv < 6 -> 1
+        uv < 8 -> 2
+        uv < 11 -> 3
+        else -> 4
+    },
+]
 
-fun VisibilityLabel(meters: Double) = when {
-    meters >= 10_000 -> "Clear"
-    meters >= 4_000 -> "Light haze"
-    meters >= 1_000 -> "Haze"
-    else -> "Fog"
-}
+fun VisibilityLabel(res: Resources, meters: Double): String = res.getStringArray(R.array.visibility_levels)[
+    when {
+        meters >= 10_000 -> 0
+        meters >= 4_000 -> 1
+        meters >= 1_000 -> 2
+        else -> 3
+    },
+]
 
 fun ClockText(instant: Instant, zone: ZoneId, is24Hour: Boolean): String =
     instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.getDefault()))
@@ -61,16 +67,16 @@ fun ClockText(instant: Instant, zone: ZoneId, is24Hour: Boolean): String =
 fun HourText(instant: Instant, zone: ZoneId, is24Hour: Boolean): String =
     instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH" else "h a", Locale.getDefault()))
 
-fun DayText(date: LocalDate, today: LocalDate): String = when (date) {
-    today -> "Today"
+fun DayText(res: Resources, date: LocalDate, today: LocalDate): String = when (date) {
+    today -> res.getString(R.string.today)
     else -> date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
 }
 
-fun RelativeDay(instant: Instant, zone: ZoneId, today: LocalDate = LocalDate.now(zone)): String {
+fun RelativeDay(res: Resources, instant: Instant, zone: ZoneId, today: LocalDate = LocalDate.now(zone)): String {
     val date = instant.atZone(zone).toLocalDate()
     return when (date) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
+        today -> res.getString(R.string.today)
+        today.minusDays(1) -> res.getString(R.string.yesterday)
         else -> date.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
     }
 }

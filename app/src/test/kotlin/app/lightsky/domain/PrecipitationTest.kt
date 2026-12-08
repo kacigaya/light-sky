@@ -8,24 +8,24 @@ class precipitationTest {
         List(61) { minute -> spans.firstOrNull { minute in it.first }?.second ?: 0f }
 
     @Test
-    fun DryHour() = assertEquals("No rain for the next hour.", NextHourSummary(Minutes()))
+    fun DryHour() = assertEquals(nextHour.dry, NextHour(Minutes()))
 
     @Test
     fun RainStartsAndStops() =
-        assertEquals("Light rain starting in 12 min, stopping 35 min later.", NextHourSummary(Minutes(12..46 to 1f)))
+        assertEquals(nextHour.starting(rainIntensity.Light, 12, 35), NextHour(Minutes(12..46 to 1f)))
 
     @Test
     fun RainStartsAndContinues() =
-        assertEquals("Heavy rain starting in 40 min.", NextHourSummary(Minutes(40..60 to 9f)))
+        assertEquals(nextHour.starting(rainIntensity.Heavy, 40, null), NextHour(Minutes(40..60 to 9f)))
 
     @Test
-    fun RainStops() = assertEquals("Rain stopping in 20 min.", NextHourSummary(Minutes(0..19 to 3f)))
+    fun RainStops() = assertEquals(nextHour.stopping(rainIntensity.Moderate, 20), NextHour(Minutes(0..19 to 3f)))
 
     @Test
-    fun RainAllHour() = assertEquals("Light rain for the hour.", NextHourSummary(Minutes(0..60 to 0.1f)))
+    fun RainAllHour() = assertEquals(nextHour.allHour(rainIntensity.Light), NextHour(Minutes(0..60 to 0.1f)))
 
     @Test
-    fun NoData() = assertEquals("No rain data for the next hour.", NextHourSummary(emptyList()))
+    fun NoData() = assertEquals(nextHour.noData, NextHour(emptyList()))
 
 
     @Test

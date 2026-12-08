@@ -32,14 +32,15 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.domain.ConditionLabel
 import app.lightsky.domain.DaySummary
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.climateNormal
@@ -62,19 +63,20 @@ fun DayScreen(
     val day = forecast?.daily?.firstOrNull { it.date == date }
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val locale = LocalConfiguration.current.locales[0]
+    val res = LocalResources.current
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)) },
                 subtitle = { Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }
                 },
             )
         },
     ) { padding ->
         if (forecast == null || day == null) {
-            ErrorState("No forecast for this day.", onBack, retryLabel = "Back", modifier = Modifier.padding(padding))
+            ErrorState(stringResource(R.string.no_forecast_for_day), onBack, retryLabel = stringResource(R.string.back), modifier = Modifier.padding(padding))
             return@Scaffold
         }
         val units = state.settings
@@ -90,9 +92,9 @@ fun DayScreen(
                             "${FormatTemperature(day.maxC, units.temperature)} / ${FormatTemperature(day.minC, units.temperature)}",
                             style = MaterialTheme.typography.displaySmallEmphasized,
                         )
-                        Text(ConditionLabel(day.condition, true), style = MaterialTheme.typography.titleLarge)
+                        Text(ConditionLabel(res, day.condition, true), style = MaterialTheme.typography.titleLarge)
                         Text(
-                            DaySummary(day, forecast.hourly, forecast.zone),
+                            DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -110,12 +112,12 @@ fun DayScreen(
             normal?.let { item { NormalCard(it, day.maxC, units.temperature) } }
             item {
                 val tiles = listOf(
-                    Triple(R.drawable.ic_umbrella, "Chance of rain", "${day.precipitationProbability}%"),
-                    Triple(R.drawable.ic_droplet, "Precipitation", FormatPrecipitation(day.precipitationSumMm, units.precipitation)),
-                    Triple(R.drawable.ic_wind, "Strongest wind", FormatSpeed(day.windMaxKmh, units.wind)),
-                    Triple(R.drawable.ic_sun, "UV index", "${day.uvIndexMax.toInt()} · ${UvLabel(day.uvIndexMax)}"),
-                    Triple(R.drawable.ic_sunrise, "Sunrise", day.sunrise?.let { ClockText(it, forecast.zone, is24Hour) } ?: "—"),
-                    Triple(R.drawable.ic_sunset, "Sunset", day.sunset?.let { ClockText(it, forecast.zone, is24Hour) } ?: "—"),
+                    Triple(R.drawable.ic_umbrella, res.getString(R.string.chance_of_rain), "${day.precipitationProbability}%"),
+                    Triple(R.drawable.ic_droplet, res.getString(R.string.precipitation), FormatPrecipitation(day.precipitationSumMm, units.precipitation)),
+                    Triple(R.drawable.ic_wind, res.getString(R.string.strongest_wind), FormatSpeed(day.windMaxKmh, units.wind)),
+                    Triple(R.drawable.ic_sun, res.getString(R.string.uv_index), "${day.uvIndexMax.toInt()} · ${UvLabel(res, day.uvIndexMax)}"),
+                    Triple(R.drawable.ic_sunrise, res.getString(R.string.sunrise), day.sunrise?.let { ClockText(it, forecast.zone, is24Hour) } ?: "—"),
+                    Triple(R.drawable.ic_sunset, res.getString(R.string.sunset), day.sunset?.let { ClockText(it, forecast.zone, is24Hour) } ?: "—"),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tiles.chunked(2).forEach { row ->
@@ -157,11 +159,16 @@ private fun HourlyChart(hours: List<hourForecast>, zone: ZoneId, units: appSetti
     val high = hours.maxOf { it.temperatureC }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Temperature and chance of rain", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.temperature_and_rain), style = MaterialTheme.typography.labelLarge)
+            val description = stringResource(
+                R.string.day_chart_description,
+                FormatTemperature(low, units.temperature),
+                FormatTemperature(high, units.temperature),
+                hours.maxOf { it.precipitationProbability },
+            )
             Canvas(
                 Modifier.fillMaxWidth().height(160.dp).semantics {
-                    contentDescription = "Temperature from ${FormatTemperature(low, units.temperature)} to ${FormatTemperature(high, units.temperature)}, " +
-                        "rain chance up to ${hours.maxOf { it.precipitationProbability }}%"
+                    contentDescription = description
                 },
             ) {
                 val labels = 18.dp.toPx()

@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import app.lightsky.R
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import kotlin.math.abs
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -130,8 +132,9 @@ fun LiveRadarMap(
             state.animateCamera(CameraUpdate(zoom = (state.cameraPosition.zoom + zoom).coerceIn(2.0, RadarMaxZoom + 2.0)))
         }
     }
+    val description = stringResource(R.string.map_description)
     MaplibreMap(
-        modifier = modifier.semantics { contentDescription = "Weather map. Use the layer buttons and the time slider below." },
+        modifier = modifier.semantics { contentDescription = description },
         state = state,
         viewportInsets = PaddingValues(top = 72.dp, bottom = 232.dp),
         overlay = { include(MapOverlay.AttributionOnly) },

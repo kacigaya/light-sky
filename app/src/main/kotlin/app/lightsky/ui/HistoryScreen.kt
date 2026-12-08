@@ -33,11 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.domain.ConditionLabel
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.climateNormal
 import app.lightsky.domain.pastDay
@@ -74,10 +76,10 @@ fun HistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Past weather") },
+                title = { Text(stringResource(R.string.past_weather)) },
                 subtitle = { Text(placeTitle) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }
                 },
             )
         },
@@ -98,7 +100,7 @@ fun HistoryScreen(
                     state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
                     state.day != null -> PastDayCard(state.day, settings)
                     state.failed -> Text(
-                        "No data for this date. Check your connection, or pick a date at least $ArchiveDelayDays days ago.",
+                        pluralStringResource(R.plurals.history_no_data, ArchiveDelayDays.toInt(), ArchiveDelayDays),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
@@ -109,7 +111,7 @@ fun HistoryScreen(
             }
             item {
                 Text(
-                    "Past weather comes from the ERA5 reanalysis through Open-Meteo, available from $EarliestYear until about $ArchiveDelayDays days ago.",
+                    pluralStringResource(R.plurals.history_source, ArchiveDelayDays.toInt(), EarliestYear, ArchiveDelayDays),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp),
@@ -132,9 +134,9 @@ fun HistoryScreen(
                 TextButton(onClick = {
                     pickerState.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                     picking = false
-                }) { Text("Show") }
+                }) { Text(stringResource(R.string.show)) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DatePicker(pickerState) }
     }
 }
@@ -147,9 +149,9 @@ private fun PastDayCard(day: pastDay, settings: appSettings) {
                 "${FormatTemperature(day.maxC, settings.temperature)} / ${FormatTemperature(day.minC, settings.temperature)}",
                 style = MaterialTheme.typography.displaySmallEmphasized,
             )
-            Text(ConditionLabel(day.condition, true), style = MaterialTheme.typography.titleLarge)
+            Text(ConditionLabel(LocalResources.current, day.condition, true), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Precipitation ${FormatPrecipitation(day.precipitationMm, settings.precipitation)}",
+                stringResource(R.string.precipitation_amount, FormatPrecipitation(day.precipitationMm, settings.precipitation)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

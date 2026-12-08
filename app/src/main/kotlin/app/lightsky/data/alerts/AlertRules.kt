@@ -2,19 +2,19 @@ package app.lightsky.data.alerts
 
 import app.lightsky.domain.HeavyRainLimit
 import app.lightsky.domain.LightRainLimit
-import app.lightsky.domain.NextHourSummary
-import app.lightsky.domain.RainIntensityLabel
+import app.lightsky.domain.NextHour
+import app.lightsky.domain.RainIntensity
 import app.lightsky.domain.RainThreshold as DetectableRain
 import app.lightsky.domain.alertKind
 import app.lightsky.domain.alertSeverity
 import app.lightsky.domain.alertSettings
+import app.lightsky.domain.nextHour
+import app.lightsky.domain.rainIntensity
 import app.lightsky.domain.rainSensitivity
 import app.lightsky.domain.weatherAlert
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 private const val StartLookaheadMinutes = 60
 private const val StopLookaheadMinutes = 30
@@ -22,7 +22,6 @@ private const val RainStartingId = 1
 private const val RainStoppingId = 2
 private val RainCooldown: Duration = Duration.ofMinutes(60)
 private val SevereLevels = setOf(alertSeverity.Moderate, alertSeverity.Severe, alertSeverity.Extreme)
-private val UntilClock = DateTimeFormatter.ofPattern("HH:mm")
 
 fun RainThreshold(s: rainSensitivity): Float = when (s) {
     rainSensitivity.AnyRain -> DetectableRain
@@ -46,7 +45,13 @@ data class alertMemory(
     val lastSummaryDate: LocalDate? = null,
 )
 
-data class pendingNotification(val kind: alertKind, val title: String, val text: String, val id: Int)
+sealed interface notice {
+    data class rainStarting(val intensity: rainIntensity, val minutes: Int, val summary: nextHour) : notice
+    data class rainStopping(val minutes: Int, val summary: nextHour) : notice
+    data class severe(val title: String, val text: String, val until: Instant?) : notice
+}
+
+data class pendingNotification(val kind: alertKind, val notice: notice, val id: Int)
 
 fun Decide(
     now: Instant,
@@ -54,7 +59,6 @@ fun Decide(
     rates: List<Float>?,
     alerts: List<weatherAlert>?,
     memory: alertMemory,
-    zone: ZoneId,
 ): Pair<List<pendingNotification>, alertMemory> {
     val threshold = RainThreshold(settings.sensitivity)
     val state = rates?.let { RainStateOf(it, threshold) }
@@ -66,13 +70,12 @@ fun Decide(
     val notifications = mutableListOf<pendingNotification>()
     if (rates != null && state != null) {
         val gated = rates.map { if (it >= threshold) it else 0f }
-        val summary = NextHourSummary(gated)
+        val summary = NextHour(gated)
         state.startsInMinutes?.takeIf { settings.rainStarting && it <= StartLookaheadMinutes }?.let { minutes ->
             if (Cooled(memory.notifiedStartAt, now)) {
                 notifications += pendingNotification(
                     alertKind.RainStarting,
-                    "${RainIntensityLabel(gated.max())} starting in $minutes min",
-                    summary,
+                    notice.rainStarting(RainIntensity(gated.max()), minutes, summary),
                     RainStartingId,
                 )
                 next = next.copy(notifiedStartAt = now)
@@ -80,7 +83,7 @@ fun Decide(
         }
         state.stopsInMinutes?.takeIf { settings.rainStopping && it <= StopLookaheadMinutes }?.let { minutes ->
             if (Cooled(memory.notifiedStopAt, now)) {
-                notifications += pendingNotification(alertKind.RainStopping, "Rain stopping in $minutes min", summary, RainStoppingId)
+                notifications += pendingNotification(alertKind.RainStopping, notice.rainStopping(minutes, summary), RainStoppingId)
                 next = next.copy(notifiedStopAt = now)
             }
         }
@@ -90,7 +93,7 @@ fun Decide(
         val fresh = alerts
             .filter { it.severity in SevereLevels && it.uri !in next.notifiedUris }
             .distinctBy { it.uri }
-        notifications += fresh.map { SevereNotice(it, zone) }
+        notifications += fresh.map(::SevereNotice)
         next = next.copy(notifiedUris = next.notifiedUris + fresh.map { it.uri })
     }
     return notifications to next
@@ -98,10 +101,8 @@ fun Decide(
 
 private fun Cooled(last: Instant?, now: Instant) = last == null || Duration.between(last, now) >= RainCooldown
 
-private fun SevereNotice(alert: weatherAlert, zone: ZoneId) = pendingNotification(
+private fun SevereNotice(alert: weatherAlert) = pendingNotification(
     alertKind.Severe,
-    alert.title,
-    alert.description.ifBlank { alert.regions } +
-        alert.end?.let { " Until ${UntilClock.format(it.atZone(zone))}." }.orEmpty(),
+    notice.severe(alert.title, alert.description.ifBlank { alert.regions }, alert.end),
     alert.uri.hashCode() and Int.MAX_VALUE,
 )

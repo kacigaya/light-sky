@@ -24,7 +24,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,7 +34,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.domain.RainIntensityLabel
+import app.lightsky.domain.RainIntensity
 import app.lightsky.domain.RainLevel
 import app.lightsky.domain.skyCondition
 
@@ -100,9 +102,11 @@ fun PrecipitationGraph(rainPerMinute: List<Float>, modifier: Modifier = Modifier
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = guide.copy(alpha = 0.72f))
     val measurer = rememberTextMeasurer()
     val peak = rainPerMinute.maxOrNull() ?: 0f
+    val description = stringResource(R.string.graph_description, RainIntensityLabel(LocalResources.current, RainIntensity(peak)))
+    val bands = listOf(stringResource(R.string.graph_heavy), stringResource(R.string.graph_medium), stringResource(R.string.graph_light))
     Canvas(
         modifier.semantics {
-            contentDescription = "Rain intensity for the next 60 minutes. Peak: ${RainIntensityLabel(peak)}."
+            contentDescription = description
         },
     ) {
         val step = size.width / (rainPerMinute.size - 1).coerceAtLeast(1)
@@ -114,7 +118,7 @@ fun PrecipitationGraph(rainPerMinute: List<Float>, modifier: Modifier = Modifier
         }
         drawPath(area, fill)
         val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-        listOf("Heavy", "Med", "Light").forEachIndexed { band, label ->
+        bands.forEachIndexed { band, label ->
             val y = size.height * band / 3
             drawLine(guide.copy(alpha = 0.28f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dash)
             val text = measurer.measure(label, labelStyle)

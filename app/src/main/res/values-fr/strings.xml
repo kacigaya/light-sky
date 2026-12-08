@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Météo actuelle et pluie dans l’heure</string>
+
+    <string name="back">Retour</string>
+    <string name="cancel">Annuler</string>
+    <string name="try_again">Réessayer</string>
+    <string name="places">Lieux</string>
+    <string name="settings">Réglages</string>
+    <string name="now">Maintenant</string>
+    <string name="radar">Radar</string>
+    <string name="alerts">Alertes</string>
+    <plurals name="active_alerts">
+        <item quantity="one">%1$d alerte en cours</item>
+        <item quantity="many">%1$d alertes en cours</item>
+        <item quantity="other">%1$d alertes en cours</item>
+    </plurals>
+    <string name="today">Aujourd’hui</string>
+    <string name="yesterday">Hier</string>
+    <string name="minutes">%1$d min</string>
+    <string name="current_location">Position actuelle</string>
+    <string name="choose_place">Choisir un lieu</string>
+    <string name="allow_location">Autoriser la localisation</string>
+    <string name="error_no_location">Light Sky a besoin de votre position approximative, ou d’un lieu de votre choix.</string>
+    <string name="error_no_fix">Votre position n’est pas disponible pour le moment. Réessayez, ou choisissez un lieu.</string>
+    <string name="error_offline">Impossible de joindre le service météo. Vérifiez votre connexion et réessayez.</string>
+
+    <string name="condition_sunny">Ensoleillé</string>
+    <string name="condition_clear">Dégagé</string>
+    <string name="condition_partly_cloudy">Partiellement nuageux</string>
+    <string name="condition_cloudy">Nuageux</string>
+    <string name="condition_overcast">Couvert</string>
+    <string name="condition_fog">Brouillard</string>
+    <string name="condition_foggy">Brumeux</string>
+    <string name="condition_drizzle">Bruine</string>
+    <string name="condition_rain">Pluie</string>
+    <string name="condition_heavy_rain">Forte pluie</string>
+    <string name="condition_snow">Neige</string>
+    <string name="condition_sleet">Neige fondue</string>
+    <string name="condition_thunderstorm">Orage</string>
+    <string name="condition_storms">Orages</string>
+
+    <string name="summary_dry_all_day">Sec toute la journée</string>
+    <string name="summary_most_of_the_day">%1$s la majeure partie de la journée</string>
+    <string name="summary_until">%1$s jusqu’à %2$s</string>
+    <string name="summary_until_then_again">%1$s jusqu’à %2$s, puis de nouveau plus tard</string>
+    <string name="summary_after">%1$s après %2$s</string>
+
+    <string name="rain_none">Pas de pluie</string>
+    <string name="rain_light">Pluie faible</string>
+    <string name="rain_moderate">Pluie</string>
+    <string name="rain_heavy">Forte pluie</string>
+    <string name="next_hour_no_data">Pas de données de pluie pour l’heure à venir.</string>
+    <string name="next_hour_dry">Pas de pluie dans l’heure à venir.</string>
+    <string name="next_hour_all_hour">%1$s pendant toute l’heure.</string>
+    <string name="next_hour_stopping">%1$s, fin dans %2$d min.</string>
+    <string name="next_hour_starting">%1$s dans %2$d min.</string>
+    <string name="next_hour_starting_stopping">%1$s dans %2$d min, pendant %3$d min.</string>
+
+    <string-array name="compass">
+        <item>Nord</item>
+        <item>Nord-est</item>
+        <item>Est</item>
+        <item>Sud-est</item>
+        <item>Sud</item>
+        <item>Sud-ouest</item>
+        <item>Ouest</item>
+        <item>Nord-ouest</item>
+    </string-array>
+    <string-array name="uv_levels">
+        <item>Faible</item>
+        <item>Modéré</item>
+        <item>Élevé</item>
+        <item>Très élevé</item>
+        <item>Extrême</item>
+    </string-array>
+    <string-array name="visibility_levels">
+        <item>Dégagé</item>
+        <item>Brume légère</item>
+        <item>Brume</item>
+        <item>Brouillard</item>
+    </string-array>
+
+    <string name="updated">Mis à jour à %1$s</string>
+    <string name="offline_updated">Hors ligne · mis à jour à %1$s</string>
+    <string name="feels_like">Ressenti %1$s</string>
+    <string name="feels_like_high_low">Ressenti %1$s · Max. %2$s · Min. %3$s</string>
+    <string name="next_hour">Heure à venir</string>
+    <string name="graph_heavy">Forte</string>
+    <string name="graph_medium">Moy.</string>
+    <string name="graph_light">Faible</string>
+    <string name="graph_description">Intensité de la pluie pour les 60 prochaines minutes. Maximum : %1$s.</string>
+    <string name="wind">Vent</string>
+    <string name="wind_note">%1$s, rafales %2$d</string>
+    <string name="humidity">Humidité</string>
+    <string name="dew_point">Point de rosée %1$s</string>
+    <string name="uv_index">Indice UV</string>
+    <string name="visibility">Visibilité</string>
+    <plurals name="next_days">
+        <item quantity="one">%1$d prochain jour</item>
+        <item quantity="many">%1$d prochains jours</item>
+        <item quantity="other">%1$d prochains jours</item>
+    </plurals>
+    <string name="past_weather">Météo passée</string>
+
+    <string name="no_forecast_for_day">Pas de prévision pour ce jour.</string>
+    <string name="chance_of_rain">Risque de pluie</string>
+    <string name="precipitation">Précipitations</string>
+    <string name="strongest_wind">Vent maximal</string>
+    <string name="sunrise">Lever du soleil</string>
+    <string name="sunset">Coucher du soleil</string>
+    <string name="temperature_and_rain">Température et risque de pluie</string>
+    <string name="day_chart_description">Température de %1$s à %2$s, risque de pluie jusqu’à %3$d %%</string>
+
+    <string name="confidence_high">Confiance élevée</string>
+    <string name="confidence_medium">Confiance moyenne</string>
+    <string name="confidence_low">Confiance faible</string>
+    <string name="models_almost_all_rain">Presque tous les modèles prévoient de la pluie</string>
+    <string name="models_almost_all_dry">Presque tous les modèles restent au sec</string>
+    <string name="models_rain_share">%1$d %% des modèles prévoient de la pluie</string>
+    <string name="as_warm_as_usual">Aussi chaud que d’habitude</string>
+    <string name="warmer_than_usual">%1$d° de plus que d’habitude</string>
+    <string name="colder_than_usual">%1$d° de moins que d’habitude</string>
+    <string name="forecast_confidence">Fiabilité de la prévision</string>
+    <string name="confidence_range">Max. de %1$s à %2$s · min. de %3$s à %4$s</string>
+    <plurals name="model_runs">
+        <item quantity="one">%1$s · %2$d exécution de modèle</item>
+        <item quantity="many">%1$s · %2$d exécutions de modèles</item>
+        <item quantity="other">%1$s · %2$d exécutions de modèles</item>
+    </plurals>
+    <string name="usual_for_date">Normal pour cette date</string>
+    <string name="compared_to_past_years">Par rapport aux années passées</string>
+    <string name="usual_range">Habituellement %1$s / %2$s à cette date</string>
+    <string name="records">Record de chaleur %1$s en %2$d · record de froid %3$s en %4$d</string>
+    <plurals name="era5_years">
+        <item quantity="one">D’après %1$d année de données ERA5</item>
+        <item quantity="many">D’après %1$d années de données ERA5</item>
+        <item quantity="other">D’après %1$d années de données ERA5</item>
+    </plurals>
+    <string name="band_description">Plage des températures possibles au cours de la journée</string>
+
+    <plurals name="history_no_data">
+        <item quantity="one">Pas de données pour cette date. Vérifiez votre connexion, ou choisissez une date d’il y a au moins %1$d jour.</item>
+        <item quantity="many">Pas de données pour cette date. Vérifiez votre connexion, ou choisissez une date d’il y a au moins %1$d jours.</item>
+        <item quantity="other">Pas de données pour cette date. Vérifiez votre connexion, ou choisissez une date d’il y a au moins %1$d jours.</item>
+    </plurals>
+    <plurals name="history_source">
+        <item quantity="one">La météo passée provient de la réanalyse ERA5 via Open-Meteo, disponible de %1$d jusqu’à environ %2$d jour avant aujourd’hui.</item>
+        <item quantity="many">La météo passée provient de la réanalyse ERA5 via Open-Meteo, disponible de %1$d jusqu’à environ %2$d jours avant aujourd’hui.</item>
+        <item quantity="other">La météo passée provient de la réanalyse ERA5 via Open-Meteo, disponible de %1$d jusqu’à environ %2$d jours avant aujourd’hui.</item>
+    </plurals>
+    <string name="show">Afficher</string>
+    <string name="precipitation_amount">Précipitations %1$s</string>
+
+    <string name="search_city">Rechercher une ville</string>
+    <string name="no_matches">Aucun résultat pour l’instant</string>
+    <string name="results">Résultats</string>
+    <string name="your_places">Vos lieux</string>
+    <string name="approximate_location">Position approximative de l’appareil</string>
+    <string name="search_privacy">La recherche envoie seulement le nom saisi à Open-Meteo. Vos lieux restent sur cet appareil.</string>
+    <string name="remove_place">Supprimer %1$s</string>
+
+    <string name="temperature">Température</string>
+    <string name="theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="dynamic_color">Couleurs dynamiques</string>
+    <string name="dynamic_color_summary">Couleurs de votre fond d’écran</string>
+    <string name="data_and_credits">Données et crédits</string>
+    <string name="credit_forecasts">Prévisions, lieux et historique</string>
+    <string name="credit_radar">Radar, satellite et vigilances</string>
+    <string name="credit_nowcast">Prévision immédiate de pluie (pays nordiques)</string>
+    <string name="credit_map">Carte</string>
+    <string name="credit_typeface">Police</string>
+    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © les contributeurs d’OpenStreetMap</string>
+    <string name="credit_typeface_source">Allo par Josh Puckett · SIL Open Font License 1.1</string>
+    <string name="privacy_note">Pas de compte, pas de publicité, pas de pistage. Les positions sont arrondies à environ 100 m avant leur envoi.</string>
+
+    <string name="center_on_location">Centrer sur ma position</string>
+    <string name="zoom_in">Zoom avant</string>
+    <string name="zoom_out">Zoom arrière</string>
+    <string name="temperature_now">Température actuelle</string>
+    <string name="radar_unavailable">Radar indisponible</string>
+    <string name="around_you">Dans la zone autour de vous</string>
+    <string name="check_connection">Vérifiez votre connexion et réessayez.</string>
+    <string name="satellite_clouds">Nuages satellite</string>
+    <string name="at_your_location">%1$s à votre position</string>
+    <string name="observed_radar">Radar observé</string>
+    <string name="pause_radar">Mettre le radar en pause</string>
+    <string name="play_radar">Lire le radar</string>
+    <string name="radar_time">Heure du radar</string>
+    <string name="in_hours">Dans %1$d h</string>
+    <string name="hours_ago">Il y a %1$d h</string>
+    <string name="in_minutes">Dans %1$d min</string>
+    <string name="minutes_ago">Il y a %1$d min</string>
+    <string name="intensity_light">Faible</string>
+    <string name="intensity_heavy">Forte</string>
+    <string name="layer_rain">Pluie</string>
+    <string name="layer_clouds">Nuages</string>
+    <string name="layer_temperature">Temp.</string>
+    <string name="sample_map_description">Carte radar (%1$s) autour de votre position</string>
+    <string name="map_description">Carte météo. Utilisez les boutons de calque et le curseur de temps ci-dessous.</string>
+
+    <string name="notify_me_about">Me prévenir pour</string>
+    <string name="alert_me_for">M’alerter pour</string>
+    <string name="recent">Récentes</string>
+    <string name="alert_rain_starting">Pluie imminente</string>
+    <string name="alert_rain_starting_summary">Jusqu’à 60 min à l’avance, pour votre position exacte</string>
+    <string name="alert_rain_stopping">Fin de la pluie</string>
+    <string name="alert_rain_stopping_summary">Quand il fait assez sec pour sortir</string>
+    <string name="alert_severe">Vigilance météo</string>
+    <string name="alert_severe_summary">Avertissements officiels pour votre zone</string>
+    <string name="alert_daily">Résumé quotidien</string>
+    <string name="alert_daily_summary">Chaque matin à 07:00</string>
+    <string name="sensitivity_any">Toute pluie</string>
+    <string name="sensitivity_moderate">Modérée</string>
+    <string name="sensitivity_heavy">Forte</string>
+    <string name="rain_alert">Alerte pluie</string>
+    <string name="open_radar">Ouvrir le radar</string>
+    <string name="snooze_hour">Pause 1 h</string>
+    <string name="warning">Avertissement</string>
+    <string name="until">Jusqu’à %1$s</string>
+    <string name="alert_window">%1$s %2$s</string>
+    <string name="alert_window_range">%1$s de %2$s à %3$s</string>
+
+    <string name="channel_rain">Pluie</string>
+    <string name="notification_rain_starting">%1$s dans %2$d min</string>
+    <string name="notification_rain_stopping">Fin de la pluie dans %1$d min</string>
+    <string name="notification_until">%1$s Jusqu’à %2$s.</string>
+    <string name="notification_today_in">Aujourd’hui à %1$s</string>
+    <string name="notification_today_here">Aujourd’hui près de chez vous</string>
+    <string name="notification_daily">Aujourd’hui : %1$s, max. %2$s, min. %3$s. %4$s</string>
+
+    <string name="widget_choose_place">Ouvrez Light Sky pour choisir un lieu</string>
+</resources>
