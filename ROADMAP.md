@@ -90,3 +90,4 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Adaptive layout for tablets and foldables: `WideNavigationRail` from 600 dp, two-pane Now and Radar from 840 dp. (P2) ✅
 - Baseline profile for startup and first radar frame: cold start about 7% faster on the emulator. (P2) ✅
 - A LICENSE for the code: GPL-3.0-or-later. ✅
+- Predictive back: the page shrinks to a card over the previous page, like Android Settings. (P2) ✅
