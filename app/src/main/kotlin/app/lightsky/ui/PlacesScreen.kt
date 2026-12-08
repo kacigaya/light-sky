@@ -20,6 +20,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -41,16 +45,21 @@ fun PlacesScreen(
     onChoose: (place?) -> Unit,
     onRemove: (place) -> Unit,
     onBack: () -> Unit,
+    searching: Boolean = false,
 ) {
     val text = rememberTextFieldState()
     val searchState = rememberSearchBarState()
+    var typing by remember { mutableStateOf(false) }
     LaunchedEffect(text) {
         snapshotFlow { text.text.toString() }.collectLatest {
+            typing = it.isNotBlank()
             delay(SearchDelayMillis)
             onSearch(it)
+            typing = false
         }
     }
     val query = text.text.isNotBlank()
+    val loading = searching || typing
     Scaffold(
         topBar = {
             TopAppBar(
@@ -82,8 +91,9 @@ fun PlacesScreen(
             }
             if (query) {
                 item {
-                    PlaceGroup(stringResource(if (results.isEmpty()) R.string.no_matches else R.string.results)) {
-                        results.forEachIndexed { index, place ->
+                    PlaceGroup(stringResource(if (results.isEmpty() && !loading) R.string.no_matches else R.string.results)) {
+                        if (loading) Skeleton { ListSkeleton(3, title = false) }
+                        else results.forEachIndexed { index, place ->
                             PlaceRow(place, index, results.size, selected = false, icon = R.drawable.ic_pin, onClick = { onChoose(place) })
                         }
                     }

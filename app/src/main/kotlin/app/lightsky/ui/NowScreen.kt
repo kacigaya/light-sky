@@ -28,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -148,7 +147,7 @@ fun NowScreen(
                 forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory)
                 state.error != null && needsLocation -> ErrorState(stringResource(state.error), onAllowLocation, stringResource(R.string.allow_location), stringResource(R.string.choose_place), onSearch)
                 state.error != null -> ErrorState(stringResource(state.error), onRefresh, secondaryLabel = stringResource(R.string.choose_place), onSecondary = onSearch)
-                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                else -> NowSkeleton(padding.calculateBottomPadding())
             }
         }
     }

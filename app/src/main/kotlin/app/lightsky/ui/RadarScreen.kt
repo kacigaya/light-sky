@@ -140,6 +140,7 @@ fun RadarScreen(
     temperatures: List<gridTemperature> = emptyList(),
     unit: temperatureUnit = temperatureUnit.Celsius,
     layerState: MutableIntState = rememberSaveable { mutableIntStateOf(0) },
+    loading: Boolean = false,
     map: @Composable (view: radarView?, layer: Int, zoomRequest: Pair<Int, Double?>, modifier: Modifier) -> Unit = { view, layer, zoom, m ->
         LiveRadarMap(view, center, zoom, m, if (layer == 2) temperatures else emptyList(), unit)
     },
@@ -195,6 +196,10 @@ fun RadarScreen(
             shadowElevation = FloatingElevation,
         ) {
             Column(Modifier.padding(start = 20.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                if (frame == null && loading && layer != 2) {
+                    RadarPanelSkeleton()
+                    return@Column
+                }
                 if (frame == null) {
                     Text(
                         stringResource(if (layer == 2) R.string.temperature_now else R.string.radar_unavailable),
@@ -334,7 +339,7 @@ private fun LayerPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifi
 }
 
 @Composable
-fun SampleRadarMap(minuteOffset: Float, layer: Int, modifier: Modifier = Modifier) {
+fun SampleRadarMap(minuteOffset: Float, layer: Int, modifier: Modifier = Modifier, showData: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val colors = mapColors(
         land = scheme.surfaceContainer,
@@ -353,7 +358,7 @@ fun SampleRadarMap(minuteOffset: Float, layer: Int, modifier: Modifier = Modifie
     val description = stringResource(R.string.sample_map_description, stringResource(Layers[layer]))
     Canvas(modifier.semantics { contentDescription = description }) {
         DrawBaseMap(colors, measurer, labelStyle)
-        when (layer) {
+        if (showData) when (layer) {
             0 -> DrawCells(minuteOffset, colors.rain, colors.heavyRain, spread = 1f)
             1 -> DrawCells(minuteOffset, colors.cloud, null, spread = 1.7f)
             else -> drawRect(
