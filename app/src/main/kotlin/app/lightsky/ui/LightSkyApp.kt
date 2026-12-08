@@ -224,14 +224,15 @@ fun HomeScreen(
     }
     val content = @Composable { shown: Int, twoPane: Boolean ->
         when (shown) {
-            NowTab if twoPane -> Row(Modifier.fillMaxSize()) {
+            NowTab -> Row(Modifier.fillMaxSize()) {
                 now(Modifier.weight(1f))
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
-                        .clip(MaterialTheme.shapes.extraLarge),
-                ) { radar(Modifier) }
+                if (twoPane) {
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
+                            .clip(MaterialTheme.shapes.extraLarge),
+                    ) { radar(Modifier) }
+                }
             }
-            NowTab -> now(Modifier)
             RadarTab -> radar(Modifier)
             else -> AlertsScreen(
                 placeTitle = PlaceTitle(state.now.place),
@@ -250,8 +251,8 @@ fun HomeScreen(
         val wide = maxWidth >= RailWidth
         val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
         LaunchedEffect(tab == RadarTab || (twoPane && tab == NowTab)) { if (tab == RadarTab || (twoPane && tab == NowTab)) onRadarShown() }
-        if (wide) {
-            Row(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            if (wide) {
                 WideNavigationRail(arrangement = Arrangement.Center) {
                     destinations.forEach { (label, icon, index) ->
                         WideNavigationRailItem(
@@ -263,20 +264,21 @@ fun HomeScreen(
                         )
                     }
                 }
-                Crossfade(tab, Modifier.weight(1f), MaterialTheme.motionScheme.defaultEffectsSpec()) { content(it, twoPane) }
             }
-        } else {
             Scaffold(
+                modifier = Modifier.weight(1f),
                 contentWindowInsets = WindowInsets(0),
                 bottomBar = {
-                    ShortNavigationBar {
-                        destinations.forEach { (label, icon, index) ->
-                            ShortNavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = icon, label = { Text(label) })
+                    if (!wide) {
+                        ShortNavigationBar {
+                            destinations.forEach { (label, icon, index) ->
+                                ShortNavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = icon, label = { Text(label) })
+                            }
                         }
                     }
                 },
             ) { padding ->
-                Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { content(it, false) }
+                Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { content(it, twoPane) }
             }
         }
     }
