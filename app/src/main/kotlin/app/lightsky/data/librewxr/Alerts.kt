@@ -38,7 +38,7 @@ private fun MergeAlerts(alerts: List<weatherAlert>, language: String): List<weat
     return translations.map(::Preferred)
         .groupBy { listOf(Translate(it.title), Translate(it.description), it.severity, it.end) }
         .values
-        .map { versions -> versions.maxWith(compareBy<weatherAlert> { InLanguage(it) }.thenBy(nullsFirst()) { it.start }) }
+        .map { versions -> versions.maxWith(compareBy<weatherAlert> { InLanguage(it) }.thenBy(nullsFirst()) { it.start }.thenBy { it.uri }) }
 }
 
 private fun AlertsUrl(point: geoPoint) =

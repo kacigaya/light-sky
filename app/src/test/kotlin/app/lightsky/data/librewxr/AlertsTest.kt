@@ -49,6 +49,7 @@ class alertsTest {
         val dwd = "https://www.dwd.de/DWD/warnungen/cap-feed/de/2.49.0.0.276.0.DWD.PVW"
         val dwdEnglish = "https://www.dwd.de/DWD/warnungen/cap-feed/en/2.49.0.0.276.0.DWD.PVW"
         val features = listOf(
+            """{"properties":{"title":"Amtliche WARNUNG vor GLÄTTE","severity":"Minor","time":1796752380,"expires":1796788800,"description":"Es besteht Glättegefahr.","uri":"$dwd.1796752380000.0aaa.DEU.xml"}}""",
             """{"properties":{"title":"Amtliche WARNUNG vor GLÄTTE","severity":"Minor","time":1796752320,"expires":1796788800,"description":"Es besteht Glättegefahr.","uri":"$dwd.1796752320000.5eca.DEU.xml"}}""",
             """{"properties":{"title":"Amtliche WARNUNG vor GLÄTTE","severity":"Minor","time":1796752380,"expires":1796788800,"description":"Es besteht Glättegefahr.","uri":"$dwd.1796752380000.1160.DEU.xml"}}""",
             """{"properties":{"title":"Amtliche WARNUNG vor GLÄTTE","severity":"Minor","time":1796729460,"expires":1796788800,"description":"Es besteht Glättegefahr.","uri":"$dwd.1796729460000.dcbf.DEU.xml"}}""",
@@ -57,7 +58,7 @@ class alertsTest {
             """{"properties":{"title":"Official WARNING of FROST","severity":"Minor","time":1796729460,"expires":1796788800,"description":"There is a risk of frost (level 1 of 2).","uri":"$dwdEnglish.1796729460000.3484.ENG.xml"}}""",
         )
         val german = listOf("Amtliche WARNUNG vor FROST", "Amtliche WARNUNG vor GLÄTTE")
-        for (order in listOf(features, features.reversed())) {
+        val results = listOf(features, features.reversed()).map { order ->
             val body = """{"type":"FeatureCollection","features":[${order.joinToString(",")}]}"""
             val english = ParseAlerts(body, language = "eng")
             assertEquals(listOf("Official WARNING of FROST", "Official WARNING of ICY SURFACES"), english.map { it.title })
@@ -66,7 +67,9 @@ class alertsTest {
             val french = ParseAlerts(body, language = "fra")
             assertEquals(german, french.map { it.title })
             assertEquals(Instant.ofEpochSecond(1796752380), french[1].start)
+            listOf(english, french, ParseAlerts(body, language = "deu"))
         }
+        assertEquals(results[0], results[1])
     }
 
     @Test
