@@ -8,21 +8,38 @@ import app.lightsky.domain.geoPoint
 import app.lightsky.domain.weatherAlert
 import java.time.Instant
 import java.time.OffsetDateTime
+import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
 private const val MaxDescriptionLength = 500
 private val Whitespace = Regex("\\s+")
+private val LanguageSuffix = Regex("\\.([A-Za-z]{3})\\.xml$")
 
 suspend fun ActiveAlerts(http: httpClient, point: geoPoint): List<weatherAlert> =
     ParseAlerts(http.Get(AlertsUrl(point)))
 
-fun ParseAlerts(body: String): List<weatherAlert> = openMeteoJson.decodeFromString<AlertCollectionDto>(body)
-    .features
-    .map { it.properties.ToDomain() }
-    .distinctBy { it.uri }
-    .sortedWith(compareBy<weatherAlert> { SeverityRank(it.severity) }.thenBy(nullsLast<Instant>()) { it.start })
+fun ParseAlerts(body: String, language: String = AppLanguage()): List<weatherAlert> =
+    MergeAlerts(openMeteoJson.decodeFromString<AlertCollectionDto>(body).features.map { it.properties.ToDomain() }, language)
+        .sortedWith(compareBy<weatherAlert> { SeverityRank(it.severity) }.thenBy(nullsLast<Instant>()) { it.start })
+
+private fun AppLanguage() = runCatching { Locale.getDefault().isO3Language }.getOrDefault("")
+
+private fun MergeAlerts(alerts: List<weatherAlert>, language: String): List<weatherAlert> {
+    fun InLanguage(alert: weatherAlert) = LanguageSuffix.find(alert.uri)?.groupValues?.get(1).equals(language, ignoreCase = true)
+    fun Preferred(versions: List<weatherAlert>) = versions.firstOrNull(::InLanguage) ?: versions.minBy { it.uri }
+    val translations = alerts.distinctBy { it.uri }.groupBy { it.uri.substringAfterLast('/').replace(LanguageSuffix, "") }.values
+    val translated = translations.filter { it.size > 1 }.flatMap { versions ->
+        val preferred = Preferred(versions)
+        versions.flatMap { listOf(it.title to preferred.title, it.description to preferred.description) }
+    }.toMap()
+    fun Translate(text: String) = translated[text] ?: text
+    return translations.map(::Preferred)
+        .groupBy { listOf(Translate(it.title), Translate(it.description), it.severity, it.end) }
+        .values
+        .map { versions -> versions.maxWith(compareBy<weatherAlert> { InLanguage(it) }.thenBy(nullsFirst()) { it.start }.thenBy { it.uri }) }
+}
 
 private fun AlertsUrl(point: geoPoint) =
     "https://api.librewxr.net/v2/alerts?lat=${RoundedCoordinate(point.latitude)}" +

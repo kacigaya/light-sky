@@ -174,12 +174,17 @@ fun ErrorState(
     }
 }
 
+fun HoursFromNow(forecast: forecast): List<hourForecast> {
+    val current = forecast.current
+    return forecast.hourly.filter { it.time.isAfter(current.time.minusSeconds(3600)) }.take(24).mapIndexed { index, hour ->
+        if (index == 0) hour.copy(temperatureC = current.temperatureC, condition = current.condition, isDay = current.isDay) else hour
+    }
+}
+
 @Composable
 private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean, bottom: Dp, onOpenDay: (LocalDate) -> Unit, onHistory: () -> Unit) {
     val gutter = Modifier.padding(horizontal = 16.dp)
-    val hours = remember(forecast) {
-        forecast.hourly.filter { it.time.isAfter(forecast.current.time.minusSeconds(3600)) }.take(24)
-    }
+    val hours = remember(forecast) { HoursFromNow(forecast) }
     LazyColumn(
         contentPadding = PaddingValues(top = 8.dp, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
