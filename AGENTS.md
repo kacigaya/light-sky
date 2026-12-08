@@ -43,6 +43,14 @@ The emulator has no location fix, so the journey picks Berlin through place sear
 - `.github/workflows/ci.yml`: `testDebugUnitTest`, `lintDebug`, `assembleDebug` on pull requests and pushes to `main`. Uploads `app/build/reports/` and `app/build/outputs/roborazzi/` on failure.
 - `.github/workflows/release.yml`: on a `v<version>` tag, `tools/release-notes.sh` checks that `versionName` matches and takes the notes from the `CHANGELOG.md` section. Then it tests, builds a signed release APK, checks it with `apksigner`, and publishes `light-sky-<version>.apk` and `SHA256SUMS.txt`. `0.x` and `-` versions are pre-releases. Repository secrets: `LIGHTSKY_KEYSTORE_BASE64`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, `LIGHTSKY_KEY_PASSWORD`.
 
+## Website
+
+- `site/`: Next.js 16 static export, made from the `android-site` skill template (the same design as Muzik and itivio). All content is in `site/app/config.ts`. The 14 color roles in `site/app/globals.css` are copied from the fallback scheme in `ui/theme/Theme.kt`. Typeface: Google Sans Flex (`site/app/fonts/`, keep `OFL.txt`).
+- Node 24 or later (checked with Node 26.14.0). Commands, in `site/`: `npm ci`, `npm test`, `GITHUB_TOKEN=$(gh auth token) PAGES_BASE_PATH=/light-sky npm run build` (writes `out/`). `prebuild` copies `assets/icon.svg` to `public/logo.svg`.
+- Base path `/light-sky`, URL `https://kacigaya.github.io/light-sky/`. The build fails if the newest release has no APK. In the browser, the download card reads the GitHub releases API again and links the newest APK.
+- `.github/workflows/pages.yml` deploys on a push to `main` that changes `site/`, `assets/icon.svg` or the workflow, after a successful `Release` workflow, on a release event (through the `redeploy` job), and on a manual run. Pages source must be "GitHub Actions".
+- No demo video (`demo: null`). If you add one, follow the media step of the `android-site` skill.
+
 ## Rules
 
 - Background work (`work/`): `rainAlertWorker` every 15 min only while a rain or severe alert is on, `dailySummaryWorker` at 07:00 only when enabled. `ScheduleAlerts` is called from `weatherViewModel` whenever alert settings change. The widget (`ui/widget/`) refreshes after app refreshes and after each alert check, reusing cached data; Glance rows hold at most 10 children.

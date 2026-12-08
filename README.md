@@ -49,6 +49,8 @@ Download `light-sky-<version>.apk` from the [newest release](https://github.com/
 
 Releases after 0.1.0 are signed with the release key. Version 0.1.0 was signed with a debug key, so uninstall it before you install a later release.
 
+The website, [kacigaya.github.io/light-sky](https://kacigaya.github.io/light-sky/), always links the newest release. Its source is in `site/`.
+
 <h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
 
 Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties`.
