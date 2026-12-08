@@ -36,7 +36,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
@@ -162,7 +165,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                 HistoryScreen(
                     state = history,
                     settings = settings,
-                    placeTitle = PlaceTitle(state.now.place),
+                    placeTitle = PlaceTitle(LocalResources.current, state.now.place),
                     latest = LocalDate.now(zone).minusDays(5),
                     onPick = viewModel::LoadHistory,
                     onBack = { backStack.removeLastOrNull() },
@@ -196,18 +199,19 @@ fun HomeScreen(
         if (state.alerts.isEmpty()) {
             Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
         } else {
+            val description = pluralStringResource(R.plurals.active_alerts, state.alerts.size, state.alerts.size)
             BadgedBox(
                 badge = { Badge { Text("${state.alerts.size}") } },
-                modifier = Modifier.semantics { contentDescription = "${state.alerts.size} active alerts" },
+                modifier = Modifier.semantics { contentDescription = description },
             ) {
                 Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
             }
         }
     }
     val destinations = listOf(
-        Triple("Now", @Composable { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) }, NowTab),
-        Triple("Radar", @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }, RadarTab),
-        Triple("Alerts", alertIcon, AlertsTab),
+        Triple(stringResource(R.string.now), @Composable { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) }, NowTab),
+        Triple(stringResource(R.string.radar), @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }, RadarTab),
+        Triple(stringResource(R.string.alerts), alertIcon, AlertsTab),
     )
     val radarLayer = rememberSaveable { mutableIntStateOf(0) }
     val radar = @Composable { modifier: Modifier ->
@@ -236,7 +240,7 @@ fun HomeScreen(
             }
             RadarTab -> radar(Modifier)
             else -> AlertsScreen(
-                placeTitle = PlaceTitle(state.now.place),
+                placeTitle = PlaceTitle(LocalResources.current, state.now.place),
                 nowcast = state.now.nowcast,
                 alerts = state.alerts,
                 settings = state.now.settings.alerts,

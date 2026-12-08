@@ -53,6 +53,11 @@ android {
         compose = true
     }
 
+    androidResources {
+        generateLocaleConfig = true
+        localeFilters += listOf("en", "fr")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

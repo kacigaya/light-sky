@@ -47,10 +47,11 @@ class rainAlertWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val severe = Severe(graph, alerts, point)
         val store: alertStore = graph.alerts
         val now = Instant.now()
-        val (notifications, memory) = Decide(now, alerts, rates, severe, store.Memory(), forecast.zone)
+        val (notifications, memory) = Decide(now, alerts, rates, severe, store.Memory())
         notifications.forEach {
-            PostAlert(applicationContext, it)
-            store.Add(sentAlert(it.kind, it.title, it.text, now))
+            val (title, text) = NoticeText(applicationContext, it.notice, forecast.zone)
+            PostAlert(applicationContext, it.kind, it.id, title, text)
+            store.Add(sentAlert(it.kind, title, text, now))
         }
         store.SaveMemory(memory)
     }

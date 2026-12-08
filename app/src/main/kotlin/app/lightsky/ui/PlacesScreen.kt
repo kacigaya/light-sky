@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
 import app.lightsky.domain.appSettings
@@ -53,9 +54,9 @@ fun PlacesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Places") },
+                title = { Text(stringResource(R.string.places)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }
                 },
             )
         },
@@ -72,7 +73,7 @@ fun PlacesScreen(
                             textFieldState = text,
                             searchBarState = searchState,
                             onSearch = onSearch,
-                            placeholder = { Text("Search for a city") },
+                            placeholder = { Text(stringResource(R.string.search_city)) },
                             leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                         )
                     },
@@ -81,7 +82,7 @@ fun PlacesScreen(
             }
             if (query) {
                 item {
-                    PlaceGroup(if (results.isEmpty()) "No matches yet" else "Results") {
+                    PlaceGroup(stringResource(if (results.isEmpty()) R.string.no_matches else R.string.results)) {
                         results.forEachIndexed { index, place ->
                             PlaceRow(place, index, results.size, selected = false, icon = R.drawable.ic_pin, onClick = { onChoose(place) })
                         }
@@ -89,7 +90,7 @@ fun PlacesScreen(
                 }
             } else {
                 item {
-                    PlaceGroup("Your places") {
+                    PlaceGroup(stringResource(R.string.your_places)) {
                         val count = settings.savedPlaces.size + 1
                         SegmentedListItem(
                             selected = settings.selectedPlace == null,
@@ -97,8 +98,8 @@ fun PlacesScreen(
                             shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
                             colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                             leadingContent = { Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = null) },
-                            supportingContent = { Text("Approximate device location") },
-                        ) { Text("Current location") }
+                            supportingContent = { Text(stringResource(R.string.approximate_location)) },
+                        ) { Text(stringResource(R.string.current_location)) }
                         settings.savedPlaces.forEachIndexed { index, place ->
                             PlaceRow(
                                 place,
@@ -114,7 +115,7 @@ fun PlacesScreen(
                 }
                 item {
                     Text(
-                        "Searching sends only the name you type to Open-Meteo. Your places stay on this device.",
+                        stringResource(R.string.search_privacy),
                         modifier = Modifier.padding(horizontal = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -153,7 +154,7 @@ private fun PlaceRow(
         trailingContent = onRemove?.let {
             {
                 IconButton(onClick = it) {
-                    Icon(painterResource(R.drawable.ic_trash), contentDescription = "Remove ${place.name}")
+                    Icon(painterResource(R.drawable.ic_trash), contentDescription = stringResource(R.string.remove_place, place.name))
                 }
             }
         },

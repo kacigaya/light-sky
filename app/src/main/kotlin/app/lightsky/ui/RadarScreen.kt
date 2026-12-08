@@ -54,7 +54,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -69,7 +72,7 @@ import androidx.compose.ui.unit.dp
 import app.lightsky.R
 import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalContext
-import app.lightsky.domain.RainIntensityLabel
+import app.lightsky.domain.RainIntensity
 import app.lightsky.data.openmeteo.gridTemperature
 import app.lightsky.domain.geoPoint
 import app.lightsky.domain.temperatureUnit
@@ -119,7 +122,7 @@ private val Districts = listOf(
     "Neukölln" to Offset(0.66f, 0.80f),
 )
 
-private val Layers = listOf("Rain", "Clouds", "Temp")
+private val Layers = listOf(R.string.layer_rain, R.string.layer_clouds, R.string.layer_temperature)
 private val Home = Offset(0.5f, 0.46f)
 private const val StormDriftX = 0.006f
 private const val StormDriftY = -0.0035f
@@ -142,6 +145,7 @@ fun RadarScreen(
     },
 ) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val res = LocalResources.current
     var layer by layerState
     var playing by rememberSaveable { mutableStateOf(false) }
     var zoomRequest by remember { mutableStateOf(0 to null as Double?) }
@@ -175,13 +179,13 @@ fun RadarScreen(
             expandedShadowElevation = FloatingElevation,
         ) {
             IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to null }) {
-                Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my location")
+                Icon(painterResource(R.drawable.ic_crosshair), contentDescription = stringResource(R.string.center_on_location))
             }
             IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to 1.0 }) {
-                Icon(painterResource(R.drawable.ic_plus), contentDescription = "Zoom in")
+                Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.zoom_in))
             }
             IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to -1.0 }) {
-                Icon(painterResource(R.drawable.ic_minus), contentDescription = "Zoom out")
+                Icon(painterResource(R.drawable.ic_minus), contentDescription = stringResource(R.string.zoom_out))
             }
         }
         Surface(
@@ -193,11 +197,11 @@ fun RadarScreen(
             Column(Modifier.padding(start = 20.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 if (frame == null) {
                     Text(
-                        if (layer == 2) "Temperature now" else "Radar unavailable",
+                        stringResource(if (layer == 2) R.string.temperature_now else R.string.radar_unavailable),
                         style = MaterialTheme.typography.titleLargeEmphasized,
                     )
                     Text(
-                        if (layer == 2) "Across the area around you" else "Check your connection and try again.",
+                        stringResource(if (layer == 2) R.string.around_you else R.string.check_connection),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -207,14 +211,17 @@ fun RadarScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "${OffsetText(offset)} · ${ClockText(frame.time, zone, is24Hour)}",
+                            "${OffsetText(res, offset)} · ${ClockText(frame.time, zone, is24Hour)}",
                             style = MaterialTheme.typography.titleLargeEmphasized,
                         )
                         Text(
                             when {
-                                layer == 1 -> "Satellite clouds"
-                                frame.isForecast -> RainIntensityLabel(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f) + " at your location"
-                                else -> "Observed radar"
+                                layer == 1 -> stringResource(R.string.satellite_clouds)
+                                frame.isForecast -> stringResource(
+                                    R.string.at_your_location,
+                                    RainIntensityLabel(res, RainIntensity(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f)),
+                                )
+                                else -> stringResource(R.string.observed_radar)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -227,23 +234,24 @@ fun RadarScreen(
                     ) {
                         Icon(
                             painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                            contentDescription = if (playing) "Pause radar" else "Play radar",
+                            contentDescription = stringResource(if (playing) R.string.pause_radar else R.string.play_radar),
                             modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
                         )
                     }
                 }
+                val radarTime = stringResource(R.string.radar_time)
                 Slider(
                     state = timeline,
                     onValueChange = { timeline.value = it },
                     modifier = Modifier.semantics {
-                        contentDescription = "Radar time"
-                        stateDescription = "${OffsetText(offset)}, ${ClockText(frame.time, zone, is24Hour)}"
+                        contentDescription = radarTime
+                        stateDescription = "${OffsetText(res, offset)}, ${ClockText(frame.time, zone, is24Hour)}"
                     },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     val first = Math.round((frames.first().time.epochSecond - now.epochSecond) / 60.0).toInt()
                     val last = Math.round((frames.last().time.epochSecond - now.epochSecond) / 60.0).toInt()
-                    listOfNotNull(EdgeText(first), if (first < 0 && last > 0) "Now" else null, EdgeText(last)).forEach {
+                    listOfNotNull(EdgeText(first), if (first < 0 && last > 0) stringResource(R.string.now) else null, EdgeText(last)).forEach {
                         Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -258,11 +266,11 @@ private const val FrameMillis = 500L
 fun StartFrame(frames: List<radarFrame>, target: Instant): Int =
     frames.indices.minByOrNull { abs(frames[it].time.epochSecond - target.epochSecond) } ?: 0
 
-fun OffsetText(minutes: Int) = when {
-    abs(minutes) < 5 -> "Now"
-    abs(minutes) >= 120 -> if (minutes > 0) "In ${minutes / 60} h" else "${-minutes / 60} h ago"
-    minutes > 0 -> "In $minutes min"
-    else -> "${-minutes} min ago"
+fun OffsetText(res: Resources, minutes: Int): String = when {
+    abs(minutes) < 5 -> res.getString(R.string.now)
+    abs(minutes) >= 120 -> if (minutes > 0) res.getString(R.string.in_hours, minutes / 60) else res.getString(R.string.hours_ago, -minutes / 60)
+    minutes > 0 -> res.getString(R.string.in_minutes, minutes)
+    else -> res.getString(R.string.minutes_ago, -minutes)
 }
 
 private fun EdgeText(minutes: Int) = when {
@@ -287,14 +295,14 @@ private fun IntensityLegend(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Light", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        Text(stringResource(R.string.intensity_light), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         Box(
             Modifier.weight(1f).height(8.dp).background(
                 Brush.horizontalGradient(RadarLegendColors),
                 CircleShape,
             ),
         )
-        Text("Heavy", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        Text(stringResource(R.string.intensity_heavy), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
     }
 }
 
@@ -318,7 +326,7 @@ private fun LayerPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifi
                     },
                     modifier = Modifier.semantics { role = Role.RadioButton },
                 ) {
-                    Text(label)
+                    Text(stringResource(label))
                 }
             }
         }
@@ -342,7 +350,8 @@ fun SampleRadarMap(minuteOffset: Float, layer: Int, modifier: Modifier = Modifie
     )
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelMedium.copy(color = colors.label)
-    Canvas(modifier.semantics { contentDescription = "${Layers[layer]} radar map around your location" }) {
+    val description = stringResource(R.string.sample_map_description, stringResource(Layers[layer]))
+    Canvas(modifier.semantics { contentDescription = description }) {
         DrawBaseMap(colors, measurer, labelStyle)
         when (layer) {
             0 -> DrawCells(minuteOffset, colors.rain, colors.heavyRain, spread = 1f)

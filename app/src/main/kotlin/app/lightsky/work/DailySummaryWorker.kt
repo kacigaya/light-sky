@@ -4,14 +4,15 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import app.lightsky.data.alerts.pendingNotification
+import app.lightsky.R
 import app.lightsky.data.BackgroundPoint
 import app.lightsky.data.appGraph
 import app.lightsky.domain.DaySummary
-import app.lightsky.domain.ConditionLabel
 import app.lightsky.domain.alertKind
 import app.lightsky.domain.sentAlert
 import app.lightsky.lightSkyApplication
+import app.lightsky.ui.ConditionLabel
+import app.lightsky.ui.DaySummaryText
 import app.lightsky.ui.FormatTemperature
 import java.time.Instant
 import java.time.LocalDate
@@ -41,12 +42,18 @@ class dailySummaryWorker(context: Context, params: WorkerParameters) : Coroutine
         if (memory.lastSummaryDate == today) return
         val day = forecast.daily.firstOrNull() ?: return
         val unit = settings.temperature
-        val title = "Today in ${settings.selectedPlace?.name ?: "your area"}"
-        val text = "Today: ${ConditionLabel(day.condition, isDay = true)}, " +
-            "high ${FormatTemperature(day.maxC, unit)}, low ${FormatTemperature(day.minC, unit)}. " +
-            DaySummary(day, forecast.hourly, forecast.zone)
+        val res = applicationContext.resources
+        val title = settings.selectedPlace?.let { res.getString(R.string.notification_today_in, it.name) }
+            ?: res.getString(R.string.notification_today_here)
+        val text = res.getString(
+            R.string.notification_daily,
+            ConditionLabel(res, day.condition, isDay = true),
+            FormatTemperature(day.maxC, unit),
+            FormatTemperature(day.minC, unit),
+            DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone)),
+        )
         val now = Instant.now()
-        PostAlert(applicationContext, pendingNotification(alertKind.DailySummary, title, text, DailySummaryId))
+        PostAlert(applicationContext, alertKind.DailySummary, DailySummaryId, title, text)
         store.Add(sentAlert(alertKind.DailySummary, title, text, now))
         store.SaveMemory(memory.copy(lastSummaryDate = today))
     }

@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import androidx.annotation.StringRes
+import app.lightsky.R
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -67,13 +69,9 @@ private data class loadState(
     val alerts: List<weatherAlert> = emptyList(),
     val place: place? = null,
     val refreshing: Boolean = false,
-    val error: String? = null,
+    @param:StringRes val error: Int? = null,
     val needsLocation: Boolean = false,
 )
-
-const val NoLocationMessage = "Light Sky needs your approximate location, or a place you choose."
-const val NoFixMessage = "Your location isn't available right now. Try again, or choose a place."
-const val OfflineMessage = "Can't reach the weather service. Check your connection and try again."
 
 class weatherViewModel(
     private val graph: appGraph,
@@ -134,7 +132,7 @@ class weatherViewModel(
                     it.copy(
                         refreshing = false,
                         needsLocation = !allowed,
-                        error = if (it.forecast == null) (if (allowed) NoFixMessage else NoLocationMessage) else null,
+                        error = if (it.forecast == null) (if (allowed) R.string.error_no_fix else R.string.error_no_location) else null,
                     )
                 }
                 return@launch
@@ -160,7 +158,7 @@ class weatherViewModel(
                 load.update { it.copy(alerts = alerts) }
                 refreshWidgets()
             } catch (e: IOException) {
-                load.update { it.copy(refreshing = false, error = OfflineMessage) }
+                load.update { it.copy(refreshing = false, error = R.string.error_offline) }
             }
         }
     }

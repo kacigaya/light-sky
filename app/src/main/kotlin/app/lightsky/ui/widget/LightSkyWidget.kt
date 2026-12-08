@@ -12,6 +12,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -38,8 +39,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import app.lightsky.data.BackgroundPoint
-import app.lightsky.domain.ConditionLabel
-import app.lightsky.domain.NextHourSummary
+import app.lightsky.R
+import app.lightsky.domain.NextHour
 import app.lightsky.domain.RainLevel
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.forecast
@@ -48,6 +49,8 @@ import app.lightsky.lightSkyApplication
 import app.lightsky.mainActivity
 import app.lightsky.ui.ConditionIcon
 import app.lightsky.ui.FormatTemperature
+import app.lightsky.ui.ConditionLabel
+import app.lightsky.ui.NextHourText
 import app.lightsky.ui.PlaceTitle
 import app.lightsky.ui.theme.DarkColors
 import app.lightsky.ui.theme.LightColors
@@ -76,7 +79,7 @@ class lightSkyWidget : GlanceAppWidget() {
         val graph = (context.applicationContext as lightSkyApplication).graph
         val settings = graph.settings.settings.first()
         val point = BackgroundPoint(settings, graph.settings, graph.location::Current)
-        val title = PlaceTitle(settings.selectedPlace)
+        val title = PlaceTitle(context.resources, settings.selectedPlace)
         if (point == null) return widgetData(title, null, null, settings)
         val forecast = try {
             graph.forecasts.Forecast(point).value
@@ -97,12 +100,13 @@ fun WidgetContent(data: widgetData) {
     val colors = GlanceTheme.colors
     val open = actionStartActivity(Intent().setClassName("app.lightsky", mainActivity::class.java.name))
     val wide = LocalSize.current.width >= Wide.width
+    val res = LocalContext.current.resources
     Column(
         GlanceModifier.fillMaxSize().background(colors.widgetBackground).cornerRadius(24.dp).padding(horizontal = 16.dp, vertical = 12.dp).clickable(open),
     ) {
         val forecast = data.forecast
         if (forecast == null) {
-            Text("Open Light Sky to choose a place", style = TextStyle(color = colors.onSurface, fontSize = 14.sp))
+            Text(res.getString(R.string.widget_choose_place), style = TextStyle(color = colors.onSurface, fontSize = 14.sp))
             return@Column
         }
         val current = forecast.current
@@ -115,14 +119,14 @@ fun WidgetContent(data: widgetData) {
             }
             Image(
                 ImageProvider(ConditionIcon(current.condition, current.isDay)),
-                contentDescription = ConditionLabel(current.condition, current.isDay),
+                contentDescription = ConditionLabel(res, current.condition, current.isDay),
                 modifier = GlanceModifier.size(40.dp),
                 colorFilter = ColorFilter.tint(colors.primary),
             )
         }
         Text(
             buildString {
-                append(ConditionLabel(current.condition, current.isDay))
+                append(ConditionLabel(res, current.condition, current.isDay))
                 if (today != null) append(" · ${FormatTemperature(today.maxC, unit)} / ${FormatTemperature(today.minC, unit)}")
             },
             style = TextStyle(color = colors.onSurfaceVariant, fontSize = 13.sp),
@@ -131,7 +135,7 @@ fun WidgetContent(data: widgetData) {
         val rates = data.nowcast?.ratesMmPerHour
         if (wide && rates != null) {
             Spacer(GlanceModifier.height(4.dp))
-            Text(NextHourSummary(rates), style = TextStyle(color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            Text(NextHourText(res, NextHour(rates)), style = TextStyle(color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
             Spacer(GlanceModifier.height(4.dp))
             NextHourBars(rates)
         }
@@ -141,9 +145,10 @@ fun WidgetContent(data: widgetData) {
 @Composable
 private fun NextHourBars(rates: List<Float>) {
     val colors = GlanceTheme.colors
+    val summary = NextHourText(LocalContext.current.resources, NextHour(rates))
     val buckets = rates.drop(1).chunked(rates.size / Bars).take(Bars).map { it.max() }
     Row(
-        GlanceModifier.fillMaxWidth().height(24.dp).semantics { contentDescription = NextHourSummary(rates) },
+        GlanceModifier.fillMaxWidth().height(24.dp).semantics { contentDescription = summary },
         verticalAlignment = Alignment.Bottom,
     ) {
         buckets.forEach { rate ->
