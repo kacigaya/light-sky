@@ -36,7 +36,7 @@ fun MacrobenchmarkScope.ScrollForecast() {
 }
 
 fun MacrobenchmarkScope.OpenRadar() {
-    device.findObject(By.text("Radar")).click()
+    device.findObject(By.desc("Radar")).click()
     check(device.wait(Until.hasObject(By.desc("Play radar")), WaitMillis)) { "Radar did not load" }
 }
 

@@ -5,73 +5,109 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.WideNavigationRail
-import androidx.compose.material3.WideNavigationRailItem
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import app.lightsky.R
 import app.lightsky.domain.alertSettings
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.sign
 import kotlinx.serialization.Serializable
 
 const val NowTab = 0
 const val RadarTab = 1
 const val AlertsTab = 2
-private val RailWidth = 600.dp
 private val TwoPaneWidth = 840.dp
 private val TwoPaneHeight = 480.dp
 
 @Serializable
 data object homeKey : NavKey
+
+@Serializable
+data object radarKey : NavKey
+
+@Serializable
+data object alertsKey : NavKey
 
 @Serializable
 data object placesKey : NavKey
@@ -84,6 +120,27 @@ data class dayKey(val epochDay: Long) : NavKey
 
 @Serializable
 data object historyKey : NavKey
+
+val TopLevel = listOf<NavKey>(homeKey, radarKey, alertsKey)
+private const val TabMetadata = "app.lightsky.tab"
+private val TabEntryMetadata = TopLevel.indices.map { mapOf(TabMetadata to it) }
+
+val LocalBottomBarSpace = compositionLocalOf { 0.dp }
+
+fun SelectTab(backStack: MutableList<NavKey>, key: NavKey) {
+    backStack.clear()
+    backStack.add(homeKey)
+    if (key != homeKey) backStack.add(key)
+}
+
+private fun Scene<NavKey>.Tab(): Int? =
+    (previousEntries + entries).lastOrNull { TabMetadata in it.metadata }?.metadata?.get(TabMetadata) as? Int
+
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.TabSide(): Int? {
+    val from = initialState.Tab() ?: return null
+    val to = targetState.Tab() ?: return null
+    return (to - from).sign.takeIf { it != 0 }
+}
 
 @Composable
 fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewModel.Factory)) {
@@ -114,72 +171,62 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         onPauseOrDispose {}
     }
 
-    val backCard = rememberBackCard { backStack.size }
-    val pageCard = remember(backCard) { NavEntryDecorator<NavKey> { entry -> BackCardPage(backCard) { entry.Content() } } }
-    NavDisplay(
-        backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
-        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
-        predictivePopTransitionSpec = { BackCardTransform },
-        entryProvider = entryProvider {
-            entry<homeKey> {
-                HomeScreen(
-                    state = state,
-                    onSearch = { backStack.add(placesKey) },
-                    onSettings = { backStack.add(settingsKey) },
-                    onRefresh = { viewModel.Refresh() },
-                    onOpenDay = { backStack.add(dayKey(it.toEpochDay())) },
-                    onAllowLocation = askLocation,
-                    onAlertSettings = changeAlerts,
-                    onSnooze = viewModel::Snooze,
-                    onRadarShown = viewModel::LoadRadar,
-                    onHistory = {
-                        viewModel.LoadHistory(viewModel.history.value.date)
-                        backStack.add(historyKey)
-                    },
-                )
-            }
-            entry<placesKey> {
-                PlacesScreen(
-                    settings = settings,
-                    results = results,
-                    onSearch = viewModel::Search,
-                    onChoose = {
-                        viewModel.Choose(it)
-                        backStack.removeLastOrNull()
-                    },
-                    onRemove = viewModel::Remove,
-                    onBack = { backStack.removeLastOrNull() },
-                )
-            }
-            entry<settingsKey> {
-                SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() })
-            }
-            entry<dayKey> { key ->
-                val date = LocalDate.ofEpochDay(key.epochDay)
-                LaunchedEffect(date) { viewModel.LoadDay(date) }
-                DayScreen(
-                    state = state.now,
-                    date = date,
-                    onBack = { backStack.removeLastOrNull() },
-                    uncertainty = state.uncertainty,
-                    normal = state.normals[date],
-                )
-            }
-            entry<historyKey> {
-                val history by viewModel.history.collectAsStateWithLifecycle()
-                val zone = state.now.forecast?.zone ?: ZoneId.systemDefault()
-                HistoryScreen(
-                    state = history,
-                    settings = settings,
-                    placeTitle = PlaceTitle(LocalResources.current, state.now.place),
-                    latest = LocalDate.now(zone).minusDays(5),
-                    onPick = viewModel::LoadHistory,
-                    onBack = { backStack.removeLastOrNull() },
-                )
-            }
+    HomeScreen(
+        state = state,
+        onSearch = { backStack.add(placesKey) },
+        onSettings = { backStack.add(settingsKey) },
+        onRefresh = { viewModel.Refresh() },
+        onOpenDay = { backStack.add(dayKey(it.toEpochDay())) },
+        onAllowLocation = askLocation,
+        onAlertSettings = changeAlerts,
+        onSnooze = viewModel::Snooze,
+        onRadarShown = viewModel::LoadRadar,
+        onHistory = {
+            viewModel.LoadHistory(viewModel.history.value.date)
+            backStack.add(historyKey)
         },
-    )
+        backStack = backStack,
+    ) {
+        entry<placesKey> {
+            PlacesScreen(
+                settings = settings,
+                results = results,
+                onSearch = viewModel::Search,
+                onChoose = {
+                    viewModel.Choose(it)
+                    backStack.removeLastOrNull()
+                },
+                onRemove = viewModel::Remove,
+                onBack = { backStack.removeLastOrNull() },
+            )
+        }
+        entry<settingsKey> {
+            SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() })
+        }
+        entry<dayKey> { key ->
+            val date = LocalDate.ofEpochDay(key.epochDay)
+            LaunchedEffect(date) { viewModel.LoadDay(date) }
+            DayScreen(
+                state = state.now,
+                date = date,
+                onBack = { backStack.removeLastOrNull() },
+                uncertainty = state.uncertainty,
+                normal = state.normals[date],
+            )
+        }
+        entry<historyKey> {
+            val history by viewModel.history.collectAsStateWithLifecycle()
+            val zone = state.now.forecast?.zone ?: ZoneId.systemDefault()
+            HistoryScreen(
+                state = history,
+                settings = settings,
+                placeTitle = PlaceTitle(LocalResources.current, state.now.place),
+                latest = LocalDate.now(zone).minusDays(5),
+                onPick = viewModel::LoadHistory,
+                onBack = { backStack.removeLastOrNull() },
+            )
+        }
+    }
 }
 
 @Composable
@@ -197,11 +244,16 @@ fun HomeScreen(
     startTab: Int = NowTab,
     radarOffset: Float = 0f,
     radarMap: (@Composable (radarView?, Int, Pair<Int, Double?>, Modifier) -> Unit)? = null,
+    backStack: NavBackStack<NavKey> = rememberNavBackStack(*listOfNotNull(homeKey, TopLevel[startTab].takeIf { it != homeKey }).toTypedArray()),
+    details: EntryProviderScope<NavKey>.() -> Unit = {},
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(startTab) }
-    val backState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
-    NavigationBackHandler(state = backState, isBackEnabled = tab != NowTab, onBackCompleted = { tab = NowTab })
     val forecast = state.now.forecast
+    val haptics = LocalHapticFeedback.current
+    val selected = backStack.lastOrNull { it in TopLevel }
+    val select = { key: NavKey ->
+        if (key != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        SelectTab(backStack, key)
+    }
     val alertIcon = @Composable {
         if (state.alerts.isEmpty()) {
             Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
@@ -215,10 +267,10 @@ fun HomeScreen(
             }
         }
     }
-    val destinations = listOf(
-        Triple(stringResource(R.string.now), @Composable { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) }, NowTab),
-        Triple(stringResource(R.string.radar), @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }, RadarTab),
-        Triple(stringResource(R.string.alerts), alertIcon, AlertsTab),
+    val tabs = listOf(
+        Triple(homeKey, stringResource(R.string.now), @Composable { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) }),
+        Triple(radarKey, stringResource(R.string.radar), @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }),
+        Triple(alertsKey, stringResource(R.string.alerts), alertIcon),
     )
     val radarLayer = rememberSaveable { mutableIntStateOf(0) }
     val radar = @Composable { modifier: Modifier ->
@@ -231,67 +283,129 @@ fun HomeScreen(
             RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, layerState = radarLayer, map = radarMap)
         }
     }
-    val now = @Composable { modifier: Modifier ->
-        NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, modifier, onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory)
+    val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+    val floating = suiteType == NavigationSuiteType.NavigationBar ||
+        suiteType == NavigationSuiteType.ShortNavigationBarCompact ||
+        suiteType == NavigationSuiteType.ShortNavigationBarMedium
+    val bottomSpace = if (floating) {
+        FloatingToolbarDefaults.ContainerSize + FloatingToolbarDefaults.ScreenOffset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
     }
-    val content = @Composable { shown: Int, twoPane: Boolean ->
-        when (shown) {
-            NowTab -> Row(Modifier.fillMaxSize()) {
-                now(Modifier.weight(1f))
-                if (twoPane) {
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
-                            .clip(MaterialTheme.shapes.extraLarge),
-                    ) { radar(Modifier) }
-                }
-            }
-            RadarTab -> radar(Modifier)
-            else -> AlertsScreen(
-                placeTitle = PlaceTitle(LocalResources.current, state.now.place),
-                nowcast = state.now.nowcast,
-                alerts = state.alerts,
-                settings = state.now.settings.alerts,
-                recent = state.recent,
-                onSettingsChange = onAlertSettings,
-                onSnooze = onSnooze,
-                onOpenRadar = { tab = RadarTab },
-                now = forecast?.current?.time ?: Instant.now(),
-            )
-        }
+    val backCard = rememberBackCard { backStack.size }
+    val pageCard = remember(backCard) { NavEntryDecorator<NavKey> { entry -> BackCardPage(backCard) { entry.Content() } } }
+    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val pageSlide = { side: Int ->
+        slideInHorizontally(slide) { it / 6 * side } + fadeIn(fade) togetherWith slideOutHorizontally(slide) { -it / 6 * side } + fadeOut(fade)
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= RailWidth
-        val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
-        val radarVisible = tab == RadarTab || (twoPane && tab == NowTab)
-        LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) { if (radarVisible) onRadarShown() }
-        Row(Modifier.fillMaxSize()) {
-            if (wide) {
-                WideNavigationRail(arrangement = Arrangement.Center) {
-                    destinations.forEach { (label, icon, index) ->
-                        WideNavigationRailItem(
-                            selected = tab == index,
-                            onClick = { tab = index },
-                            icon = icon,
-                            label = { Text(label) },
-                            railExpanded = false,
-                        )
-                    }
-                }
+    NavigationSuiteScaffold(
+        navigationItems = {
+            tabs.forEach { (key, label, icon) ->
+                NavigationSuiteItem(selected = selected == key, onClick = { select(key) }, icon = icon, label = { Text(label) }, navigationSuiteType = suiteType)
             }
-            Scaffold(
-                modifier = Modifier.weight(1f),
-                contentWindowInsets = WindowInsets(0),
-                bottomBar = {
-                    if (!wide) {
-                        ShortNavigationBar {
-                            destinations.forEach { (label, icon, index) ->
-                                ShortNavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = icon, label = { Text(label) })
+        },
+        navigationSuiteType = if (floating) NavigationSuiteType.None else suiteType,
+        navigationItemVerticalArrangement = Arrangement.Center,
+    ) {
+        CompositionLocalProvider(LocalBottomBarSpace provides bottomSpace) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
+                val radarVisible = selected == radarKey || (twoPane && selected == homeKey)
+                LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) { if (radarVisible) onRadarShown() }
+                NavDisplay(
+                    backStack = backStack,
+                    modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier,
+                    onBack = { backStack.removeLastOrNull() },
+                    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
+                    transitionSpec = { pageSlide(TabSide() ?: 1) },
+                    popTransitionSpec = { pageSlide(TabSide() ?: -1) },
+                    predictivePopTransitionSpec = { BackCardTransform },
+                    entryProvider = entryProvider {
+                        entry<homeKey>(metadata = TabEntryMetadata[NowTab]) {
+                            Row(Modifier.fillMaxSize()) {
+                                NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, Modifier.weight(1f), onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory)
+                                if (twoPane) {
+                                    Box(
+                                        Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
+                                            .clip(MaterialTheme.shapes.extraLarge),
+                                    ) { radar(Modifier) }
+                                }
                             }
                         }
-                    }
-                },
-            ) { padding ->
-                Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { content(it, twoPane) }
+                        entry<radarKey>(metadata = TabEntryMetadata[RadarTab]) { radar(Modifier) }
+                        entry<alertsKey>(metadata = TabEntryMetadata[AlertsTab]) {
+                            AlertsScreen(
+                                placeTitle = PlaceTitle(LocalResources.current, state.now.place),
+                                nowcast = state.now.nowcast,
+                                alerts = state.alerts,
+                                settings = state.now.settings.alerts,
+                                recent = state.recent,
+                                onSettingsChange = onAlertSettings,
+                                onSnooze = onSnooze,
+                                onOpenRadar = { select(radarKey) },
+                                now = forecast?.current?.time ?: Instant.now(),
+                            )
+                        }
+                        details()
+                    },
+                )
+                if (floating) {
+                    FloatingNavBar(
+                        tabs,
+                        selected,
+                        select,
+                        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = FloatingToolbarDefaults.ScreenOffset),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingNavBar(
+    tabs: List<Triple<NavKey, String, @Composable () -> Unit>>,
+    selected: NavKey?,
+    onSelect: (NavKey) -> Unit,
+    modifier: Modifier,
+) {
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = modifier,
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+        expandedShadowElevation = 3.dp,
+    ) {
+        val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+        val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        val scheme = MaterialTheme.colorScheme
+        for ((key, label, icon) in tabs) {
+            val on = selected == key
+            val padding by animateDpAsState(if (on) 20.dp else 12.dp, spatial, label = "tab padding")
+            val container by animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
+            val content by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab content")
+            Row(
+                Modifier.height(48.dp).clip(CircleShape).background(container)
+                    .selectable(on, role = Role.Tab) { onSelect(key) }
+                    .semantics { contentDescription = label }
+                    .padding(horizontal = padding)
+                    .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CompositionLocalProvider(LocalContentColor provides content) { icon() }
+                AnimatedVisibility(
+                    on,
+                    enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+                    exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+                ) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = content,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {},
+                    )
+                }
             }
         }
     }
