@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonGroupDefaults
@@ -29,6 +30,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.VerticalFloatingToolbar
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -134,12 +136,13 @@ fun RadarScreen(
     startOffset: Float = 0f,
     temperatures: List<gridTemperature> = emptyList(),
     unit: temperatureUnit = temperatureUnit.Celsius,
+    layerState: MutableIntState = rememberSaveable { mutableIntStateOf(0) },
     map: @Composable (view: radarView?, layer: Int, zoomRequest: Pair<Int, Double?>, modifier: Modifier) -> Unit = { view, layer, zoom, m ->
         LiveRadarMap(view, center, zoom, m, if (layer == 2) temperatures else emptyList(), unit)
     },
 ) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    var layer by rememberSaveable { mutableIntStateOf(0) }
+    var layer by layerState
     var playing by rememberSaveable { mutableStateOf(false) }
     var zoomRequest by remember { mutableStateOf(0 to null as Double?) }
     val frames = when {
@@ -182,7 +185,7 @@ fun RadarScreen(
             }
         }
         Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = FloatingElevation,

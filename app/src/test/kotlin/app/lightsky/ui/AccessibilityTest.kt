@@ -42,6 +42,10 @@ class accessibilityTest {
     fun AlertsIsLabelled() = AssertLabelled { SampleHome(AlertsTab) }
 
     @Test
+    @Config(qualifiers = "en-rGB-w1280dp-h800dp-land-xhdpi")
+    fun TabletIsLabelled() = AssertLabelled { SampleHome(NowTab) }
+
+    @Test
     fun DayIsLabelled() = AssertLabelled { DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal) }
 
     @Test

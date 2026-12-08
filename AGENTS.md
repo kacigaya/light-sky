@@ -6,6 +6,7 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 
 - `domain/`: the contract between data and UI (`Model.kt`) and pure logic (`Precipitation.kt`, `DaySummary.kt`). No Android imports.
 - `data/`: API clients, caches, settings (DataStore), location (`LocationManager`, coarse only). `appGraph` builds the singletons; `lightSkyApplication` owns it.
+- `baselineprofile/`: the `com.android.test` module that records the baseline profile (`baselineProfileGenerator`: start, forecast, scroll, radar, play). The profile is in `app/src/release/generated/baselineProfiles/`.
 - `ui/`: Compose screens, `weatherViewModel`, Navigation 3 shell (`LightSkyApp.kt`: home with Now/Radar/Alerts tabs, places, day, settings). `SampleData.kt` feeds previews and screenshot tests.
 
 ## Toolchain
@@ -26,7 +27,16 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 ./gradlew :app:assembleRelease        # R8 + resource shrinking; signed only if LIGHTSKY_KEYSTORE, LIGHTSKY_KEYSTORE_PASSWORD, LIGHTSKY_KEY_ALIAS, LIGHTSKY_KEY_PASSWORD are all set
 ```
 
-On this host `./gradlew :app:installDebug` fails ("Could not create ADB Bridge"). Install with `adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk`. Verified 2026-12-07: debug APK 60 MB, release APK 44 MB (no ABI splits; add them only above 60 MB). The release build (R8, no extra keep rules) was checked on the emulator 2026-12-07: place search, forecast, nowcast and MapLibre radar work, no crash logs.
+On this host `./gradlew :app:installDebug` and `:app:generateBaselineProfile` fail ("Could not create ADB Bridge"): the SDK `platform-tools/adb` is an x86-64 binary. `/usr/bin/adb` is native arm64. Install with `adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk`. Verified 2026-12-07: debug APK 60 MB, release APK 44 MB (no ABI splits; add them only above 60 MB). The release build (R8, no extra keep rules) was checked on the emulator 2026-12-07: place search, forecast, nowcast and MapLibre radar work, no crash logs.
+
+Baseline profile on this host (verified 2026-12-08, emulator-5554 API 35 arm64):
+
+1. `./gradlew :app:assembleNonMinifiedRelease :baselineprofile:assembleNonMinifiedRelease`
+2. `adb install -r` both APKs from `app/build/outputs/apk/nonMinifiedRelease/` and `baselineprofile/build/outputs/apk/nonMinifiedRelease/`.
+3. `adb shell am instrument -w -e class app.lightsky.baselineprofile.baselineProfileGenerator app.lightsky.baselineprofile/androidx.test.runner.AndroidJUnitRunner`
+4. Pull `/storage/emulated/0/Android/media/app.lightsky.baselineprofile/baselineProfileGenerator_Generate-startup-prof.txt` to `app/src/release/generated/baselineProfiles/startup-prof.txt` and to `baseline-prof.txt`. Benchmark 1.5.0 writes only the startup file.
+
+The emulator has no location fix, so the journey picks Berlin through place search. Macrobenchmark trace metrics (startup, frame timing) read no data on this emulator. Measure cold start with `am start -W` instead: after `cmd package compile -f -m speed-profile`, the median was 955 ms with library profiles only and 885 ms with the app profile.
 
 ## CI and releases
 
@@ -40,6 +50,7 @@ On this host `./gradlew :app:installDebug` fails ("Could not create ADB Bridge")
 - Nowcast order (`nowcastRepository`): MET Norway inside lat 54–72, lon 3–32 when its radar coverage is ok; else LibreWXR point tiles (`/256/8/{lat}/{lon}/255/0_0.png`, raw grayscale, dBZ = pixel / 2 − 32, Marshall-Palmer A 200, B 1.6); else Open-Meteo `minutely_15`. Results are cached 5 minutes. Point-tile coordinates must contain a dot, or the server reads them as tile indices.
 - The radar map uses OpenFreeMap `positron` (light) and `dark` styles, LibreWXR radar tiles with color scheme 2 (`/256/{z}/{x}/{y}/2/1_1.png`, max zoom 10) and satellite tiles (`/0/0_0.png`). MapLibre does not render under Robolectric, so `RadarScreen` takes the map as a slot and the screenshot tests pass `SampleRadarMap`.
 
+- Window widths: below 600 dp the home screen has the `ShortNavigationBar`; from 600 dp a `WideNavigationRail`; from 840 dp wide and 480 dp tall the Now tab shows Now and Radar side by side, so phones in landscape keep one pane. `tablet-light` (1280 × 800 dp), `foldable-dark` (673 × 841 dp) and `now-landscape-light` (915 × 412 dp) mockups cover them.
 - `mockups/*.png` are the reference images of `mockupScreenshotTest`. The comparison allows a color distance of 0.02 (`SimpleImageComparator`), because GitHub's x86 runners render anti-aliasing up to 2/255 off from this aarch64 host. Mockups are recorded on this host. After a UI change, record them again, inspect them, then run the normal checks.
 - The status bar and gesture handle in the mockups come from `DeviceChrome` in the test. The app does not draw them.
 - Naming: PascalCase for functions, camelCase for classes.
