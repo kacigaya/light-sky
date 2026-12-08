@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (2026-12-08)
+
+- While data loads, Now, Radar, Alerts, Past weather and place search show gray placeholders in the shape of the content. Radar no longer says "Radar unavailable" before the request is done.
+- Each official weather warning shows once, in the app language. German warnings came up to three times, in German and English.
+- The "Now" hour shows the current temperature, the same as the large temperature above it.
+
 ## 0.3.0 (2026-12-08)
 
 - A floating tab bar on phones. Pages slide in from the side of the tab you pick, and Back from Radar or Alerts returns to Now.
