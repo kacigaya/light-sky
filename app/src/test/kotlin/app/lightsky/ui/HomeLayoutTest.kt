@@ -42,6 +42,24 @@ class homeLayoutTest {
     }
 
     @Test
+    fun RadarLayerCarriesFromSidePaneToRadarTab() {
+        val width = mutableStateOf(1000.dp)
+        compose.setContent {
+            LightSkyTheme(darkTheme = false, dynamicColor = false) {
+                Box(Modifier.width(width.value).fillMaxHeight()) { SampleHome(NowTab) }
+            }
+        }
+        compose.onNodeWithText("Clouds").performClick()
+        compose.onNodeWithText("Radar").performClick()
+        compose.onNodeWithText("Clouds").assertIsOn()
+        compose.onNodeWithText("Now").performClick()
+        width.value = 700.dp
+        compose.waitForIdle()
+        width.value = 1000.dp
+        compose.onNodeWithText("Clouds").assertIsOn()
+    }
+
+    @Test
     fun TwoPaneLoadsRadarAgainWhenLocationArrives() {
         val state = mutableStateOf(SampleState.copy(now = SampleState.now.copy(forecast = null, place = null)))
         var loads = 0

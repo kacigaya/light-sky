@@ -209,14 +209,15 @@ fun HomeScreen(
         Triple("Radar", @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }, RadarTab),
         Triple("Alerts", alertIcon, AlertsTab),
     )
+    val radarLayer = rememberSaveable { mutableIntStateOf(0) }
     val radar = @Composable { modifier: Modifier ->
         val now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now()
         val center = state.now.place?.point ?: forecast?.point
         val zone = forecast?.zone ?: ZoneId.systemDefault()
         if (radarMap == null) {
-            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature)
+            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature, layerState = radarLayer)
         } else {
-            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, map = radarMap)
+            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, layerState = radarLayer, map = radarMap)
         }
     }
     val now = @Composable { modifier: Modifier ->
