@@ -28,13 +28,14 @@ private fun AppLanguage() = runCatching { Locale.getDefault().isO3Language }.get
 
 private fun MergeAlerts(alerts: List<weatherAlert>, language: String): List<weatherAlert> {
     fun InLanguage(alert: weatherAlert) = LanguageSuffix.find(alert.uri)?.groupValues?.get(1).equals(language, ignoreCase = true)
+    fun Preferred(versions: List<weatherAlert>) = versions.firstOrNull(::InLanguage) ?: versions.minBy { it.uri }
     val translations = alerts.distinctBy { it.uri }.groupBy { it.uri.substringAfterLast('/').replace(LanguageSuffix, "") }.values
-    val translated = translations.flatMap { versions ->
-        val preferred = versions.firstOrNull(::InLanguage) ?: return@flatMap emptyList()
+    val translated = translations.filter { it.size > 1 }.flatMap { versions ->
+        val preferred = Preferred(versions)
         versions.flatMap { listOf(it.title to preferred.title, it.description to preferred.description) }
     }.toMap()
     fun Translate(text: String) = translated[text] ?: text
-    return translations.map { versions -> versions.firstOrNull(::InLanguage) ?: versions.first() }
+    return translations.map(::Preferred)
         .groupBy { listOf(Translate(it.title), Translate(it.description), it.severity, it.end) }
         .values
         .map { versions -> versions.maxWith(compareBy<weatherAlert> { InLanguage(it) }.thenBy(nullsFirst()) { it.start }) }
