@@ -250,7 +250,8 @@ fun HomeScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= RailWidth
         val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
-        LaunchedEffect(tab == RadarTab || (twoPane && tab == NowTab)) { if (tab == RadarTab || (twoPane && tab == NowTab)) onRadarShown() }
+        val radarVisible = tab == RadarTab || (twoPane && tab == NowTab)
+        LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) { if (radarVisible) onRadarShown() }
         Row(Modifier.fillMaxSize()) {
             if (wide) {
                 WideNavigationRail(arrangement = Arrangement.Center) {

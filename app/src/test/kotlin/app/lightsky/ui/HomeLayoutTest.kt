@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.lightsky.ui.theme.LightSkyTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,5 +39,19 @@ class homeLayoutTest {
         compose.onNodeWithText("Clouds").assertIsOn()
         width.value = 1000.dp
         compose.onNodeWithText("Clouds").assertIsOn()
+    }
+
+    @Test
+    fun TwoPaneLoadsRadarAgainWhenLocationArrives() {
+        val state = mutableStateOf(SampleState.copy(now = SampleState.now.copy(forecast = null, place = null)))
+        var loads = 0
+        compose.setContent {
+            LightSkyTheme(darkTheme = false, dynamicColor = false) {
+                HomeScreen(state.value, onSearch = {}, onSettings = {}, onRefresh = {}, onOpenDay = {}, onAllowLocation = {}, onRadarShown = { loads++ }, radarMap = { _, _, _, _ -> })
+            }
+        }
+        compose.runOnIdle { assertEquals(1, loads) }
+        state.value = SampleState
+        compose.runOnIdle { assertEquals(2, loads) }
     }
 }
