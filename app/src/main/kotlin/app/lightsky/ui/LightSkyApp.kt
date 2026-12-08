@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.selection.selectable
@@ -315,7 +317,7 @@ fun HomeScreen(
                 LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) { if (radarVisible) onRadarShown() }
                 NavDisplay(
                     backStack = backStack,
-                    modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)) else Modifier,
+                    modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier,
                     onBack = { backStack.removeLastOrNull() },
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
                     transitionSpec = { pageSlide(TabSide() ?: 1) },
