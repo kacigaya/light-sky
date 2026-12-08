@@ -6,6 +6,17 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -49,6 +60,8 @@ import kotlinx.serialization.Serializable
 const val NowTab = 0
 const val RadarTab = 1
 const val AlertsTab = 2
+private val RailWidth = 600.dp
+private val TwoPaneWidth = 840.dp
 
 @Serializable
 data object homeKey : NavKey
@@ -178,66 +191,91 @@ fun HomeScreen(
     val backState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(state = backState, isBackEnabled = tab != NowTab, onBackCompleted = { tab = NowTab })
     val forecast = state.now.forecast
-    LaunchedEffect(tab == RadarTab) { if (tab == RadarTab) onRadarShown() }
-    Scaffold(
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            ShortNavigationBar {
-                ShortNavigationBarItem(
-                    selected = tab == NowTab,
-                    onClick = { tab = NowTab },
-                    icon = { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) },
-                    label = { Text("Now") },
-                )
-                ShortNavigationBarItem(
-                    selected = tab == RadarTab,
-                    onClick = { tab = RadarTab },
-                    icon = { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) },
-                    label = { Text("Radar") },
-                )
-                ShortNavigationBarItem(
-                    selected = tab == AlertsTab,
-                    onClick = { tab = AlertsTab },
-                    icon = {
-                        if (state.alerts.isEmpty()) {
-                            Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
-                        } else {
-                            BadgedBox(
-                                badge = { Badge { Text("${state.alerts.size}") } },
-                                modifier = Modifier.semantics { contentDescription = "${state.alerts.size} active alerts" },
-                            ) {
-                                Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
-                            }
-                        }
-                    },
-                    label = { Text("Alerts") },
-                )
+    val alertIcon = @Composable {
+        if (state.alerts.isEmpty()) {
+            Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
+        } else {
+            BadgedBox(
+                badge = { Badge { Text("${state.alerts.size}") } },
+                modifier = Modifier.semantics { contentDescription = "${state.alerts.size} active alerts" },
+            ) {
+                Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
             }
-        },
-    ) { padding ->
-        Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { shown ->
-            when (shown) {
-                NowTab -> NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory)
-                RadarTab -> {
-                    val now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now()
-                    val center = state.now.place?.point ?: forecast?.point
-                    if (radarMap == null) {
-                        RadarScreen(state.now.nowcast, now, forecast?.zone ?: ZoneId.systemDefault(), state.radar, center, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature)
-                    } else {
-                        RadarScreen(state.now.nowcast, now, forecast?.zone ?: ZoneId.systemDefault(), state.radar, center, startOffset = radarOffset, map = radarMap)
+        }
+    }
+    val destinations = listOf(
+        Triple("Now", @Composable { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) }, NowTab),
+        Triple("Radar", @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }, RadarTab),
+        Triple("Alerts", alertIcon, AlertsTab),
+    )
+    val radar = @Composable { modifier: Modifier ->
+        val now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now()
+        val center = state.now.place?.point ?: forecast?.point
+        val zone = forecast?.zone ?: ZoneId.systemDefault()
+        if (radarMap == null) {
+            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature)
+        } else {
+            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, map = radarMap)
+        }
+    }
+    val now = @Composable { modifier: Modifier ->
+        NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, modifier, onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory)
+    }
+    val content = @Composable { shown: Int, twoPane: Boolean ->
+        when (shown) {
+            NowTab if twoPane -> Row(Modifier.fillMaxSize()) {
+                now(Modifier.weight(1f))
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
+                        .clip(MaterialTheme.shapes.extraLarge),
+                ) { radar(Modifier) }
+            }
+            NowTab -> now(Modifier)
+            RadarTab -> radar(Modifier)
+            else -> AlertsScreen(
+                placeTitle = PlaceTitle(state.now.place),
+                nowcast = state.now.nowcast,
+                alerts = state.alerts,
+                settings = state.now.settings.alerts,
+                recent = state.recent,
+                onSettingsChange = onAlertSettings,
+                onSnooze = onSnooze,
+                onOpenRadar = { tab = RadarTab },
+                now = forecast?.current?.time ?: Instant.now(),
+            )
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= RailWidth
+        val twoPane = maxWidth >= TwoPaneWidth
+        LaunchedEffect(tab == RadarTab || (twoPane && tab == NowTab)) { if (tab == RadarTab || (twoPane && tab == NowTab)) onRadarShown() }
+        if (wide) {
+            Row(Modifier.fillMaxSize()) {
+                WideNavigationRail(arrangement = Arrangement.Center) {
+                    destinations.forEach { (label, icon, index) ->
+                        WideNavigationRailItem(
+                            selected = tab == index,
+                            onClick = { tab = index },
+                            icon = icon,
+                            label = { Text(label) },
+                            railExpanded = false,
+                        )
                     }
                 }
-                else -> AlertsScreen(
-                    placeTitle = PlaceTitle(state.now.place),
-                    nowcast = state.now.nowcast,
-                    alerts = state.alerts,
-                    settings = state.now.settings.alerts,
-                    recent = state.recent,
-                    onSettingsChange = onAlertSettings,
-                    onSnooze = onSnooze,
-                    onOpenRadar = { tab = RadarTab },
-                    now = forecast?.current?.time ?: Instant.now(),
-                )
+                Crossfade(tab, Modifier.weight(1f), MaterialTheme.motionScheme.defaultEffectsSpec()) { content(it, twoPane) }
+            }
+        } else {
+            Scaffold(
+                contentWindowInsets = WindowInsets(0),
+                bottomBar = {
+                    ShortNavigationBar {
+                        destinations.forEach { (label, icon, index) ->
+                            ShortNavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = icon, label = { Text(label) })
+                        }
+                    }
+                },
+            ) { padding ->
+                Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding), MaterialTheme.motionScheme.defaultEffectsSpec()) { content(it, false) }
             }
         }
     }
