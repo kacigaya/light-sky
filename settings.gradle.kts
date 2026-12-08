@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "light-sky"
 
 include(":app")
+include(":baselineprofile")

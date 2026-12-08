@@ -73,6 +73,8 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 - **Storage**: DataStore for settings, places, and alert history. A disk cache for the last forecast and for history.
 - **Background work**: WorkManager for rain alerts every 15 minutes and the daily summary.
 - **Widget**: Jetpack Glance.
+- **Tablets and foldables**: a navigation rail from 600 dp wide, and Now and Radar side by side from 840 dp.
+- **Startup**: a baseline profile for app start, the forecast list and the radar.
 - **Requirements**: no account, no ads, no analytics. Android 8.0 or later.
 
 </details>
@@ -90,6 +92,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
   3. Push the commit, then push the tag: `git tag v<version> && git push origin v<version>`.
 
   The workflow needs four repository secrets: `LIGHTSKY_KEYSTORE_BASE64` (the keystore, from `base64 -w0 release.jks`), `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, and `LIGHTSKY_KEY_PASSWORD`. Without them the release fails, and no unsigned APK is published.
+- Baseline profile: `./gradlew :app:generateBaselineProfile` runs the journey in `baselineprofile/` on a connected device (API 28 or later) and writes `app/src/release/generated/baselineProfiles/`. Run it again after large UI changes.
 - Icons: `cd tools/icons && npm install && npm run build` draws the app icons; `npm run launcher` draws the app icon.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.
 

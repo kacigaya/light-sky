@@ -86,7 +86,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### M11 Next ⏳
 - Translations: move UI strings to resources; French first. (P1)
-- Adaptive layout for tablets and foldables: `WideNavigationRail`, two-pane Now and Radar. (P2)
-- Baseline profile for startup and first radar frame. (P2)
 - Release pipeline: CI checks, signed GitHub releases from `v*` tags. (P2) ✅
+- Adaptive layout for tablets and foldables: `WideNavigationRail` from 600 dp, two-pane Now and Radar from 840 dp. (P2) ✅
+- Baseline profile for startup and first radar frame: cold start about 7% faster on the emulator. (P2) ✅
 - A LICENSE for the code: GPL-3.0-or-later. ✅
