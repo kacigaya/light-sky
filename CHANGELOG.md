@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-08)
 
 - Tablets and foldables: a navigation rail, and Now and Radar side by side on wide screens.
 - Faster cold start with a baseline profile.
