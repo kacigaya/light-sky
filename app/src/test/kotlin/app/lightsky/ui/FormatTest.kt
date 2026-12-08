@@ -2,6 +2,7 @@ package app.lightsky.ui
 
 import app.lightsky.domain.geoPoint
 import app.lightsky.domain.place
+import app.lightsky.domain.precipitationUnit
 import app.lightsky.domain.temperatureUnit
 import app.lightsky.domain.windUnit
 import org.junit.Assert.assertEquals
@@ -38,6 +39,12 @@ class formatTest {
         assertEquals("11 mph", FormatSpeed(18.0, windUnit.MilesPerHour))
         assertEquals("5 m/s", FormatSpeed(18.0, windUnit.MetersPerSecond))
         assertEquals("10 kn", FormatSpeed(18.0, windUnit.Knots))
+    }
+
+    @Test
+    fun PrecipitationUsesTheLocaleDecimalSeparator() {
+        assertEquals("1.5 mm", FormatPrecipitation(1.5, precipitationUnit.Millimeters))
+        assertEquals("0.06 in", FormatPrecipitation(1.5, precipitationUnit.Inches))
     }
 
     @Test

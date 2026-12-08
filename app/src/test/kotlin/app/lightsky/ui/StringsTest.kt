@@ -5,6 +5,7 @@ import app.lightsky.data.alerts.notice
 import app.lightsky.domain.daySummary
 import app.lightsky.domain.nextHour
 import app.lightsky.domain.precipitationKind
+import app.lightsky.domain.precipitationUnit
 import app.lightsky.domain.rainIntensity
 import app.lightsky.domain.skyCondition
 import app.lightsky.work.NoticeText
@@ -53,6 +54,7 @@ class stringsTest {
         assertEquals("Pluie faible dans 12 min, pendant 35 min.", NextHourText(res, nextHour.starting(rainIntensity.Light, 12, 35)))
         assertEquals("Orages après 18:00", DaySummaryText(res, daySummary.after(precipitationKind.Storms, 18)))
         assertEquals("Sud-ouest", CompassLabel(res, 225))
+        assertEquals("1,5 mm", FormatPrecipitation(1.5, precipitationUnit.Millimeters))
         assertEquals("Position actuelle", PlaceTitle(res, null))
         assertEquals("Il y a 30 min", OffsetText(res, -30))
         assertEquals("2 alertes en cours", res.getQuantityString(R.plurals.active_alerts, 2, 2))
