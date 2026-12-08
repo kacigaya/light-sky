@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-12-08)
+
+- A floating tab bar on phones. Pages slide in from the side of the tab you pick, and Back from Radar or Alerts returns to Now.
+- Back swipe shrinks the page to a card over the previous page, like Android Settings.
+- Phones in landscape now use the floating tab bar instead of the side rail.
+
 ## 0.2.0 (2026-12-08)
 
 - Tablets and foldables: a navigation rail, and Now and Radar side by side on wide screens.
