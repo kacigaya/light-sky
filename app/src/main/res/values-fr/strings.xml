@@ -212,7 +212,9 @@
     <string name="credit_nowcast">Prévision immédiate de pluie (pays nordiques)</string>
     <string name="credit_map">Carte</string>
     <string name="credit_typeface">Police</string>
-    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © les contributeurs d’OpenStreetMap</string>
+    <string name="credit_renderer">Rendu de la carte</string>
+    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © les contributeurs d’OpenStreetMap (ODbL)</string>
+    <string name="map_credit">© les contributeurs d’OpenStreetMap · OpenFreeMap · OpenMapTiles · LibreWXR</string>
     <string name="credit_typeface_source">Allo par Josh Puckett · SIL Open Font License 1.1</string>
     <string name="privacy_note">Pas de compte, pas de publicité, pas de pistage. Les positions sont arrondies à environ 100 m avant leur envoi.</string>
 

@@ -10,6 +10,17 @@ import androidx.compose.ui.Modifier
 import kotlin.math.abs
 import kotlin.math.hypot
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.delay
+import org.maplibre.compose.camera.CameraMoveReason
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -53,8 +64,6 @@ import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.overlay.MapOverlay
-import org.maplibre.compose.overlay.include
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.sources.rememberRasterTileSource
@@ -70,6 +79,7 @@ private const val StartZoom = 7.5
 private const val MinMapZoom = 2.0
 private const val MaxMapZoom = RadarMaxZoom + 2.0
 private const val ZoomSlack = 0.01
+private const val CreditMillis = 5_000L
 private const val LibreWxrCredit = "<a href=\"https://github.com/JoshuaKimsey/LibreWXR\">LibreWXR</a> (CC BY 4.0)"
 
 fun RadarTileUrl(host: String, frame: radarFrame) = "$host${frame.path}/256/{z}/{x}/{y}/$RadarColorScheme/1_1.png"
@@ -213,14 +223,39 @@ fun LiveRadarMap(
             state.animateCamera(CameraUpdate(zoom = (state.cameraPosition.zoom + zoom).coerceIn(MinMapZoom, MaxMapZoom)))
         }
     }
+    var creditShown by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(CreditMillis)
+        creditShown = false
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.cameraMoveReason }.collect { if (it == CameraMoveReason.Gesture) creditShown = false }
+    }
     val description = stringResource(R.string.map_description)
-    MaplibreMap(
-        modifier = modifier.semantics { contentDescription = description },
-        state = state,
-        viewportInsets = PaddingValues(top = 72.dp, end = camera.endInset, bottom = camera.bottomInset),
-        cameraConstraints = CameraConstraints { minZoom = MinMapZoom; maxZoom = MaxMapZoom },
-        overlay = { include(MapOverlay.AttributionOnly) },
-    )
+    Box(modifier) {
+        MaplibreMap(
+            modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
+            state = state,
+            viewportInsets = PaddingValues(top = 72.dp, end = camera.endInset, bottom = camera.bottomInset),
+            cameraConstraints = CameraConstraints { minZoom = MinMapZoom; maxZoom = MaxMapZoom },
+            overlay = {},
+        )
+        AnimatedVisibility(
+            visible = creditShown,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = camera.endInset + 8.dp, bottom = camera.bottomInset + 8.dp),
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()),
+        ) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Text(
+                    stringResource(R.string.map_credit),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 private const val MinSpanC = 6.0

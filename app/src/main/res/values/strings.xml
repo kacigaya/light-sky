@@ -218,10 +218,13 @@
     <string name="credit_nowcast">Nordic rain nowcast</string>
     <string name="credit_map">Map</string>
     <string name="credit_typeface">Typeface</string>
+    <string name="credit_renderer">Map rendering</string>
     <string name="credit_forecasts_source" translatable="false">Open-Meteo · CC BY 4.0</string>
     <string name="credit_radar_source" translatable="false">LibreWXR (api.librewxr.net) · CC BY 4.0</string>
     <string name="credit_nowcast_source" translatable="false">MET Norway · CC BY 4.0</string>
-    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors</string>
+    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL)</string>
+    <string name="credit_renderer_source" translatable="false">MapLibre Native · BSD 2-Clause</string>
+    <string name="map_credit">© OpenStreetMap contributors · OpenFreeMap · OpenMapTiles · LibreWXR</string>
     <string name="credit_typeface_source">Allo by Josh Puckett · SIL Open Font License 1.1</string>
     <string name="privacy_note">No account, no ads, no tracking. Locations are rounded to about 100 m before they are sent.</string>
 

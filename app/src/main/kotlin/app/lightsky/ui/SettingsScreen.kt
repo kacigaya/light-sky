@@ -21,6 +21,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,17 +36,21 @@ import app.lightsky.domain.temperatureUnit
 import app.lightsky.domain.themeMode
 import app.lightsky.domain.windUnit
 
+private data class credit(val what: Int, val who: Int, val url: String)
+
 private val Credits = listOf(
-    R.string.credit_forecasts to R.string.credit_forecasts_source,
-    R.string.credit_radar to R.string.credit_radar_source,
-    R.string.credit_nowcast to R.string.credit_nowcast_source,
-    R.string.credit_map to R.string.credit_map_source,
-    R.string.credit_typeface to R.string.credit_typeface_source,
+    credit(R.string.credit_forecasts, R.string.credit_forecasts_source, "https://open-meteo.com/"),
+    credit(R.string.credit_radar, R.string.credit_radar_source, "https://github.com/JoshuaKimsey/LibreWXR"),
+    credit(R.string.credit_nowcast, R.string.credit_nowcast_source, "https://api.met.no/"),
+    credit(R.string.credit_map, R.string.credit_map_source, "https://www.openstreetmap.org/copyright"),
+    credit(R.string.credit_renderer, R.string.credit_renderer_source, "https://maplibre.org/"),
+    credit(R.string.credit_typeface, R.string.credit_typeface_source, "https://github.com/joshpuckett/allo"),
 )
 
 @Composable
 fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit) {
     val res = LocalResources.current
+    val uriHandler = LocalUriHandler.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -108,8 +113,9 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionTitle(stringResource(R.string.data_and_credits), Modifier.padding(horizontal = 8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        Credits.forEachIndexed { index, (what, who) ->
+                        Credits.forEachIndexed { index, (what, who, url) ->
                             SegmentedListItem(
+                                onClick = { uriHandler.openUri(url) },
                                 shapes = ListItemDefaults.segmentedShapes(index = index, count = Credits.size),
                                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                                 supportingContent = { Text(stringResource(who)) },
