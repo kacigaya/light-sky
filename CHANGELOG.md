@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 (2026-12-09)
+
+- The Now card shows what matters at the moment: rain in the next hour, the next rain in 48 hours, UV, feels-like or daylight. Four buttons change it. Tap or drag a chart to read a value.
+- Tap an hour on Now to see its wind, humidity, UV and visibility.
+- New air quality tile on Now, with the European index and four pollutants, from Open-Meteo.
+- Tap the place name on Now to switch between your places.
+- The weather icon on Now, Day and Past weather is larger and animated.
+- Day: switch days with chips, show the model range on the hourly chart, and compare the day with the usual range.
+- Radar: the layer buttons sit on the right, in reach of the thumb. A Now button returns to the current frame, and bars show when rain reaches you.
+- Alerts: undo a snooze, open a warning to read all of it, and pick the alert level with drop icons. Recent alerts are grouped by day.
+
 ## 0.4.0 (2026-12-08)
 
 - While data loads, Now, Radar, Alerts, Past weather and place search show gray placeholders in the shape of the content. Radar no longer says "Radar unavailable" before the request is done.
