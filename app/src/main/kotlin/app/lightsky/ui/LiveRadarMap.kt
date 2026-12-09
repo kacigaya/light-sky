@@ -8,6 +8,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import kotlin.math.abs
+import kotlin.math.hypot
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import app.lightsky.lightSkyApplication
+import org.maplibre.compose.expressions.dsl.asNumber
+import org.maplibre.compose.map.CameraConstraints
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +64,9 @@ private const val DarkStyle = "https://tiles.openfreemap.org/styles/dark"
 private const val RadarColorScheme = 2
 private const val RadarMaxZoom = 10
 private const val StartZoom = 7.5
+private const val MinMapZoom = 2.0
+private const val MaxMapZoom = RadarMaxZoom + 2.0
+private const val ZoomSlack = 0.01
 private const val LibreWxrCredit = "<a href=\"https://github.com/JoshuaKimsey/LibreWXR\">LibreWXR</a> (CC BY 4.0)"
 
 fun RadarTileUrl(host: String, frame: radarFrame) = "$host${frame.path}/256/{z}/{x}/{y}/$RadarColorScheme/1_1.png"
@@ -58,24 +75,68 @@ fun SatelliteTileUrl(host: String, frame: radarFrame) = "$host${frame.path}/256/
 
 data class radarView(val maps: radarMaps, val frames: List<radarFrame>, val current: Int, val satellite: Boolean)
 
+@Stable
+class radarCamera {
+    var zoom by mutableDoubleStateOf(StartZoom)
+    var bottomInset by mutableStateOf(0.dp)
+    var endInset by mutableStateOf(0.dp)
+    var request by mutableStateOf(0 to null as Double?)
+        private set
+
+    val canZoomIn get() = zoom < MaxMapZoom - ZoomSlack
+    val canZoomOut get() = zoom > MinMapZoom + ZoomSlack
+
+    fun Center() {
+        request = request.first + 1 to null
+    }
+
+    fun ZoomBy(step: Double) {
+        request = request.first + 1 to step
+    }
+}
+
+@Composable
+fun TemperatureScale(): Pair<Color, Color> {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    return if (dark) scheme.primaryContainer to scheme.tertiaryContainer else scheme.primary to scheme.tertiary
+}
+
+fun TemperatureColor(celsius: Double, scale: Pair<Color, Color>): Color =
+    lerp(scale.first, scale.second, ((celsius - ColdC) / (WarmC - ColdC)).coerceIn(0.0, 1.0).toFloat())
+
 @Composable
 fun LiveRadarMap(
     view: radarView?,
     center: geoPoint?,
-    zoomRequest: Pair<Int, Double?>,
+    camera: radarCamera,
     modifier: Modifier = Modifier,
     temperatures: List<gridTemperature> = emptyList(),
     unit: temperatureUnit = temperatureUnit.Celsius,
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val styleUrl = if (dark) DarkStyle else LightStyle
+    val language = LocalConfiguration.current.locales[0].language
+    val graph = (LocalContext.current.applicationContext as lightSkyApplication).graph
+    val style by produceState<BaseStyle?>(null, styleUrl, language) {
+        value = if (language == "en") {
+            BaseStyle.Uri(styleUrl)
+        } else {
+            graph.mapStyles.Localized(styleUrl, language)?.let { BaseStyle.Json(it) } ?: BaseStyle.Uri(styleUrl)
+        }
+    }
+    val base = style
+    if (base == null) {
+        Box(modifier)
+        return
+    }
     val marker = MaterialTheme.colorScheme.primary
     val ring = MaterialTheme.colorScheme.surface
-    val cold = MaterialTheme.colorScheme.primary
-    val warm = MaterialTheme.colorScheme.tertiary
+    val scale = TemperatureScale()
     val label = MaterialTheme.colorScheme.onSurface
     val start = center ?: geoPoint(50.0, 10.0)
     val state = rememberMapState(
-        baseStyle = BaseStyle.Uri(if (dark) DarkStyle else LightStyle),
+        baseStyle = base,
         initialCameraPosition = CameraPosition(center = Position(start.longitude, start.latitude), zoom = if (center == null) 4.0 else StartZoom),
     ) {
         if (view != null) {
@@ -96,12 +157,20 @@ fun LiveRadarMap(
                 }
             }
         }
-        if (temperatures.isNotEmpty()) {
-            val grid = rememberGeoJsonSource(GeoJsonData.Features(TemperatureFeatures(temperatures, cold, warm, unit)))
+        val grid = if (temperatures.isNotEmpty()) rememberGeoJsonSource(GeoJsonData.Features(TemperatureFeatures(temperatures, center, scale, unit))) else null
+        if (grid != null) {
             CircleLayer(id = "temp-fill", source = grid, color = feature.get("color").convertToColor(), radius = const(56.dp), blur = const(1f), opacity = const(0.45f))
+        }
+        if (center != null) {
+            val here = rememberGeoJsonSource(GeoJsonData.Features(Point(Position(center.longitude, center.latitude))))
+            CircleLayer(id = "here-halo", source = here, color = const(marker.copy(alpha = 0.2f)), radius = const(18.dp))
+            CircleLayer(id = "here", source = here, color = const(marker), radius = const(7.dp), strokeColor = const(ring), strokeWidth = const(3.dp))
+        }
+        if (grid != null) {
             SymbolLayer(
                 id = "temp-label",
                 source = grid,
+                sortKey = feature.get("rank").asNumber(),
                 textField = feature.get("label").asString().cast(),
                 textFont = const(listOf("Noto Sans Regular")),
                 textColor = const(label),
@@ -109,11 +178,9 @@ fun LiveRadarMap(
                 textHaloWidth = const(1.5.dp),
             )
         }
-        if (center != null) {
-            val here = rememberGeoJsonSource(GeoJsonData.Features(Point(Position(center.longitude, center.latitude))))
-            CircleLayer(id = "here-halo", source = here, color = const(marker.copy(alpha = 0.2f)), radius = const(18.dp))
-            CircleLayer(id = "here", source = here, color = const(marker), radius = const(7.dp), strokeColor = const(ring), strokeWidth = const(3.dp))
-        }
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.cameraPosition.zoom }.collect { camera.zoom = it }
     }
     LaunchedEffect(center) {
         val target = center ?: return@LaunchedEffect
@@ -122,21 +189,22 @@ fun LiveRadarMap(
             state.animateCamera(CameraUpdate(center = Position(target.longitude, target.latitude), zoom = StartZoom))
         }
     }
-    LaunchedEffect(zoomRequest) {
-        val (count, zoom) = zoomRequest
+    LaunchedEffect(camera.request) {
+        val (count, zoom) = camera.request
         if (count == 0) return@LaunchedEffect
         val target = center
         if (zoom == null && target != null) {
             state.animateCamera(CameraUpdate(center = Position(target.longitude, target.latitude), zoom = StartZoom))
         } else if (zoom != null) {
-            state.animateCamera(CameraUpdate(zoom = (state.cameraPosition.zoom + zoom).coerceIn(2.0, RadarMaxZoom + 2.0)))
+            state.animateCamera(CameraUpdate(zoom = (state.cameraPosition.zoom + zoom).coerceIn(MinMapZoom, MaxMapZoom)))
         }
     }
     val description = stringResource(R.string.map_description)
     MaplibreMap(
         modifier = modifier.semantics { contentDescription = description },
         state = state,
-        viewportInsets = PaddingValues(top = 72.dp, bottom = 232.dp),
+        viewportInsets = PaddingValues(top = 72.dp, end = camera.endInset, bottom = camera.bottomInset),
+        cameraConstraints = CameraConstraints { minZoom = MinMapZoom; maxZoom = MaxMapZoom },
         overlay = { include(MapOverlay.AttributionOnly) },
     )
 }
@@ -144,14 +212,15 @@ fun LiveRadarMap(
 private const val ColdC = -10.0
 private const val WarmC = 30.0
 
-private fun TemperatureFeatures(points: List<gridTemperature>, cold: Color, warm: Color, unit: temperatureUnit) = FeatureCollection(
+private fun TemperatureFeatures(points: List<gridTemperature>, center: geoPoint?, scale: Pair<Color, Color>, unit: temperatureUnit) = FeatureCollection(
     points.map { point ->
-        val share = ((point.temperatureC - ColdC) / (WarmC - ColdC)).coerceIn(0.0, 1.0).toFloat()
+        val rank = if (center == null) 0.0 else hypot(point.point.latitude - center.latitude, point.point.longitude - center.longitude)
         Feature(
             Point(Position(point.point.longitude, point.point.latitude)),
             buildJsonObject {
-                put("color", "#%06X".format(lerp(cold, warm, share).toArgb() and 0xFFFFFF))
+                put("color", "#%06X".format(TemperatureColor(point.temperatureC, scale).toArgb() and 0xFFFFFF))
                 put("label", FormatTemperature(point.temperatureC, unit))
+                put("rank", rank)
             },
         )
     },

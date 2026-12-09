@@ -12,6 +12,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -130,6 +139,9 @@ private val Districts = listOf(
 private val Layers = listOf(R.string.layer_rain, R.string.layer_clouds, R.string.layer_temperature)
 private val LayerIcons = listOf(R.drawable.ic_umbrella, R.drawable.ic_cloud, R.drawable.ic_thermometer)
 private val ThumbInset = 2.dp
+private val TrackCorner = 8.dp
+private val RainBarsHeight = 20.dp
+private const val NowMinutes = 5
 private val CompactMapHeight = 560.dp
 private val Home = Offset(0.5f, 0.46f)
 private const val StormDriftX = 0.006f
@@ -146,28 +158,34 @@ fun RadarScreen(
     modifier: Modifier = Modifier,
     startOffset: Float = 0f,
     temperatures: List<gridTemperature> = emptyList(),
+    temperaturesLoading: Boolean = false,
     unit: temperatureUnit = temperatureUnit.Celsius,
     layerState: MutableIntState = rememberSaveable { mutableIntStateOf(0) },
     loading: Boolean = false,
-    map: @Composable (view: radarView?, layer: Int, zoomRequest: Pair<Int, Double?>, modifier: Modifier) -> Unit = { view, layer, zoom, m ->
-        LiveRadarMap(view, center, zoom, m, if (layer == 2) temperatures else emptyList(), unit)
+    map: @Composable (view: radarView?, layer: Int, camera: radarCamera, modifier: Modifier) -> Unit = { view, layer, camera, m ->
+        LiveRadarMap(view, center, camera, m, if (layer == 2) temperatures else emptyList(), unit)
     },
 ) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val res = LocalResources.current
+    val density = LocalDensity.current
     var layer by layerState
     var playing by rememberSaveable { mutableStateOf(false) }
-    var zoomRequest by remember { mutableStateOf(0 to null as Double?) }
+    val camera = remember { radarCamera() }
     val frames = when {
         maps == null || layer == 2 -> emptyList()
         layer == 1 -> maps.satellite
         else -> maps.radar
     }
-    val startIndex = remember(frames) { StartFrame(frames, now.plusSeconds((startOffset * 60).toLong())) }
+    var picked by rememberSaveable(layer) { mutableStateOf<Long?>(null) }
+    val startIndex = remember(frames) { StartFrame(frames, picked?.let(Instant::ofEpochSecond) ?: now.plusSeconds((startOffset * 60).toLong())) }
     val timeline = key(frames) { rememberSliderState(startIndex.toFloat(), (frames.size - 2).coerceAtLeast(0), 0f..(frames.size - 1).coerceAtLeast(1).toFloat()) }
     val index = timeline.value.roundToInt().coerceIn(0, (frames.size - 1).coerceAtLeast(0))
     val frame = frames.getOrNull(index)
 
+    LaunchedEffect(frame) {
+        if (frame != null) picked = frame.time.epochSecond
+    }
     LaunchedEffect(playing, frames) {
         while (playing && frames.size > 1) {
             delay(FrameMillis)
@@ -175,10 +193,11 @@ fun RadarScreen(
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
+    var mapBounds by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().onGloballyPositioned { mapBounds = it }) {
         val view = if (maps != null && frames.isNotEmpty()) radarView(maps, frames, index, satellite = layer == 1) else null
         val toolbarsInRow = maxHeight < CompactMapHeight
-        map(view, layer, zoomRequest, Modifier.fillMaxSize())
+        map(view, layer, camera, Modifier.fillMaxSize())
         if (layer == 0) IntensityLegend(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp))
         Column(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LocalBottomBarSpace.current).padding(16.dp),
@@ -187,114 +206,118 @@ fun RadarScreen(
         ) {
             val zoom = @Composable {
                 MapToolbar {
-                    IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to null }) {
+                    IconButton(onClick = camera::Center, enabled = center != null) {
                         Icon(painterResource(R.drawable.ic_crosshair), contentDescription = stringResource(R.string.center_on_location))
                     }
-                    IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to 1.0 }) {
+                    IconButton(onClick = { camera.ZoomBy(1.0) }, enabled = camera.canZoomIn) {
                         Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.zoom_in))
                     }
-                    IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to -1.0 }) {
+                    IconButton(onClick = { camera.ZoomBy(-1.0) }, enabled = camera.canZoomOut) {
                         Icon(painterResource(R.drawable.ic_minus), contentDescription = stringResource(R.string.zoom_out))
                     }
                 }
             }
             val layers = @Composable { LayerToolbar(layer, onSelect = { layer = it; playing = false }) }
+            val toolbars = Modifier.onGloballyPositioned { bar ->
+                val bounds = mapBounds?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+                camera.endInset = with(density) { (bounds.size.width - bounds.localPositionOf(bar, Offset.Zero).x).toDp() }
+            }
             if (toolbarsInRow) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                Row(toolbars, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     zoom()
                     layers()
                 }
             } else {
-                zoom()
-                layers()
+                Column(toolbars, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    zoom()
+                    layers()
+                }
             }
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().onGloballyPositioned { card ->
+                    val bounds = mapBounds?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+                    camera.bottomInset = with(density) { (bounds.size.height - bounds.localPositionOf(card, Offset.Zero).y).toDp() }
+                },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shadowElevation = FloatingElevation,
             ) {
-                Column(Modifier.padding(start = 20.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                    if (frame == null && loading && layer != 2) {
-                        RadarPanelSkeleton()
-                        return@Column
-                    }
-                    if (frame == null) {
-                        Text(
-                            stringResource(if (layer == 2) R.string.temperature_now else R.string.radar_unavailable),
-                            style = MaterialTheme.typography.titleLargeEmphasized,
+                Box(Modifier.padding(start = 20.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                    if (frame == null) TimelineSizer()
+                    when {
+                        frame != null -> {}
+                        layer == 2 && temperatures.isNotEmpty() -> TemperaturePanel(temperatures, unit, Modifier.matchParentSize())
+                        layer == 2 && temperaturesLoading || layer != 2 && loading -> RadarPanelSkeleton()
+                        else -> PanelHeader(
+                            stringResource(if (layer == 2) R.string.temperature_unavailable else R.string.radar_unavailable),
+                            stringResource(R.string.check_connection),
                         )
-                        Text(
-                            stringResource(if (layer == 2) R.string.around_you else R.string.check_connection),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        return@Column
                     }
-                    val offset = Math.round((frame.time.epochSecond - now.epochSecond) / 60.0).toInt()
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                "${OffsetText(res, offset)} · ${ClockText(frame.time, zone, is24Hour)}",
-                                style = MaterialTheme.typography.titleLargeEmphasized,
-                            )
-                            Text(
-                                when {
-                                    layer == 1 -> stringResource(R.string.satellite_clouds)
-                                    frame.isForecast -> stringResource(
-                                        R.string.at_your_location,
-                                        RainIntensityLabel(res, RainIntensity(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f)),
-                                    )
-                                    else -> stringResource(R.string.observed_radar)
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        FilledIconButton(
-                            onClick = { playing = !playing },
-                            shapes = IconButtonDefaults.shapes(),
-                            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
-                        ) {
-                            Icon(
-                                painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                                contentDescription = stringResource(if (playing) R.string.pause_radar else R.string.play_radar),
-                                modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
-                            )
-                        }
-                    }
-                    val radarTime = stringResource(R.string.radar_time)
-                    val nowIndex = remember(frames) { StartFrame(frames, now) }
-                    if (layer == 0) {
-                        RainBars(frames, now, nowcast?.ratesMmPerHour, index, Modifier.fillMaxWidth().padding(top = 8.dp).height(20.dp))
-                    }
-                    Slider(
-                        state = timeline,
-                        onValueChange = { timeline.value = it },
-                        modifier = Modifier.semantics {
-                            contentDescription = radarTime
-                            stateDescription = "${OffsetText(res, offset)}, ${ClockText(frame.time, zone, is24Hour)}"
-                        },
-                    )
-                    Box(Modifier.fillMaxWidth()) {
-                        val first = Math.round((frames.first().time.epochSecond - now.epochSecond) / 60.0).toInt()
-                        val last = Math.round((frames.last().time.epochSecond - now.epochSecond) / 60.0).toInt()
-                        val edge = MaterialTheme.typography.labelMedium
-                        if (nowIndex > 0) {
-                            Text(EdgeText(first), Modifier.align(Alignment.CenterStart), style = edge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (nowIndex < frames.lastIndex) {
-                            Text(EdgeText(last), Modifier.align(Alignment.CenterEnd), style = edge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        FilterChip(
-                            selected = index == nowIndex,
-                            onClick = {
-                                playing = false
-                                timeline.value = nowIndex.toFloat()
+                    if (frame == null) return@Box
+                    val offset = MinutesBetween(now, frame.time)
+                    Column {
+                        PanelHeader(
+                            "${OffsetText(res, offset)} · ${ClockText(frame.time, zone, is24Hour)}",
+                            when {
+                                layer == 1 -> stringResource(R.string.satellite_clouds)
+                                frame.isForecast -> stringResource(R.string.at_your_location, RainIntensityLabel(res, RainIntensity(RateAt(nowcast, frame.time))))
+                                else -> stringResource(R.string.observed_radar)
                             },
-                            label = { Text(stringResource(R.string.now)) },
-                            modifier = Modifier.AtStep(nowIndex, frames.size),
+                        ) {
+                            FilledIconButton(
+                                onClick = { playing = !playing },
+                                shapes = IconButtonDefaults.shapes(),
+                                modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+                            ) {
+                                Icon(
+                                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                                    contentDescription = stringResource(if (playing) R.string.pause_radar else R.string.play_radar),
+                                    modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
+                                )
+                            }
+                        }
+                        val radarTime = stringResource(R.string.radar_time)
+                        val nowIndex = remember(frames, now) { StartFrame(frames, now) }
+                        val showBars = layer == 0 && frames.any { IsRaining(RateAt(nowcast, it.time)) }
+                        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(RainBarsHeight), contentAlignment = Alignment.BottomStart) {
+                            if (showBars) {
+                                RainBars(frames, nowcast, index, Modifier.fillMaxSize())
+                            } else if (layer == 0) {
+                                Text(stringResource(R.string.rain_none), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Slider(
+                            state = timeline,
+                            onValueChange = { timeline.value = it },
+                            track = { state ->
+                                if (showBars) SliderDefaults.Track(sliderState = state, drawTick = { _, _ -> }) else SliderDefaults.Track(sliderState = state)
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = radarTime
+                                stateDescription = "${OffsetText(res, offset)}, ${ClockText(frame.time, zone, is24Hour)}"
+                            },
                         )
+                        Box(Modifier.fillMaxWidth()) {
+                            val first = MinutesBetween(now, frames.first().time)
+                            val last = MinutesBetween(now, frames.last().time)
+                            val edge = MaterialTheme.typography.labelMedium
+                            if (nowIndex > 0) {
+                                Text(EdgeText(res, first), Modifier.align(Alignment.CenterStart), style = edge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (nowIndex < frames.lastIndex) {
+                                Text(EdgeText(res, last), Modifier.align(Alignment.CenterEnd), style = edge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            val current = now in frames.first().time..frames.last().time || abs(MinutesBetween(now, frames[nowIndex].time)) < NowMinutes
+                            FilterChip(
+                                selected = index == nowIndex,
+                                onClick = {
+                                    playing = false
+                                    timeline.value = nowIndex.toFloat()
+                                },
+                                label = { Text(stringResource(if (current) R.string.now else R.string.latest_frame)) },
+                                modifier = Modifier.AtStep(nowIndex, frames.size),
+                            )
+                        }
                     }
                 }
             }
@@ -302,19 +325,70 @@ fun RadarScreen(
     }
 }
 
+@Composable
+private fun PanelHeader(title: String, subtitle: String, action: @Composable () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = IconButtonDefaults.mediumContainerSize().height),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        action()
+    }
+}
+
+@Composable
+private fun TimelineSizer() {
+    Column(Modifier.fillMaxWidth().alpha(0f).clearAndSetSemantics {}) {
+        PanelHeader("", "")
+        Spacer(Modifier.padding(top = 8.dp).height(RainBarsHeight))
+        Slider(state = remember { SliderState() }, onValueChange = {}, enabled = false)
+        FilterChip(selected = false, onClick = {}, label = { Text("") }, enabled = false)
+    }
+}
+
+@Composable
+private fun TemperaturePanel(temperatures: List<gridTemperature>, unit: temperatureUnit, modifier: Modifier = Modifier) {
+    val scale = TemperatureScale()
+    val low = temperatures.minOf { it.temperatureC }
+    val high = temperatures.maxOf { it.temperatureC }
+    val edge = MaterialTheme.typography.labelMedium
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(modifier) {
+        PanelHeader(stringResource(R.string.temperature_now), stringResource(R.string.around_you))
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(FormatTemperature(low, unit), style = edge, color = muted)
+            Box(
+                Modifier.weight(1f).height(8.dp).background(
+                    Brush.horizontalGradient(listOf(TemperatureColor(low, scale), TemperatureColor(high, scale))),
+                    CircleShape,
+                ),
+            )
+            Text(FormatTemperature(high, unit), style = edge, color = muted)
+        }
+    }
+}
+
 private fun Modifier.AtStep(index: Int, count: Int) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = 0))
-    val inset = ThumbInset.roundToPx()
-    val x = inset + (constraints.maxWidth - 2 * inset) * index / (count - 1).coerceAtLeast(1)
+    val x = StepX(index, count, constraints.maxWidth.toFloat(), ThumbInset.toPx(), TrackCorner.toPx()).roundToInt()
     layout(constraints.maxWidth, placeable.height) {
         placeable.place((x - placeable.width / 2).coerceIn(0, (constraints.maxWidth - placeable.width).coerceAtLeast(0)), 0)
     }
 }
 
 @Composable
-private fun MapToolbar(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun MapToolbar(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     VerticalFloatingToolbar(
         expanded = true,
+        modifier = modifier,
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
             toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
@@ -326,7 +400,7 @@ private fun MapToolbar(content: @Composable androidx.compose.foundation.layout.C
 @Composable
 private fun LayerToolbar(selected: Int, onSelect: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    MapToolbar {
+    MapToolbar(Modifier.selectableGroup()) {
         Layers.forEachIndexed { index, label ->
             FilledIconToggleButton(
                 checked = selected == index,
@@ -347,18 +421,16 @@ private fun LayerToolbar(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun RainBars(frames: List<radarFrame>, now: Instant, rates: List<Float>?, selected: Int, modifier: Modifier = Modifier) {
+private fun RainBars(frames: List<radarFrame>, nowcast: nowcast?, selected: Int, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Canvas(modifier.clearAndSetSemantics {}) {
-        val inset = ThumbInset.toPx()
         val barWidth = 6.dp.toPx()
         val corner = CornerRadius(2.dp.toPx())
         frames.forEachIndexed { step, frame ->
-            val minutes = Math.round((frame.time.epochSecond - now.epochSecond) / 60.0).toInt()
-            val rate = rates?.getOrNull(minutes) ?: 0f
+            val rate = RateAt(nowcast, frame.time)
             val wet = IsRaining(rate)
             val height = (size.height * RainLevel(rate) * 1.5f).coerceIn(3.dp.toPx(), size.height)
-            val x = inset + (size.width - 2 * inset) * step / (frames.size - 1).coerceAtLeast(1)
+            val x = StepX(step, frames.size, size.width, ThumbInset.toPx(), TrackCorner.toPx())
             val color = when {
                 step == selected && wet -> scheme.primary
                 step == selected -> scheme.onSurface
@@ -370,21 +442,38 @@ private fun RainBars(frames: List<radarFrame>, now: Instant, rates: List<Float>?
     }
 }
 
+fun StepX(step: Int, count: Int, width: Float, inset: Float, corner: Float): Float {
+    val track = width - 2 * inset
+    val fraction = step.toFloat() / (count - 1).coerceAtLeast(1)
+    return if (step == 0 || step >= count - 1) inset + track * fraction else inset + corner + (track - 2 * corner) * fraction
+}
+
+fun MinutesBetween(from: Instant, to: Instant): Int = Math.round((to.epochSecond - from.epochSecond) / 60.0).toInt()
+
+fun RateAt(nowcast: nowcast?, time: Instant): Float =
+    nowcast?.let { it.ratesMmPerHour.getOrNull(MinutesBetween(it.start, time)) } ?: 0f
+
 private const val FrameMillis = 500L
 
 fun StartFrame(frames: List<radarFrame>, target: Instant): Int =
     frames.indices.minByOrNull { abs(frames[it].time.epochSecond - target.epochSecond) } ?: 0
 
 fun OffsetText(res: Resources, minutes: Int): String = when {
-    abs(minutes) < 5 -> res.getString(R.string.now)
-    abs(minutes) >= 120 -> if (minutes > 0) res.getString(R.string.in_hours, minutes / 60) else res.getString(R.string.hours_ago, -minutes / 60)
+    abs(minutes) < NowMinutes -> res.getString(R.string.now)
+    abs(minutes) >= 60 -> if (minutes > 0) res.getString(R.string.in_hours, Hours(minutes)) else res.getString(R.string.hours_ago, Hours(minutes))
     minutes > 0 -> res.getString(R.string.in_minutes, minutes)
     else -> res.getString(R.string.minutes_ago, -minutes)
 }
 
-private fun EdgeText(minutes: Int) = when {
-    abs(minutes) >= 55 -> (if (minutes > 0) "+" else "−") + "${Math.round(abs(minutes) / 60.0)} h"
-    else -> (if (minutes > 0) "+" else "−") + "${Math.round(abs(minutes) / 10.0) * 10} min"
+private fun Hours(minutes: Int) = Math.round(abs(minutes) / 60.0).toInt()
+
+fun EdgeText(res: Resources, minutes: Int): String {
+    val sign = if (minutes > 0) "+" else "−"
+    return if (abs(minutes) >= 55) {
+        res.getString(R.string.timeline_hours, sign, Hours(minutes))
+    } else {
+        res.getString(R.string.timeline_minutes, sign, Math.round(abs(minutes) / 10.0).toInt() * 10)
+    }
 }
 
 private val RadarLegendColors = listOf(

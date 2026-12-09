@@ -37,6 +37,8 @@ class appGraph(private val context: Context) {
 
     val insights by lazy { insightsRepository(http, context.cacheDir, Clock.systemUTC()) }
 
+    val mapStyles by lazy { mapStyleRepository(http) }
+
     val settings by lazy { settingsStore(context.settingsDataStore) }
 
     val location by lazy { deviceLocation(context) }

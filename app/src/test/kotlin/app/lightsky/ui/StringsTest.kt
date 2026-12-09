@@ -4,6 +4,8 @@ import app.lightsky.R
 import app.lightsky.data.alerts.notice
 import app.lightsky.domain.daySummary
 import app.lightsky.domain.nextHour
+import app.lightsky.domain.nowcast
+import app.lightsky.domain.nowcastSource
 import app.lightsky.domain.precipitationKind
 import app.lightsky.domain.precipitationUnit
 import app.lightsky.domain.rainIntensity
@@ -49,6 +51,15 @@ class stringsTest {
     }
 
     @Test
+    fun RainRateUsesNowcastStart() {
+        val start = Instant.parse("2026-12-07T13:18:00Z")
+        val cast = nowcast(start, List(120) { it.toFloat() }, nowcastSource.OpenMeteo)
+        assertEquals(2f, RateAt(cast, Instant.parse("2026-12-07T13:20:00Z")))
+        assertEquals(0f, RateAt(cast, Instant.parse("2026-12-07T13:00:00Z")))
+        assertEquals(0f, RateAt(null, start))
+    }
+
+    @Test
     @Config(qualifiers = "fr-rFR")
     fun FrenchTexts() {
         assertEquals("Pluie faible dans 12 min, pendant 35 min.", NextHourText(res, nextHour.starting(rainIntensity.Light, 12, 35)))
@@ -57,6 +68,10 @@ class stringsTest {
         assertEquals("1,5 mm", FormatPrecipitation(1.5, precipitationUnit.Millimeters))
         assertEquals("Position actuelle", PlaceTitle(res, null))
         assertEquals("Il y a 30 min", OffsetText(res, -30))
+        assertEquals("Il y a 1 h", OffsetText(res, -60))
+        assertEquals("Maintenant", OffsetText(res, -4))
+        assertEquals("−2 h", EdgeText(res, -120))
+        assertEquals("+30 min", EdgeText(res, 28))
         assertEquals("2 alertes en cours", res.getQuantityString(R.plurals.active_alerts, 2, 2))
         assertEquals(
             "Forte pluie dans 5 min" to "Forte pluie dans 5 min, pendant 10 min.",

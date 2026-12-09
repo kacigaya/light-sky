@@ -56,6 +56,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -92,6 +94,7 @@ import androidx.navigation3.ui.NavDisplay
 import app.lightsky.R
 import app.lightsky.domain.alertSettings
 import java.time.Instant
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.sign
@@ -101,6 +104,7 @@ const val NowTab = 0
 const val RadarTab = 1
 const val AlertsTab = 2
 private val TwoPaneWidth = 840.dp
+private const val RadarRefreshMillis = 5 * 60_000L
 private val TwoPaneHeight = 480.dp
 
 @Serializable
@@ -251,7 +255,8 @@ fun HomeScreen(
     onChoose: (place?) -> Unit = {},
     startTab: Int = NowTab,
     radarOffset: Float = 0f,
-    radarMap: (@Composable (radarView?, Int, Pair<Int, Double?>, Modifier) -> Unit)? = null,
+    radarMap: (@Composable (radarView?, Int, radarCamera, Modifier) -> Unit)? = null,
+    clock: () -> Instant = Instant::now,
     backStack: NavBackStack<NavKey> = rememberNavBackStack(*listOfNotNull(homeKey, TopLevel[startTab].takeIf { it != homeKey }).toTypedArray()),
     details: EntryProviderScope<NavKey>.() -> Unit = {},
 ) {
@@ -281,14 +286,14 @@ fun HomeScreen(
         Triple(alertsKey, stringResource(R.string.alerts), alertIcon),
     )
     val radarLayer = rememberSaveable { mutableIntStateOf(0) }
+    var radarNow by remember { mutableStateOf(clock()) }
     val radar = @Composable { modifier: Modifier ->
-        val now = forecast?.current?.time ?: state.now.nowcast?.start ?: Instant.now()
         val center = state.now.place?.point ?: forecast?.point
         val zone = forecast?.zone ?: ZoneId.systemDefault()
         if (radarMap == null) {
-            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, unit = state.now.settings.temperature, layerState = radarLayer, loading = state.radarLoading)
+            RadarScreen(state.now.nowcast, radarNow, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, temperaturesLoading = state.temperaturesLoading, unit = state.now.settings.temperature, layerState = radarLayer, loading = state.radarLoading)
         } else {
-            RadarScreen(state.now.nowcast, now, zone, state.radar, center, modifier, startOffset = radarOffset, layerState = radarLayer, map = radarMap, loading = state.radarLoading)
+            RadarScreen(state.now.nowcast, radarNow, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, temperaturesLoading = state.temperaturesLoading, unit = state.now.settings.temperature, layerState = radarLayer, map = radarMap, loading = state.radarLoading)
         }
     }
     val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
@@ -320,7 +325,13 @@ fun HomeScreen(
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
                 val radarVisible = selected == radarKey || (twoPane && selected == homeKey)
-                LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) { if (radarVisible) onRadarShown() }
+                LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) {
+                    while (radarVisible) {
+                        radarNow = clock()
+                        onRadarShown()
+                        delay(RadarRefreshMillis)
+                    }
+                }
                 NavDisplay(
                     backStack = backStack,
                     modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier,

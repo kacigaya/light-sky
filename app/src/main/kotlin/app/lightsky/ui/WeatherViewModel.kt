@@ -57,6 +57,7 @@ data class appState(
     val radar: radarMaps? = null,
     val radarLoading: Boolean = false,
     val temperatures: List<gridTemperature> = emptyList(),
+    val temperaturesLoading: Boolean = false,
     val uncertainty: forecastUncertainty? = null,
     val normals: Map<LocalDate, climateNormal> = emptyMap(),
 )
@@ -67,6 +68,7 @@ private data class loadState(
     val radar: radarMaps? = null,
     val radarFailed: Boolean = false,
     val temperatures: List<gridTemperature> = emptyList(),
+    val temperaturesFailed: Boolean = false,
     val forecast: cached<forecast>? = null,
     val air: airQuality? = null,
     val nowcast: nowcast? = null,
@@ -112,6 +114,7 @@ class weatherViewModel(
             radar = l.radar,
             radarLoading = l.radar == null && !l.radarFailed,
             temperatures = l.temperatures,
+            temperaturesLoading = l.temperatures.isEmpty() && !l.temperaturesFailed,
             uncertainty = l.uncertainty,
             normals = l.normals,
             recent = recent,
@@ -178,16 +181,21 @@ class weatherViewModel(
     fun LoadRadar() {
         radarJob?.cancel()
         radarJob = viewModelScope.launch {
-            load.update { it.copy(radarFailed = false) }
+            load.update { it.copy(radarFailed = false, temperaturesFailed = false) }
             val maps = graph.nowcasts.Maps()
             load.update { it.copy(radar = maps ?: it.radar, radarFailed = maps == null && it.radar == null) }
-            val point = load.value.place?.point ?: load.value.forecast?.value?.point ?: return@launch
+            val point = load.value.place?.point ?: load.value.forecast?.value?.point
             val grid = try {
-                TemperatureGrid(graph.http, point)
+                point?.let { TemperatureGrid(graph.http, it) }.orEmpty()
             } catch (e: IOException) {
                 emptyList()
             }
-            if (grid.isNotEmpty()) load.update { it.copy(temperatures = grid) }
+            load.update {
+                it.copy(
+                    temperatures = grid.ifEmpty { it.temperatures },
+                    temperaturesFailed = grid.isEmpty() && it.temperatures.isEmpty(),
+                )
+            }
         }
     }
 

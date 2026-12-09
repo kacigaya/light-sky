@@ -230,6 +230,7 @@
     <string name="zoom_out">Zoom out</string>
     <string name="temperature_now">Temperature now</string>
     <string name="radar_unavailable">Radar unavailable</string>
+    <string name="temperature_unavailable">Temperature unavailable</string>
     <string name="around_you">Across the area around you</string>
     <string name="check_connection">Check your connection and try again.</string>
     <string name="satellite_clouds">Satellite clouds</string>
@@ -242,11 +243,14 @@
     <string name="hours_ago">%1$d h ago</string>
     <string name="in_minutes">In %1$d min</string>
     <string name="minutes_ago">%1$d min ago</string>
+    <string name="latest_frame">Latest</string>
+    <string name="timeline_hours">%1$s%2$d h</string>
+    <string name="timeline_minutes">%1$s%2$d min</string>
     <string name="intensity_light">Light</string>
     <string name="intensity_heavy">Heavy</string>
     <string name="layer_rain">Rain</string>
     <string name="layer_clouds">Clouds</string>
-    <string name="layer_temperature">Temp</string>
+    <string name="layer_temperature">Temperature</string>
     <string name="sample_map_description">%1$s radar map around your location</string>
     <string name="map_description">Weather map. Use the layer buttons and the time slider below.</string>
 
