@@ -212,7 +212,9 @@
     <string name="credit_nowcast">Prévision immédiate de pluie (pays nordiques)</string>
     <string name="credit_map">Carte</string>
     <string name="credit_typeface">Police</string>
-    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © les contributeurs d’OpenStreetMap</string>
+    <string name="credit_renderer">Rendu de la carte</string>
+    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © les contributeurs d’OpenStreetMap (ODbL)</string>
+    <string name="map_credit">© les contributeurs d’OpenStreetMap · OpenFreeMap · OpenMapTiles · LibreWXR</string>
     <string name="credit_typeface_source">Allo par Josh Puckett · SIL Open Font License 1.1</string>
     <string name="privacy_note">Pas de compte, pas de publicité, pas de pistage. Les positions sont arrondies à environ 100 m avant leur envoi.</string>
 
@@ -221,7 +223,10 @@
     <string name="zoom_out">Zoom arrière</string>
     <string name="temperature_now">Température actuelle</string>
     <string name="radar_unavailable">Radar indisponible</string>
+    <string name="temperature_unavailable">Température indisponible</string>
     <string name="around_you">Dans la zone autour de vous</string>
+    <string name="area_low">Min. %1$s</string>
+    <string name="area_high">Max. %1$s</string>
     <string name="check_connection">Vérifiez votre connexion et réessayez.</string>
     <string name="satellite_clouds">Nuages satellite</string>
     <string name="at_your_location">%1$s à votre position</string>
@@ -233,11 +238,14 @@
     <string name="hours_ago">Il y a %1$d h</string>
     <string name="in_minutes">Dans %1$d min</string>
     <string name="minutes_ago">Il y a %1$d min</string>
+    <string name="latest_frame">Dernière</string>
+    <string name="timeline_hours">%1$s%2$d h</string>
+    <string name="timeline_minutes">%1$s%2$d min</string>
     <string name="intensity_light">Faible</string>
     <string name="intensity_heavy">Forte</string>
     <string name="layer_rain">Pluie</string>
     <string name="layer_clouds">Nuages</string>
-    <string name="layer_temperature">Temp.</string>
+    <string name="layer_temperature">Température</string>
     <string name="sample_map_description">Carte radar (%1$s) autour de votre position</string>
     <string name="map_description">Carte météo. Utilisez les boutons de calque et le curseur de temps ci-dessous.</string>
 

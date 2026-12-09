@@ -218,10 +218,13 @@
     <string name="credit_nowcast">Nordic rain nowcast</string>
     <string name="credit_map">Map</string>
     <string name="credit_typeface">Typeface</string>
+    <string name="credit_renderer">Map rendering</string>
     <string name="credit_forecasts_source" translatable="false">Open-Meteo · CC BY 4.0</string>
     <string name="credit_radar_source" translatable="false">LibreWXR (api.librewxr.net) · CC BY 4.0</string>
     <string name="credit_nowcast_source" translatable="false">MET Norway · CC BY 4.0</string>
-    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors</string>
+    <string name="credit_map_source">OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL)</string>
+    <string name="credit_renderer_source" translatable="false">MapLibre Native · BSD 2-Clause</string>
+    <string name="map_credit">© OpenStreetMap contributors · OpenFreeMap · OpenMapTiles · LibreWXR</string>
     <string name="credit_typeface_source">Allo by Josh Puckett · SIL Open Font License 1.1</string>
     <string name="privacy_note">No account, no ads, no tracking. Locations are rounded to about 100 m before they are sent.</string>
 
@@ -230,7 +233,10 @@
     <string name="zoom_out">Zoom out</string>
     <string name="temperature_now">Temperature now</string>
     <string name="radar_unavailable">Radar unavailable</string>
+    <string name="temperature_unavailable">Temperature unavailable</string>
     <string name="around_you">Across the area around you</string>
+    <string name="area_low">Low %1$s</string>
+    <string name="area_high">High %1$s</string>
     <string name="check_connection">Check your connection and try again.</string>
     <string name="satellite_clouds">Satellite clouds</string>
     <string name="at_your_location">%1$s at your location</string>
@@ -242,11 +248,14 @@
     <string name="hours_ago">%1$d h ago</string>
     <string name="in_minutes">In %1$d min</string>
     <string name="minutes_ago">%1$d min ago</string>
+    <string name="latest_frame">Latest</string>
+    <string name="timeline_hours">%1$s%2$d h</string>
+    <string name="timeline_minutes">%1$s%2$d min</string>
     <string name="intensity_light">Light</string>
     <string name="intensity_heavy">Heavy</string>
     <string name="layer_rain">Rain</string>
     <string name="layer_clouds">Clouds</string>
-    <string name="layer_temperature">Temp</string>
+    <string name="layer_temperature">Temperature</string>
     <string name="sample_map_description">%1$s radar map around your location</string>
     <string name="map_description">Weather map. Use the layer buttons and the time slider below.</string>
 

@@ -56,10 +56,10 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Merge to a 61-minute series with source attribution; Open-Meteo fallback.
 
 ### M5 Animated radar ✅ (P0)
-- MapLibre map with the OpenFreeMap style in light and dark.
+- MapLibre map with the OpenFreeMap style in light and dark. Place names in the app language (`name:<lang>`, then English).
 - LibreWXR radar frames (past and nowcast) and satellite layer, timeline, play and pause.
 - Temperature layer from a 7 × 7 Open-Meteo grid snapped to 0.25° (the request never contains the exact location).
-- Radar frames and grid load only when the Radar tab opens; only the current and next frame layers are live.
+- Radar frames and grid load when the Radar tab opens, then every 5 minutes while it stays visible; only the current and next frame layers are live.
 
 ### M6 Rain and weather alerts ✅ (P1)
 - Background check with WorkManager, only while alerts are on; network constraint.
@@ -81,7 +81,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Settings screen: units, theme, dynamic color, data credits.
 - Accessibility: every clickable element labelled (tested), graphs and map described, 200% text screenshots.
 - R8 release build (44 MB), checked on the emulator.
-- Battery and data: refresh on open and resume only, lazy radar, cached nowcast and forecast, constrained background work.
+- Battery and data: refresh on open and resume only, lazy radar (5-minute refresh while visible), cached nowcast and forecast, constrained background work.
 - Background alerts use the last foreground location instead of background location access.
 - Documentation: README, `docs/architecture.md`, `ICONS.md`.
 
