@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,11 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.VerticalFloatingToolbar
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -72,7 +75,9 @@ import androidx.compose.ui.unit.dp
 import app.lightsky.R
 import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalContext
+import app.lightsky.domain.IsRaining
 import app.lightsky.domain.RainIntensity
+import app.lightsky.domain.RainLevel
 import app.lightsky.data.openmeteo.gridTemperature
 import app.lightsky.domain.geoPoint
 import app.lightsky.domain.temperatureUnit
@@ -123,6 +128,9 @@ private val Districts = listOf(
 )
 
 private val Layers = listOf(R.string.layer_rain, R.string.layer_clouds, R.string.layer_temperature)
+private val LayerIcons = listOf(R.drawable.ic_umbrella, R.drawable.ic_cloud, R.drawable.ic_thermometer)
+private val ThumbInset = 2.dp
+private val CompactMapHeight = 560.dp
 private val Home = Offset(0.5f, 0.46f)
 private const val StormDriftX = 0.006f
 private const val StormDriftY = -0.0035f
@@ -167,101 +175,197 @@ fun RadarScreen(
         }
     }
 
-    Box(modifier.fillMaxSize().clipToBounds()) {
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val view = if (maps != null && frames.isNotEmpty()) radarView(maps, frames, index, satellite = layer == 1) else null
+        val toolbarsInRow = maxHeight < CompactMapHeight
         map(view, layer, zoomRequest, Modifier.fillMaxSize())
-        LayerPicker(layer, onSelect = { layer = it; playing = false }, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp))
-        VerticalFloatingToolbar(
-            expanded = true,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = FloatingToolbarDefaults.ScreenOffset),
-            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-            expandedShadowElevation = FloatingElevation,
+        if (layer == 0) IntensityLegend(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp))
+        Column(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LocalBottomBarSpace.current).padding(16.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to null }) {
-                Icon(painterResource(R.drawable.ic_crosshair), contentDescription = stringResource(R.string.center_on_location))
-            }
-            IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to 1.0 }) {
-                Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.zoom_in))
-            }
-            IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to -1.0 }) {
-                Icon(painterResource(R.drawable.ic_minus), contentDescription = stringResource(R.string.zoom_out))
-            }
-        }
-        Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = LocalBottomBarSpace.current).padding(16.dp).fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = FloatingElevation,
-        ) {
-            Column(Modifier.padding(start = 20.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                if (frame == null && loading && layer != 2) {
-                    RadarPanelSkeleton()
-                    return@Column
+            val zoom = @Composable {
+                MapToolbar {
+                    IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to null }) {
+                        Icon(painterResource(R.drawable.ic_crosshair), contentDescription = stringResource(R.string.center_on_location))
+                    }
+                    IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to 1.0 }) {
+                        Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.zoom_in))
+                    }
+                    IconButton(onClick = { zoomRequest = zoomRequest.first + 1 to -1.0 }) {
+                        Icon(painterResource(R.drawable.ic_minus), contentDescription = stringResource(R.string.zoom_out))
+                    }
                 }
-                if (frame == null) {
-                    Text(
-                        stringResource(if (layer == 2) R.string.temperature_now else R.string.radar_unavailable),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                    )
-                    Text(
-                        stringResource(if (layer == 2) R.string.around_you else R.string.check_connection),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    return@Column
+            }
+            val layers = @Composable { LayerToolbar(layer, onSelect = { layer = it; playing = false }) }
+            if (toolbarsInRow) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                    zoom()
+                    layers()
                 }
-                val offset = Math.round((frame.time.epochSecond - now.epochSecond) / 60.0).toInt()
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f)) {
+            } else {
+                zoom()
+                layers()
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = FloatingElevation,
+            ) {
+                Column(Modifier.padding(start = 20.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                    if (frame == null && loading && layer != 2) {
+                        RadarPanelSkeleton()
+                        return@Column
+                    }
+                    if (frame == null) {
                         Text(
-                            "${OffsetText(res, offset)} · ${ClockText(frame.time, zone, is24Hour)}",
+                            stringResource(if (layer == 2) R.string.temperature_now else R.string.radar_unavailable),
                             style = MaterialTheme.typography.titleLargeEmphasized,
                         )
                         Text(
-                            when {
-                                layer == 1 -> stringResource(R.string.satellite_clouds)
-                                frame.isForecast -> stringResource(
-                                    R.string.at_your_location,
-                                    RainIntensityLabel(res, RainIntensity(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f)),
-                                )
-                                else -> stringResource(R.string.observed_radar)
-                            },
+                            stringResource(if (layer == 2) R.string.around_you else R.string.check_connection),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        return@Column
                     }
-                    FilledIconButton(
-                        onClick = { playing = !playing },
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
-                    ) {
-                        Icon(
-                            painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                            contentDescription = stringResource(if (playing) R.string.pause_radar else R.string.play_radar),
-                            modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
+                    val offset = Math.round((frame.time.epochSecond - now.epochSecond) / 60.0).toInt()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${OffsetText(res, offset)} · ${ClockText(frame.time, zone, is24Hour)}",
+                                style = MaterialTheme.typography.titleLargeEmphasized,
+                            )
+                            Text(
+                                when {
+                                    layer == 1 -> stringResource(R.string.satellite_clouds)
+                                    frame.isForecast -> stringResource(
+                                        R.string.at_your_location,
+                                        RainIntensityLabel(res, RainIntensity(nowcast?.ratesMmPerHour?.getOrNull(offset) ?: 0f)),
+                                    )
+                                    else -> stringResource(R.string.observed_radar)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        FilledIconButton(
+                            onClick = { playing = !playing },
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+                        ) {
+                            Icon(
+                                painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                                contentDescription = stringResource(if (playing) R.string.pause_radar else R.string.play_radar),
+                                modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
+                            )
+                        }
+                    }
+                    val radarTime = stringResource(R.string.radar_time)
+                    val nowIndex = remember(frames) { StartFrame(frames, now) }
+                    if (layer == 0) {
+                        RainBars(frames, now, nowcast?.ratesMmPerHour, index, Modifier.fillMaxWidth().padding(top = 8.dp).height(20.dp))
+                    }
+                    Slider(
+                        state = timeline,
+                        onValueChange = { timeline.value = it },
+                        modifier = Modifier.semantics {
+                            contentDescription = radarTime
+                            stateDescription = "${OffsetText(res, offset)}, ${ClockText(frame.time, zone, is24Hour)}"
+                        },
+                    )
+                    Box(Modifier.fillMaxWidth()) {
+                        val first = Math.round((frames.first().time.epochSecond - now.epochSecond) / 60.0).toInt()
+                        val last = Math.round((frames.last().time.epochSecond - now.epochSecond) / 60.0).toInt()
+                        val edge = MaterialTheme.typography.labelMedium
+                        if (nowIndex > 0) {
+                            Text(EdgeText(first), Modifier.align(Alignment.CenterStart), style = edge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (nowIndex < frames.lastIndex) {
+                            Text(EdgeText(last), Modifier.align(Alignment.CenterEnd), style = edge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        FilterChip(
+                            selected = index == nowIndex,
+                            onClick = {
+                                playing = false
+                                timeline.value = nowIndex.toFloat()
+                            },
+                            label = { Text(stringResource(R.string.now)) },
+                            modifier = Modifier.AtStep(nowIndex, frames.size),
                         )
                     }
                 }
-                val radarTime = stringResource(R.string.radar_time)
-                Slider(
-                    state = timeline,
-                    onValueChange = { timeline.value = it },
-                    modifier = Modifier.semantics {
-                        contentDescription = radarTime
-                        stateDescription = "${OffsetText(res, offset)}, ${ClockText(frame.time, zone, is24Hour)}"
-                    },
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val first = Math.round((frames.first().time.epochSecond - now.epochSecond) / 60.0).toInt()
-                    val last = Math.round((frames.last().time.epochSecond - now.epochSecond) / 60.0).toInt()
-                    listOfNotNull(EdgeText(first), if (first < 0 && last > 0) stringResource(R.string.now) else null, EdgeText(last)).forEach {
-                        Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                if (layer == 0) IntensityLegend(Modifier.padding(top = 16.dp))
             }
+        }
+    }
+}
+
+private fun Modifier.AtStep(index: Int, count: Int) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0))
+    val inset = ThumbInset.roundToPx()
+    val x = inset + (constraints.maxWidth - 2 * inset) * index / (count - 1).coerceAtLeast(1)
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.place((x - placeable.width / 2).coerceIn(0, (constraints.maxWidth - placeable.width).coerceAtLeast(0)), 0)
+    }
+}
+
+@Composable
+private fun MapToolbar(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    VerticalFloatingToolbar(
+        expanded = true,
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        expandedShadowElevation = FloatingElevation,
+        content = content,
+    )
+}
+
+@Composable
+private fun LayerToolbar(selected: Int, onSelect: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    MapToolbar {
+        Layers.forEachIndexed { index, label ->
+            FilledIconToggleButton(
+                checked = selected == index,
+                onCheckedChange = { onSelect(index) },
+                shapes = PickShapes,
+                colors = IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = scheme.surfaceContainerLow,
+                    contentColor = scheme.onSurfaceVariant,
+                    checkedContainerColor = scheme.primary,
+                    checkedContentColor = scheme.onPrimary,
+                ),
+                modifier = Modifier.size(48.dp).semantics { role = Role.RadioButton },
+            ) {
+                Icon(painterResource(LayerIcons[index]), contentDescription = stringResource(label))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RainBars(frames: List<radarFrame>, now: Instant, rates: List<Float>?, selected: Int, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Canvas(modifier.clearAndSetSemantics {}) {
+        val inset = ThumbInset.toPx()
+        val barWidth = 6.dp.toPx()
+        val corner = CornerRadius(2.dp.toPx())
+        frames.forEachIndexed { step, frame ->
+            val minutes = Math.round((frame.time.epochSecond - now.epochSecond) / 60.0).toInt()
+            val rate = rates?.getOrNull(minutes) ?: 0f
+            val wet = IsRaining(rate)
+            val height = (size.height * RainLevel(rate) * 1.5f).coerceIn(3.dp.toPx(), size.height)
+            val x = inset + (size.width - 2 * inset) * step / (frames.size - 1).coerceAtLeast(1)
+            val color = when {
+                step == selected && wet -> scheme.primary
+                step == selected -> scheme.onSurface
+                wet -> scheme.primary.copy(alpha = 0.45f)
+                else -> scheme.outlineVariant
+            }
+            drawRoundRect(color, Offset(x - barWidth / 2, size.height - height), Size(barWidth, height), corner)
         }
     }
 }
@@ -295,45 +399,15 @@ private val RadarLegendColors = listOf(
 @Composable
 private fun IntensityLegend(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier.fillMaxWidth().clearAndSetSemantics {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.intensity_light), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        Box(
-            Modifier.weight(1f).height(8.dp).background(
-                Brush.horizontalGradient(RadarLegendColors),
-                CircleShape,
-            ),
-        )
-        Text(stringResource(R.string.intensity_heavy), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun LayerPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = FloatingElevation,
-    ) {
-        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            Layers.forEachIndexed { index, label ->
-                ToggleButton(
-                    checked = selected == index,
-                    onCheckedChange = { onSelect(index) },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        Layers.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                ) {
-                    Text(stringResource(label))
-                }
-            }
+    Surface(modifier, shape = CircleShape, color = scheme.surfaceContainerLow, shadowElevation = FloatingElevation) {
+        Row(
+            Modifier.width(240.dp).padding(horizontal = 16.dp, vertical = 10.dp).clearAndSetSemantics {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.intensity_light), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Box(Modifier.weight(1f).height(8.dp).background(Brush.horizontalGradient(RadarLegendColors), CircleShape))
+            Text(stringResource(R.string.intensity_heavy), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         }
     }
 }

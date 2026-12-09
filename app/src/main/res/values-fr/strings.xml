@@ -88,9 +88,8 @@
     <string name="feels_like_high_low">Ressenti %1$s · Max. %2$s · Min. %3$s</string>
     <string name="next_hour">Heure à venir</string>
     <string name="graph_heavy">Forte</string>
-    <string name="graph_medium">Moy.</string>
+    <string name="graph_medium">Modéré</string>
     <string name="graph_light">Faible</string>
-    <string name="graph_description">Intensité de la pluie pour les 60 prochaines minutes. Maximum : %1$s.</string>
     <string name="wind">Vent</string>
     <string name="wind_note">%1$s, rafales %2$d</string>
     <string name="humidity">Humidité</string>
@@ -103,6 +102,39 @@
         <item quantity="other">%1$d prochains jours</item>
     </plurals>
     <string name="past_weather">Météo passée</string>
+    <string name="moment_feels">Ressenti</string>
+    <string name="moment_daylight">Lumière du jour</string>
+    <string name="moment_next_rain">Prochaine pluie</string>
+    <string name="moment_peak">Pic %1$s · %2$s</string>
+    <string name="moment_chance">%1$s · %2$d %% de pluie</string>
+    <string name="moment_peak_chance">Pic %1$s</string>
+    <string name="next_rain_dry">Pas de pluie probable dans les 48 prochaines heures.</string>
+    <string name="next_rain_all">Pluie probable pendant les 48 prochaines heures.</string>
+    <string name="next_rain_from">Pluie probable à partir de %1$s.</string>
+    <string name="next_rain_until">Pluie probable jusqu\'à %1$s.</string>
+    <string name="uv_low_today">L\'indice UV reste faible pour le reste de la journée.</string>
+    <string name="uv_high_now">UV : %1$s. Protégez-vous jusqu\'à %2$s.</string>
+    <string name="uv_reaches">L\'indice UV atteint %1$d vers %2$s.</string>
+    <string name="moment_feels_value">%1$s · ressenti %2$s · air %3$s</string>
+    <string name="feels_peak">Ressenti %1$s. Pic de %2$s à %3$s.</string>
+    <string name="feels_down">Ressenti %1$s. Baisse à %2$s vers %3$s.</string>
+    <string name="no_sun_times">Pas de lever ni de coucher du soleil aujourd\'hui.</string>
+    <string name="sunrise_in">Lever du soleil dans %1$s.</string>
+    <string name="sunset_in">Coucher du soleil dans %1$s.</string>
+    <string name="sunrise_tomorrow">Lever du soleil demain à %1$s.</string>
+    <string name="moment_sun_value">%1$s · soleil à %2$d° au-dessus de l\'horizon</string>
+    <string name="back_to_now">%1$s · Retour à maintenant</string>
+    <string name="air_quality">Qualité de l\'air</string>
+    <string name="main_pollutant">Polluant principal : %1$s</string>
+    <string name="air_note">Indice européen de qualité de l\'air. Une barre pleine marque le début du niveau Mauvais.</string>
+    <string-array name="air_bands">
+        <item>Bon</item>
+        <item>Moyen</item>
+        <item>Dégradé</item>
+        <item>Mauvais</item>
+        <item>Très mauvais</item>
+        <item>Extrêmement mauvais</item>
+    </string-array>
 
     <string name="no_forecast_for_day">Pas de prévision pour ce jour.</string>
     <string name="chance_of_rain">Risque de pluie</string>
@@ -111,6 +143,13 @@
     <string name="sunrise">Lever du soleil</string>
     <string name="sunset">Coucher du soleil</string>
     <string name="temperature_and_rain">Température et risque de pluie</string>
+    <string name="model_range">Fourchette des modèles</string>
+    <string name="day_high_low">Max %1$s à %2$s · min %3$s à %4$s</string>
+    <string name="hour_value">%1$s · %2$s · %3$d %% de pluie</string>
+    <string name="hour_value_range">%1$s · %2$s (%3$s à %4$s) · %5$d %% de pluie</string>
+    <string name="this_day">Ce jour</string>
+    <string name="usual">Habituel</string>
+    <string name="clear_reading">Effacer la valeur</string>
     <string name="day_chart_description">Température de %1$s à %2$s, risque de pluie jusqu’à %3$d %%</string>
 
     <string name="confidence_high">Confiance élevée</string>
@@ -138,7 +177,6 @@
         <item quantity="many">D’après %1$d années de données ERA5</item>
         <item quantity="other">D’après %1$d années de données ERA5</item>
     </plurals>
-    <string name="band_description">Plage des températures possibles au cours de la journée</string>
 
     <plurals name="history_no_data">
         <item quantity="one">Pas de données pour cette date. Vérifiez votre connexion, ou choisissez une date d’il y a au moins %1$d jour.</item>
@@ -169,7 +207,7 @@
     <string name="dynamic_color">Couleurs dynamiques</string>
     <string name="dynamic_color_summary">Couleurs de votre fond d’écran</string>
     <string name="data_and_credits">Données et crédits</string>
-    <string name="credit_forecasts">Prévisions, lieux et historique</string>
+    <string name="credit_forecasts">Prévisions, qualité de l\'air, lieux et historique</string>
     <string name="credit_radar">Radar, satellite et vigilances</string>
     <string name="credit_nowcast">Prévision immédiate de pluie (pays nordiques)</string>
     <string name="credit_map">Carte</string>
@@ -220,6 +258,15 @@
     <string name="rain_alert">Alerte pluie</string>
     <string name="open_radar">Ouvrir le radar</string>
     <string name="snooze_hour">Pause 1 h</string>
+    <string name="snoozed_until">Alertes pluie en pause jusqu\'à %1$s</string>
+    <string name="undo">Annuler</string>
+    <string name="severity_minor">Mineur</string>
+    <string name="severity_moderate">Modéré</string>
+    <string name="severity_severe">Sévère</string>
+    <string name="severity_extreme">Extrême</string>
+    <string name="alert_area">Zone : %1$s</string>
+    <string name="show_details">Afficher les détails</string>
+    <string name="hide_details">Masquer les détails</string>
     <string name="warning">Avertissement</string>
     <string name="until">Jusqu’à %1$s</string>
     <string name="alert_window">%1$s %2$s</string>

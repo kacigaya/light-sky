@@ -25,7 +25,7 @@ class openMeteoTest {
             "&timeformat=unixtime&wind_speed_unit=kmh" +
             "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,pressure_msl" +
             "&minutely_15=precipitation&forecast_minutely_15=8" +
-            "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation&forecast_hours=48" +
+            "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility&forecast_hours=48" +
             "&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max",
         ForecastUrl(geoPoint(52.520008, 13.405)),
     )

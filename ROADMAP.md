@@ -10,7 +10,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 ## Principles
 
 - **Privacy.** Coordinates go only to the weather APIs, rounded to 3 decimals (about 100 m). Device location stays on the device. The User-Agent names the app only.
-- **Battery and data.** One forecast request per refresh, HTTP caching, a disk copy of the last forecast, background work only for enabled alerts and widgets.
+- **Battery and data.** One forecast request per refresh and one air quality request per hour, HTTP caching, a disk copy of the last forecast, background work only for enabled alerts and widgets.
 - **Material 3 Expressive.** Faithful to `mockups/`. Dynamic color, light and dark themes, 200% text, TalkBack.
 
 ## Data sources
@@ -26,6 +26,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | Severe weather alerts | LibreWXR `/v2/alerts` | WMO CAP and US NWS |
 | Historical weather | Open-Meteo archive API | ERA5 |
 | Forecast uncertainty | Open-Meteo ensemble API | Ensemble spread |
+| Air quality | Open-Meteo air quality API | European AQI, PM2.5, PM10, ozone, nitrogen dioxide (CAMS) |
 
 ## Milestones
 
@@ -93,3 +94,11 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Predictive back: the page shrinks to a card over the previous page, like Android Settings. (P2) ✅
 - Floating bottom navbar (`HorizontalFloatingToolbar`) in `NavigationSuiteScaffold`, Now/Radar/Alerts in the Nav3 back stack, tab-direction page slides. (P2) ✅
 - Loading skeletons on Now, Radar, Alerts, past weather and place search, with `*-loading-*` mockups. (P2) ✅
+
+### M12 Interface update ✅ (P1)
+- Now: a card for the moment (rain in the next hour, next rain in 48 hours, UV, feels-like, daylight) with charts you can scrub; hour details in the tiles; an air quality tile; an animated condition icon.
+- Day: day chips, one hourly chart with a model range overlay, usual range bars.
+- Radar: vertical layer toolbar, legend on top, rain at your location over the timeline, a Now button.
+- Alerts: snooze state with undo, warnings that open, alert levels with icons, recent alerts by day.
+- `mockups/interactive.html` is the prototype these changes came from.
+- Place sheet: the place name on Now opens a sheet with your places and a button to search; the search icon still opens the Places screen.

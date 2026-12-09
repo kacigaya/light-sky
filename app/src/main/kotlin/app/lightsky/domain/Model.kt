@@ -51,6 +51,14 @@ data class hourForecast(
     val isDay: Boolean,
     val precipitationProbability: Int,
     val precipitationMm: Double,
+    val feelsLikeC: Double = temperatureC,
+    val humidityPercent: Int = 0,
+    val dewPointC: Double = 0.0,
+    val windSpeedKmh: Double = 0.0,
+    val windGustKmh: Double = 0.0,
+    val windDirectionDegrees: Int = 0,
+    val uvIndex: Double = 0.0,
+    val visibilityMeters: Double = 0.0,
 )
 
 data class dayForecast(
@@ -156,3 +164,17 @@ data class climateNormal(
     val recordLow: pastDay,
     val years: Int,
 )
+
+enum class airQualityBand { Good, Fair, Moderate, Poor, VeryPoor, ExtremelyPoor }
+enum class airPollutant { Pm25, Pm10, Ozone, NitrogenDioxide }
+
+data class airQualityHour(
+    val time: Instant,
+    val europeanAqi: Int,
+    val pm25: Double,
+    val pm10: Double,
+    val ozone: Double,
+    val nitrogenDioxide: Double,
+)
+
+data class airQuality(val point: geoPoint, val hourly: List<airQualityHour>)

@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node set.mjs build/svg ../../app/src/main/res/drawable",
-    "launcher": "node launcher.mjs ../../app/src/main/res/drawable ../../assets"
+    "launcher": "node launcher.mjs ../../app/src/main/res/drawable ../../assets",
+    "hero": "node hero.mjs build/hero.json build/hero ../../app/src/main/kotlin/app/lightsky/ui/HeroIconData.kt"
   },
   "dependencies": {
     "paper": "0.17.0",

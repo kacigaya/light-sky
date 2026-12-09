@@ -33,6 +33,8 @@ class appGraph(private val context: Context) {
 
     val forecasts by lazy { forecastRepository(http, context.cacheDir, Clock.systemUTC()) }
 
+    val airQuality by lazy { airQualityRepository(http, context.cacheDir, Clock.systemUTC()) }
+
     val insights by lazy { insightsRepository(http, context.cacheDir, Clock.systemUTC()) }
 
     val settings by lazy { settingsStore(context.settingsDataStore) }

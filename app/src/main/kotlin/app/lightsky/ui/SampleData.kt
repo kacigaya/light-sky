@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.airQualityHour
+import app.lightsky.domain.airQuality
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.currentWeather
 import app.lightsky.domain.dayForecast
@@ -35,6 +37,14 @@ val SamplePlace = place("Kreuzberg", "Berlin", geoPoint(52.499, 13.403), isDevic
 
 private fun Hour(hourOfDay: Int, temperature: Double, condition: skyCondition, chance: Int, isDay: Boolean = true) = hourForecast(
     SampleToday.atTime(hourOfDay, 0).atZone(SampleZone).toInstant(), temperature, condition, isDay, chance, if (chance >= 50) 0.8 else 0.0,
+    feelsLikeC = temperature - 2,
+    humidityPercent = 82 + (14 - temperature.toInt()) * 2,
+    dewPointC = temperature - 3,
+    windSpeedKmh = 18.0 - (hourOfDay - 14),
+    windGustKmh = 34.0 - 2 * (hourOfDay - 14),
+    windDirectionDegrees = 225,
+    uvIndex = if (isDay) 2.0 - (hourOfDay - 14) * 0.5 else 0.0,
+    visibilityMeters = if (chance >= 50) 9_000.0 else 20_000.0,
 )
 
 private fun Day(offset: Long, condition: skyCondition, low: Double, high: Double, chance: Int) =
@@ -104,6 +114,11 @@ val SampleAlerts = listOf(
         regions = "Berlin",
         uri = "sample",
     ),
+)
+
+val SampleAir = airQuality(
+    SamplePlace.point,
+    (14..21).map { airQualityHour(SampleToday.atTime(it, 0).atZone(SampleZone).toInstant(), 32 + (it - 14), 9.0, 16.0, 48.0, 22.0) },
 )
 
 val SampleSettings = appSettings()

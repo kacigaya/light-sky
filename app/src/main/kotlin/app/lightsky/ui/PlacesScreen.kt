@@ -1,5 +1,18 @@
 package app.lightsky.ui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -99,30 +112,7 @@ fun PlacesScreen(
                     }
                 }
             } else {
-                item {
-                    PlaceGroup(stringResource(R.string.your_places)) {
-                        val count = settings.savedPlaces.size + 1
-                        SegmentedListItem(
-                            selected = settings.selectedPlace == null,
-                            onClick = { onChoose(null) },
-                            shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
-                            colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                            leadingContent = { Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = null) },
-                            supportingContent = { Text(stringResource(R.string.approximate_location)) },
-                        ) { Text(stringResource(R.string.current_location)) }
-                        settings.savedPlaces.forEachIndexed { index, place ->
-                            PlaceRow(
-                                place,
-                                index + 1,
-                                count,
-                                selected = settings.selectedPlace == place,
-                                icon = R.drawable.ic_pin,
-                                onClick = { onChoose(place) },
-                                onRemove = { onRemove(place) },
-                            )
-                        }
-                    }
-                }
+                item { SavedPlaces(settings, onChoose, onRemove) }
                 item {
                     Text(
                         stringResource(R.string.search_privacy),
@@ -131,6 +121,59 @@ fun PlacesScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedPlaces(settings: appSettings, onChoose: (place?) -> Unit, onRemove: ((place) -> Unit)?, container: Color = MaterialTheme.colorScheme.surfaceContainer) {
+    PlaceGroup(stringResource(R.string.your_places)) {
+        val count = settings.savedPlaces.size + 1
+        SegmentedListItem(
+            selected = settings.selectedPlace == null,
+            onClick = { onChoose(null) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+            colors = ListItemDefaults.segmentedColors(containerColor = container),
+            leadingContent = { Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = null) },
+            supportingContent = { Text(stringResource(R.string.approximate_location)) },
+        ) { Text(stringResource(R.string.current_location)) }
+        settings.savedPlaces.forEachIndexed { index, place ->
+            PlaceRow(
+                place,
+                index + 1,
+                count,
+                selected = settings.selectedPlace == place,
+                icon = R.drawable.ic_pin,
+                onClick = { onChoose(place) },
+                onRemove = onRemove?.let { { it(place) } },
+                container = container,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaceSheet(settings: appSettings, onChoose: (place?) -> Unit, onSearch: () -> Unit, onDismiss: () -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val close = { then: () -> Unit ->
+        scope.launch { sheet.hide() }.invokeOnCompletion {
+            onDismiss()
+            then()
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SavedPlaces(settings, onChoose = { place -> close { onChoose(place) } }, onRemove = null, container = MaterialTheme.colorScheme.surfaceContainerHighest)
+            FilledTonalButton(onClick = { close(onSearch) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Icon(painterResource(R.drawable.ic_search), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.search_city))
             }
         }
     }
@@ -153,12 +196,13 @@ private fun PlaceRow(
     icon: Int,
     onClick: () -> Unit,
     onRemove: (() -> Unit)? = null,
+    container: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
     SegmentedListItem(
         selected = selected,
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = ListItemDefaults.segmentedColors(containerColor = container),
         leadingContent = { Icon(painterResource(icon), contentDescription = null) },
         supportingContent = place.region?.let { { Text(it) } },
         trailingContent = onRemove?.let {

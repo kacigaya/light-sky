@@ -270,6 +270,20 @@ const interface_ = {
     const all = union(outline(frame), outline(line(3.6, 10, 20.4, 10)), outline(line(8.4, 3, 8.4, 6.6)), outline(line(15.6, 3, 15.6, 6.6)));
     return { ink: all, tone: minus(inside(frame), all, rrect(3.6, 3, 16.8, 7.6, 0)) };
   },
+  leaf() {
+    const blade = svgPath("M6 18C4.4 11 9 5 19.6 4.4C19.6 14.4 14 19.6 6 18Z");
+    const all = union(outline(blade), outline(line(3.6, 20.4, 13, 11)));
+    return { ink: all, tone: minus(inside(blade), all) };
+  },
+  drops_1() {
+    return Drops([12, 7.6]);
+  },
+  drops_2() {
+    return Drops([7.4, 9.8], [16.6, 5.8]);
+  },
+  drops_3() {
+    return Drops([12, 3], [7.4, 12.8], [16.6, 12.8]);
+  },
   layers() {
     const top = poly(12, 3.8, 20.6, 8.6, 12, 13.4, 3.4, 8.6);
     const lower = line(3.4, 12.8, 12, 17.6, 20.6, 12.8);
@@ -277,6 +291,11 @@ const interface_ = {
     return { ink: union(outline(top), outline(lower), outline(lowest)), tone: inside(top) };
   },
 };
+
+function Drops(...tips) {
+  const drops = tips.map(([x, y]) => transform(svgPath("M0 0C0 0 -6.2 6.6 -6.2 11.2A6.2 6.2 0 0 0 6.2 11.2C6.2 6.6 0 0 0 0Z"), 0.46, x, y));
+  return { ink: union(...drops.map(outline)), tone: union(...drops.map(inside)) };
+}
 
 function Horizon(rising) {
   const y = 19.6;
@@ -327,7 +346,7 @@ rmSync(svgDir, { recursive: true, force: true });
 mkdirSync(svgDir, { recursive: true });
 const jobs = [
   ...Object.entries({ ...conditions, ...interface_ }).map(([n, d]) => [n, d, 24]),
-  ...Object.entries(conditions).map(([n, d]) => [`${n}_large`, d, 48]),
+  ["cloud_large", conditions.cloud, 48],
 ];
 for (const [name, draw, size] of jobs) {
   const r = Render(draw, size);

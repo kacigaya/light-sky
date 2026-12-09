@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.airQuality
 import androidx.annotation.StringRes
 import app.lightsky.R
 import android.Manifest
@@ -67,6 +68,7 @@ private data class loadState(
     val radarFailed: Boolean = false,
     val temperatures: List<gridTemperature> = emptyList(),
     val forecast: cached<forecast>? = null,
+    val air: airQuality? = null,
     val nowcast: nowcast? = null,
     val alerts: List<weatherAlert> = emptyList(),
     val place: place? = null,
@@ -103,6 +105,7 @@ class weatherViewModel(
                 isRefreshing = l.refreshing && l.forecast != null,
                 isStale = l.forecast?.isStale == true,
                 error = l.error,
+                air = l.air,
             ),
             alerts = l.alerts,
             needsLocation = l.needsLocation,
@@ -156,12 +159,15 @@ class weatherViewModel(
                         normals = if (moved) emptyMap() else it.normals,
                         radar = if (moved) null else it.radar,
                         temperatures = if (moved) emptyList() else it.temperatures,
+                        air = if (moved) null else it.air,
                     )
                 }
                 val nowcast = graph.nowcasts.Nowcast(point, forecast.value.minutely15)
                 load.update { it.copy(nowcast = nowcast) }
                 val alerts = graph.ActiveAlertsFor(point)
                 load.update { it.copy(alerts = alerts) }
+                val air = graph.airQuality.AirQuality(point, forceRefresh = force)?.value
+                load.update { it.copy(air = air ?: it.air) }
                 refreshWidgets()
             } catch (e: IOException) {
                 load.update { it.copy(refreshing = false, error = R.string.error_offline) }
