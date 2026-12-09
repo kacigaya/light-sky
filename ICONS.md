@@ -20,9 +20,10 @@ Drawn for Light Sky; no icon library. The style is "outline + tint", chosen on 2
 | Display size | Canvas | Stroke | Gap | Icons |
 |---|---|---|---|---|
 | 24 dp (also 18 and 20 dp inline) | 24 | 2 | 1.5 | all |
-| 48 dp and larger (hero condition badge, about 54 dp) | 48 | 3 | 2.5 | weather conditions only, `ic_<name>_large` |
+| 48 dp (the error state) | 48 | 3 | 2.5 | `ic_cloud_large` only |
+| 104 to 120 dp (hero condition on Now, Day and Past weather, without a container) | 120 | 6 | 4.5 | weather conditions only, `tools/icons/hero.mjs` |
 
-The large drawings reuse the 24-unit geometry scaled by 2, with relatively thinner strokes and wider gaps.
+The large drawing reuses the 24-unit geometry scaled by 2, with a relatively thinner stroke and wider gaps. The other 48-unit condition drawings were removed on 2026-12-09, when the hero drawings replaced the condition badge.
 
 ## Pipeline
 
@@ -33,6 +34,18 @@ cd tools/icons && npm install && npm run build
 ```
 
 `npm run build` overwrites `app/src/main/res/drawable/ic_<name>.xml` for every icon it knows.
+
+## Hero drawings
+
+`npm run hero` writes `build/hero.json`, static SVGs in `build/hero/` and `app/src/main/kotlin/app/lightsky/ui/HeroIconData.kt`. `ui/HeroIcon.kt` draws and animates the parts (`HeroMotion`); `mockups/interactive.html` embeds the JSON. The user asked on 2026-12-08 for a bigger, animated hero icon without the `MaterialShapes` container.
+
+- Same 24-unit geometry at scale 5. An icon is a list of parts, so that parts move separately. A part has classes `c`, ink `i`, tone `t`, halo `h`, transform origin `o` and animation delay `d` (seconds).
+- Halo: a front part carries its body grown by stroke / 2 + gap, painted in the surface colour. It replaces the static `shield` cut, so the gap stays right while parts move. It needs a known background colour.
+- Colour per part, from the colour scheme: sky (cloud, fog lines) `onSurfaceVariant`; sun (sun, moon, stars, bolt) `tertiary`; water (rain, drizzle, sleet, snow) `primary`.
+- Added detail: `cloud` has a second cloud at scale 0.56, centre (16.2, 9.4), behind the front one at scale 0.9, centre (10.6, 15.2). `moon` has two stars (marks of radius 0.62 × stroke) at (15.4, 7) and (19.4, 9.8), inside the hollow of the crescent. The rays of `sun_cloud` are turned 22.5°, so no ray is half hidden at rest.
+- In the app the motion is still when the system animator scale is 0, and in tests.
+- Motion, in 120-unit coordinates: sun rays turn once in 40 s and the snowflake in 30 s; the moon rocks ±5° in 7 s; clouds and fog lines move ±3 in 5 to 8 s; rain lines fall along their slant (from (3, −8) to (−3, 9)) in 1.4 s, heavy rain in 0.9 s, drizzle dots fall 14 in 1.8 s, each staggered; stars fade to 0.25 and shrink to 0.6 in 3 s; the bolt tone flashes to full once every 4 s. Reduced motion stops all of it.
+- A cloud with precipitation does not drift, because the drops must stay under it.
 
 ## App icon
 
@@ -49,7 +62,10 @@ cd tools/icons && npm install && npm run build
 - Sunrise and sunset are the same half sun on a horizon. Only the chevron at the top differs: up for sunrise, down for sunset. They have no rays at 90°, to make room for the chevron.
 - The radar is two open rings with a gap at the top right, where the beam passes. Its tone is the sector the rings cover, not the full disc.
 - The UV index uses the sun icon, and humidity uses the droplet. Neither has a letter or percent sign, because text inside icons does not scale or translate.
-- Marks inside a tinted body (warning, info, thermometer) sit directly on the tone, without a halo cut around them.
+- Marks inside a tinted body (warning, info, thermometer, the rib of the leaf) sit directly on the tone, without a halo cut around them.
+- The rain alert levels use one, two and three small drops (`drops_1` to `drops_3`, added 2026-12-08). A small drop is the droplet keyshape at scale 0.46, placed by its tip: (12, 7.6); (7.4, 9.8) and (16.6, 5.8); (12, 3), (7.4, 12.8) and (16.6, 12.8). The drizzle, rain and heavy rain icons were dropped for this, because their three clouds look alike at 20 dp.
+- The radar layer buttons use the umbrella for rain, not the rain cloud, so that Rain and Clouds are not both clouds. The umbrella already means rain in the Now card and in Alerts.
+- Air quality uses the leaf (added 2026-12-08, for the air quality tile). A gust with particles read as wind with drizzle, and a ring with dots showed no object, so both were dropped.
 
 ## Neighbors
 

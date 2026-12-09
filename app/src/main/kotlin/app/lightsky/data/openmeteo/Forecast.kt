@@ -34,7 +34,7 @@ fun ForecastUrl(point: geoPoint): String = "https://api.open-meteo.com/v1/foreca
     "current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,pressure_msl",
     "minutely_15=precipitation",
     "forecast_minutely_15=8",
-    "hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation",
+    "hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility",
     "forecast_hours=48",
     "daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max",
 ).joinToString("&")
@@ -79,6 +79,14 @@ fun ParseForecast(point: geoPoint, body: String, fetchedAt: Instant): forecast {
                 isDay = hourly.isDay.getOrNull(index) == 1,
                 precipitationProbability = hourly.precipitationProbability.getOrNull(index) ?: 0,
                 precipitationMm = hourly.precipitation.getOrNull(index) ?: 0.0,
+                feelsLikeC = hourly.apparentTemperature.getOrNull(index) ?: temperature,
+                humidityPercent = hourly.humidity.getOrNull(index) ?: 0,
+                dewPointC = hourly.dewPoint.getOrNull(index) ?: 0.0,
+                windSpeedKmh = hourly.windSpeed.getOrNull(index) ?: 0.0,
+                windGustKmh = hourly.windGusts.getOrNull(index) ?: 0.0,
+                windDirectionDegrees = hourly.windDirection.getOrNull(index) ?: 0,
+                uvIndex = hourly.uvIndex.getOrNull(index) ?: 0.0,
+                visibilityMeters = hourly.visibility.getOrNull(index) ?: 0.0,
             )
         },
         daily = daily.time.mapIndexedNotNull { index, time ->
@@ -157,6 +165,14 @@ private data class HourlyDto(
     @SerialName("is_day") val isDay: List<Int?> = emptyList(),
     @SerialName("precipitation_probability") val precipitationProbability: List<Int?> = emptyList(),
     val precipitation: List<Double?> = emptyList(),
+    @SerialName("apparent_temperature") val apparentTemperature: List<Double?> = emptyList(),
+    @SerialName("relative_humidity_2m") val humidity: List<Int?> = emptyList(),
+    @SerialName("dew_point_2m") val dewPoint: List<Double?> = emptyList(),
+    @SerialName("wind_speed_10m") val windSpeed: List<Double?> = emptyList(),
+    @SerialName("wind_gusts_10m") val windGusts: List<Double?> = emptyList(),
+    @SerialName("wind_direction_10m") val windDirection: List<Int?> = emptyList(),
+    @SerialName("uv_index") val uvIndex: List<Double?> = emptyList(),
+    val visibility: List<Double?> = emptyList(),
 )
 
 @Serializable

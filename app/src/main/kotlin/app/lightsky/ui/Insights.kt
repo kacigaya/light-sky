@@ -63,7 +63,7 @@ fun DifferenceText(res: Resources, forecastHighC: Double, usualHighC: Double): S
 }
 
 @Composable
-fun ConfidenceCard(day: dayUncertainty, bands: List<temperatureBand>, unit: temperatureUnit, modifier: Modifier = Modifier) {
+fun ConfidenceCard(day: dayUncertainty, unit: temperatureUnit, modifier: Modifier = Modifier) {
     val res = LocalResources.current
     InsightCard(R.drawable.ic_layers, stringResource(R.string.forecast_confidence), ConfidenceLabel(res, day), modifier) {
         Text(
@@ -81,18 +81,20 @@ fun ConfidenceCard(day: dayUncertainty, bands: List<temperatureBand>, unit: temp
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (bands.size >= 2) BandChart(bands, Modifier.fillMaxWidth().height(96.dp))
     }
 }
 
 @Composable
-fun NormalCard(normal: climateNormal, forecastHighC: Double?, unit: temperatureUnit, modifier: Modifier = Modifier) {
+fun NormalCard(normal: climateNormal, forecastHighC: Double?, unit: temperatureUnit, modifier: Modifier = Modifier, forecastLowC: Double? = null) {
     val headline = forecastHighC?.let { DifferenceText(LocalResources.current, it, normal.usualHighC) } ?: stringResource(R.string.usual_for_date)
     InsightCard(R.drawable.ic_history, stringResource(R.string.compared_to_past_years), headline, modifier) {
         Text(
             stringResource(R.string.usual_range, FormatTemperature(normal.usualHighC, unit), FormatTemperature(normal.usualLowC, unit)),
             style = MaterialTheme.typography.bodyLarge,
         )
+        if (forecastHighC != null && forecastLowC != null) {
+            RangeCompare(forecastLowC, forecastHighC, normal.usualLowC, normal.usualHighC, unit, Modifier.padding(vertical = 4.dp))
+        }
         Text(
             stringResource(
                 R.string.records,
@@ -123,27 +125,5 @@ fun InsightCard(icon: Int, label: String, headline: String, modifier: Modifier =
             Text(headline, style = MaterialTheme.typography.titleLargeEmphasized)
             content()
         }
-    }
-}
-
-@Composable
-private fun BandChart(bands: List<temperatureBand>, modifier: Modifier = Modifier) {
-    val fill = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)
-    val line = MaterialTheme.colorScheme.tertiary
-    val low = bands.minOf { it.lowC }
-    val high = bands.maxOf { it.highC }
-    val description = stringResource(R.string.band_description)
-    Canvas(modifier.clearAndSetSemantics { contentDescription = description }) {
-        val span = (high - low).coerceAtLeast(1.0)
-        val step = size.width / (bands.size - 1)
-        val y = { c: Double -> size.height * (1f - ((c - low) / span).toFloat()) }
-        val band = Path().apply {
-            bands.forEachIndexed { i, b -> if (i == 0) moveTo(0f, y(b.highC)) else lineTo(i * step, y(b.highC)) }
-            bands.indices.reversed().forEach { i -> lineTo(i * step, y(bands[i].lowC)) }
-            close()
-        }
-        drawPath(band, fill)
-        val median = Path().apply { bands.forEachIndexed { i, b -> if (i == 0) moveTo(0f, y(b.medianC)) else lineTo(i * step, y(b.medianC)) } }
-        drawPath(median, line, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }

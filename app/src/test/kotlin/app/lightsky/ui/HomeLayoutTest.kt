@@ -7,7 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.lightsky.ui.theme.LightSkyTheme
@@ -34,11 +38,11 @@ class homeLayoutTest {
                 Box(Modifier.width(width.value).fillMaxHeight()) { SampleHome(RadarTab) }
             }
         }
-        compose.onNodeWithText("Clouds").performClick()
+        compose.onNodeWithContentDescription("Clouds").performClick()
         width.value = 700.dp
-        compose.onNodeWithText("Clouds").assertIsOn()
+        compose.onNodeWithContentDescription("Clouds").assertIsOn()
         width.value = 1000.dp
-        compose.onNodeWithText("Clouds").assertIsOn()
+        compose.onNodeWithContentDescription("Clouds").assertIsOn()
     }
 
     @Test
@@ -49,14 +53,14 @@ class homeLayoutTest {
                 Box(Modifier.width(width.value).fillMaxHeight()) { SampleHome(NowTab) }
             }
         }
-        compose.onNodeWithText("Clouds").performClick()
-        compose.onNodeWithText("Radar").performClick()
-        compose.onNodeWithText("Clouds").assertIsOn()
-        compose.onNodeWithText("Now").performClick()
+        compose.onNodeWithContentDescription("Clouds").performClick()
+        compose.onNode(hasText("Radar") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        compose.onNodeWithContentDescription("Clouds").assertIsOn()
+        compose.onNode(hasText("Now") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         width.value = 700.dp
         compose.waitForIdle()
         width.value = 1000.dp
-        compose.onNodeWithText("Clouds").assertIsOn()
+        compose.onNodeWithContentDescription("Clouds").assertIsOn()
     }
 
     @Test

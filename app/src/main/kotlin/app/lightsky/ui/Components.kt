@@ -2,6 +2,32 @@
 
 package app.lightsky.ui
 
+import androidx.compose.material3.IconToggleButtonShapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+import kotlin.math.roundToInt
+import app.lightsky.domain.temperatureUnit
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -51,40 +77,6 @@ fun ConditionIcon(condition: skyCondition, isDay: Boolean = true) = when (condit
     skyCondition.Storm -> R.drawable.ic_storm
 }
 
-fun ConditionLargeIcon(condition: skyCondition, isDay: Boolean = true) = when (condition) {
-    skyCondition.Clear -> if (isDay) R.drawable.ic_sun_large else R.drawable.ic_moon_large
-    skyCondition.PartlyCloudy -> if (isDay) R.drawable.ic_sun_cloud_large else R.drawable.ic_moon_cloud_large
-    skyCondition.Cloudy -> R.drawable.ic_cloud_large
-    skyCondition.Fog -> R.drawable.ic_fog_large
-    skyCondition.Drizzle -> R.drawable.ic_drizzle_large
-    skyCondition.Rain -> R.drawable.ic_rain_large
-    skyCondition.HeavyRain -> R.drawable.ic_heavy_rain_large
-    skyCondition.Snow -> R.drawable.ic_snow_large
-    skyCondition.Sleet -> R.drawable.ic_sleet_large
-    skyCondition.Storm -> R.drawable.ic_storm_large
-}
-
-@Composable
-fun ConditionBadge(condition: skyCondition, isDay: Boolean, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val (polygon, container) = when (condition) {
-        skyCondition.Clear -> if (isDay) MaterialShapes.Sunny to scheme.tertiaryContainer else MaterialShapes.Cookie4Sided to scheme.secondaryContainer
-        skyCondition.PartlyCloudy -> MaterialShapes.SoftBurst to if (isDay) scheme.tertiaryContainer else scheme.secondaryContainer
-        skyCondition.Cloudy, skyCondition.Fog -> MaterialShapes.Puffy to scheme.secondaryContainer
-        skyCondition.Drizzle, skyCondition.Rain, skyCondition.HeavyRain -> MaterialShapes.Cookie12Sided to scheme.primaryContainer
-        skyCondition.Snow, skyCondition.Sleet -> MaterialShapes.Flower to scheme.primaryContainer
-        skyCondition.Storm -> MaterialShapes.Burst to scheme.tertiaryContainer
-    }
-    Box(modifier.background(container, polygon.toShape()), contentAlignment = Alignment.Center) {
-        Icon(
-            painterResource(ConditionLargeIcon(condition, isDay)),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(0.48f),
-            tint = contentColorFor(container),
-        )
-    }
-}
-
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -96,43 +88,10 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PrecipitationGraph(rainPerMinute: List<Float>, modifier: Modifier = Modifier) {
-    val fill = MaterialTheme.colorScheme.primary
-    val guide = LocalContentColor.current
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = guide.copy(alpha = 0.72f))
-    val measurer = rememberTextMeasurer()
-    val peak = rainPerMinute.maxOrNull() ?: 0f
-    val description = stringResource(R.string.graph_description, RainIntensityLabel(LocalResources.current, RainIntensity(peak)))
-    val bands = listOf(stringResource(R.string.graph_heavy), stringResource(R.string.graph_medium), stringResource(R.string.graph_light))
-    Canvas(
-        modifier.semantics {
-            contentDescription = description
-        },
-    ) {
-        val step = size.width / (rainPerMinute.size - 1).coerceAtLeast(1)
-        val area = Path().apply {
-            moveTo(0f, size.height)
-            rainPerMinute.forEachIndexed { minute, rate -> lineTo(minute * step, size.height * (1f - RainLevel(rate))) }
-            lineTo(size.width, size.height)
-            close()
-        }
-        drawPath(area, fill)
-        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-        bands.forEachIndexed { band, label ->
-            val y = size.height * band / 3
-            drawLine(guide.copy(alpha = 0.28f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dash)
-            val text = measurer.measure(label, labelStyle)
-            drawText(text, topLeft = Offset(size.width - text.size.width, y + 4.dp.toPx()))
-        }
-        drawLine(guide, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-    }
-}
-
-@Composable
-fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Double, modifier: Modifier = Modifier) {
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    val cool = MaterialTheme.colorScheme.primary
-    val warm = MaterialTheme.colorScheme.tertiary
+fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Double, modifier: Modifier = Modifier, plain: Boolean = false) {
+    val track = MaterialTheme.colorScheme.outlineVariant
+    val cool = if (plain) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
+    val warm = if (plain) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.tertiary
     Canvas(modifier.height(8.dp)) {
         val corner = CornerRadius(size.height / 2)
         val span = (weekHigh - weekLow).coerceAtLeast(1.0).toFloat()
@@ -147,3 +106,80 @@ fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Do
         )
     }
 }
+
+fun StepAt(x: Float, width: Float, steps: Int): Int = (x / width.coerceAtLeast(1f) * steps).roundToInt().coerceIn(0, steps)
+
+fun Modifier.Scrub(steps: Int, gutter: Dp = 0.dp, onPick: (Int) -> Unit): Modifier = this
+    .pointerInput(steps) { detectTapGestures { onPick(StepAt(it.x, size.width - gutter.toPx(), steps)) } }
+    .pointerInput(steps) {
+        detectHorizontalDragGestures(onDragStart = { onPick(StepAt(it.x, size.width - gutter.toPx(), steps)) }) { change, _ ->
+            onPick(StepAt(change.position.x, size.width - gutter.toPx(), steps))
+        }
+    }
+
+fun Modifier.ScrubSemantics(description: String, value: String, at: Int, steps: Int, onPick: (Int) -> Unit): Modifier = semantics {
+    contentDescription = description
+    stateDescription = value
+    progressBarRangeInfo = ProgressBarRangeInfo(at.toFloat(), 0f..steps.coerceAtLeast(1).toFloat(), (steps - 1).coerceAtLeast(0))
+    setProgress {
+        onPick(it.roundToInt().coerceIn(0, steps))
+        true
+    }
+}
+
+fun DrawScope.DrawCursor(x: Float, y: Float, top: Float, bottom: Float, color: Color, ring: Color, active: Boolean) {
+    drawLine(color.copy(alpha = if (active) 1f else 0.45f), Offset(x, top), Offset(x, bottom), 2.dp.toPx())
+    drawCircle(ring, 7.dp.toPx(), Offset(x, y))
+    drawCircle(color, 5.5.dp.toPx(), Offset(x, y), style = Stroke(3.dp.toPx()))
+}
+
+fun Modifier.Bleed(side: Dp): Modifier = layout { measurable, constraints ->
+    val extra = side.roundToPx() * 2
+    val width = constraints.maxWidth + extra
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+}
+
+@Composable
+fun Readout(text: String, picked: Boolean, onReset: () -> Unit, modifier: Modifier = Modifier) {
+    val reset = stringResource(R.string.clear_reading)
+    Surface(
+        onClick = onReset,
+        enabled = picked,
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            if (picked) Icon(painterResource(R.drawable.ic_close), contentDescription = reset, Modifier.size(16.dp))
+        }
+    }
+}
+
+@Composable
+fun RangeCompare(low: Double, high: Double, usualLow: Double, usualHigh: Double, unit: temperatureUnit, modifier: Modifier = Modifier) {
+    val floor = minOf(low, usualLow) - 2
+    val ceiling = maxOf(high, usualHigh) + 2
+    Column(modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(Triple(R.string.this_day, low, high), Triple(R.string.usual, usualLow, usualHigh)).forEachIndexed { index, (label, from, to) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(label), Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(FormatTemperature(from, unit), Modifier.width(36.dp), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
+                TemperatureRangeBar(from, to, floor, ceiling, Modifier.weight(1f), plain = index == 1)
+                Text(FormatTemperature(to, unit), Modifier.width(36.dp), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+val PickShapes = IconToggleButtonShapes(
+    shape = RoundedCornerShape(percent = 33),
+    pressedShape = RoundedCornerShape(percent = 25),
+    checkedShape = CircleShape,
+)

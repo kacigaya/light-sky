@@ -105,7 +105,7 @@ fun HistoryScreen(
                 }
             }
             state.normal?.let { normal ->
-                item { NormalCard(normal, state.day?.maxC, settings.temperature) }
+                item { NormalCard(normal, state.day?.maxC, settings.temperature, forecastLowC = state.day?.minC) }
             }
             item {
                 Text(
@@ -154,6 +154,6 @@ private fun PastDayCard(day: pastDay, settings: appSettings) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        ConditionBadge(day.condition, true, Modifier.size(96.dp))
+        HeroIcon(day.condition, true, Modifier.size(104.dp))
     }
 }

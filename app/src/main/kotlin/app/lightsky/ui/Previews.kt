@@ -7,7 +7,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.lightsky.ui.theme.LightSkyTheme
 
 val SampleState = appState(
-    now = nowState(SamplePlace.copy(name = "Kreuzberg", region = "Berlin"), SampleForecast, SampleNowcast, SampleSettings),
+    now = nowState(SamplePlace.copy(name = "Kreuzberg", region = "Berlin"), SampleForecast, SampleNowcast, SampleSettings, air = SampleAir),
     alerts = SampleAlerts,
     recent = SampleRecent,
     radar = SampleMaps,

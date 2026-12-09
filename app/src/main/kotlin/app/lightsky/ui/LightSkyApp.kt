@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.place
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -181,6 +182,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         onRefresh = { viewModel.Refresh() },
         onOpenDay = { backStack.add(dayKey(it.toEpochDay())) },
         onAllowLocation = askLocation,
+        onChoose = viewModel::Choose,
         onAlertSettings = changeAlerts,
         onSnooze = viewModel::Snooze,
         onRadarShown = viewModel::LoadRadar,
@@ -216,6 +218,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                 onBack = { backStack.removeLastOrNull() },
                 uncertainty = state.uncertainty,
                 normal = state.normals[date],
+                onDay = { backStack[backStack.lastIndex] = dayKey(it.toEpochDay()) },
             )
         }
         entry<historyKey> {
@@ -245,6 +248,7 @@ fun HomeScreen(
     onSnooze: () -> Unit = {},
     onRadarShown: () -> Unit = {},
     onHistory: () -> Unit = {},
+    onChoose: (place?) -> Unit = {},
     startTab: Int = NowTab,
     radarOffset: Float = 0f,
     radarMap: (@Composable (radarView?, Int, Pair<Int, Double?>, Modifier) -> Unit)? = null,
@@ -328,7 +332,7 @@ fun HomeScreen(
                     entryProvider = entryProvider {
                         entry<homeKey>(metadata = TabEntryMetadata[NowTab]) {
                             Row(Modifier.fillMaxSize()) {
-                                NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, Modifier.weight(1f), onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory)
+                                NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, Modifier.weight(1f), onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory, onChoose = onChoose)
                                 if (twoPane) {
                                     Box(
                                         Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)

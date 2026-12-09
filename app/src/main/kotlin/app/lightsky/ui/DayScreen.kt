@@ -1,5 +1,18 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.LikelyRainPercent
+import app.lightsky.domain.temperatureBand
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +71,7 @@ fun DayScreen(
     onBack: () -> Unit,
     uncertainty: forecastUncertainty? = null,
     normal: climateNormal? = null,
+    onDay: (LocalDate) -> Unit = {},
 ) {
     val forecast = state.forecast
     val day = forecast?.daily?.firstOrNull { it.date == date }
@@ -86,6 +100,25 @@ fun DayScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {
+                val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
+                val chips = rememberLazyListState((forecast.daily.indexOfFirst { it.date == date } - 1).coerceAtLeast(0))
+                LazyRow(
+                    Modifier.Bleed(16.dp),
+                    state = chips,
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(forecast.daily, key = { it.date.toEpochDay() }) { other ->
+                        FilterChip(
+                            selected = other.date == date,
+                            onClick = { onDay(other.date) },
+                            label = { Text("${DayText(res, other.date, today)} ${other.date.dayOfMonth}") },
+                            leadingIcon = { Icon(painterResource(ConditionIcon(other.condition)), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+                        )
+                    }
+                }
+            }
+            item {
                 Row(Modifier.padding(horizontal = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -99,17 +132,17 @@ fun DayScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    ConditionBadge(day.condition, true, Modifier.size(96.dp))
+                    HeroIcon(day.condition, true, Modifier.size(104.dp))
                 }
             }
             if (hours.size >= 2) {
-                item { HourlyChart(hours, forecast.zone, units, is24Hour) }
+                val bands = uncertainty?.hourly.orEmpty().filter { it.time.atZone(forecast.zone).toLocalDate() == date }
+                item { HourlyChart(hours, bands, forecast.zone, units, is24Hour) }
             }
             uncertainty?.daily?.firstOrNull { it.date == date }?.let { spread ->
-                val bands = uncertainty.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == date }
-                item { ConfidenceCard(spread, bands, units.temperature) }
+                item { ConfidenceCard(spread, units.temperature) }
             }
-            normal?.let { item { NormalCard(it, day.maxC, units.temperature) } }
+            normal?.let { item { NormalCard(it, day.maxC, units.temperature, forecastLowC = day.minC) } }
             item {
                 val tiles = listOf(
                     Triple(R.drawable.ic_umbrella, res.getString(R.string.chance_of_rain), "${day.precipitationProbability}%"),
@@ -148,55 +181,117 @@ fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modif
     }
 }
 
+private val ChartGutter = 36.dp
+
 @Composable
-private fun HourlyChart(hours: List<hourForecast>, zone: ZoneId, units: appSettings, is24Hour: Boolean) {
-    val line = MaterialTheme.colorScheme.tertiary
-    val bars = MaterialTheme.colorScheme.primary
-    val guide = MaterialTheme.colorScheme.onSurfaceVariant
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = guide)
+private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>, zone: ZoneId, units: appSettings, is24Hour: Boolean) {
+    val scheme = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
-    val low = hours.minOf { it.temperatureC }
-    val high = hours.maxOf { it.temperatureC }
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = scheme.onSurfaceVariant)
+    val pointStyle = MaterialTheme.typography.labelMediumEmphasized.copy(color = scheme.onSurface)
+    var picked by rememberSaveable(hours.first().time.epochSecond) { mutableStateOf<Int?>(null) }
+    var showRange by rememberSaveable { mutableStateOf(false) }
+    val range = remember(hours, bands) { hours.mapNotNull { hour -> bands.firstOrNull { it.time == hour.time } } }
+    val hasRange = range.size == hours.size
+    val highAt = hours.indices.maxBy { hours[it].temperatureC }
+    val lowAt = hours.indices.minBy { hours[it].temperatureC }
+    val floor = minOf(hours[lowAt].temperatureC, range.minOfOrNull { it.lowC } ?: Double.MAX_VALUE)
+    val ceiling = maxOf(hours[highAt].temperatureC, range.maxOfOrNull { it.highC } ?: -Double.MAX_VALUE)
+    val temp = { celsius: Double -> FormatTemperature(celsius, units.temperature) }
+    val clock = { index: Int -> ClockText(hours[index].time, zone, is24Hour) }
+    val at = picked?.coerceIn(0, hours.lastIndex) ?: highAt
+    val value = when {
+        picked == null -> stringResource(R.string.day_high_low, temp(hours[highAt].temperatureC), clock(highAt), temp(hours[lowAt].temperatureC), clock(lowAt))
+        showRange && hasRange -> stringResource(R.string.hour_value_range, clock(at), temp(hours[at].temperatureC), temp(range[at].lowC), temp(range[at].highC), hours[at].precipitationProbability)
+        else -> stringResource(R.string.hour_value, clock(at), temp(hours[at].temperatureC), hours[at].precipitationProbability)
+    }
+    val description = stringResource(
+        R.string.day_chart_description,
+        temp(hours[lowAt].temperatureC),
+        temp(hours[highAt].temperatureC),
+        hours.maxOf { it.precipitationProbability },
+    )
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.temperature_and_rain), style = MaterialTheme.typography.labelLarge)
-            val description = stringResource(
-                R.string.day_chart_description,
-                FormatTemperature(low, units.temperature),
-                FormatTemperature(high, units.temperature),
-                hours.maxOf { it.precipitationProbability },
-            )
+            Readout(value, picked != null, onReset = { picked = null })
             Canvas(
-                Modifier.fillMaxWidth().height(160.dp).semantics {
-                    contentDescription = description
-                },
+                Modifier
+                    .fillMaxWidth()
+                    .height(190.dp)
+                    .Scrub(hours.lastIndex, ChartGutter) { picked = it }
+                    .ScrubSemantics(description, value, at, hours.lastIndex) { picked = it },
             ) {
-                val labels = 18.dp.toPx()
-                val chartHeight = size.height - labels
-                val step = size.width / hours.size
-                val span = (high - low).coerceAtLeast(1.0)
+                val plot = size.width - ChartGutter.toPx()
+                val inset = 6.dp.toPx()
+                val rainBottom = size.height - 18.dp.toPx()
+                val rainHeight = 40.dp.toPx()
+                val rainTop = rainBottom - rainHeight
+                val tempTop = 26.dp.toPx()
+                val tempBottom = rainTop - 30.dp.toPx()
+                val span = (ceiling - floor).coerceAtLeast(1.0)
+                val x = { index: Int -> inset + (plot - 2 * inset) * index / hours.lastIndex.coerceAtLeast(1) }
+                val y = { celsius: Double -> tempBottom - (tempBottom - tempTop) * ((celsius - floor) / span).toFloat() }
+                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                drawLine(scheme.outline, Offset(0f, rainTop), Offset(plot, rainTop), 1.dp.toPx(), pathEffect = dash)
+                drawLine(scheme.outline, Offset(0f, rainBottom), Offset(plot, rainBottom), 1.dp.toPx())
+                val barWidth = minOf((plot - 2 * inset) / hours.size * 0.7f, 10.dp.toPx())
                 hours.forEachIndexed { index, hour ->
-                    val h = chartHeight * 0.45f * hour.precipitationProbability / 100f
+                    val bar = (rainHeight * hour.precipitationProbability / 100f).coerceAtLeast(1.dp.toPx())
                     drawRoundRect(
-                        bars.copy(alpha = 0.35f),
-                        topLeft = Offset(index * step + step * 0.2f, chartHeight - h),
-                        size = Size(step * 0.6f, h),
-                        cornerRadius = CornerRadius(step * 0.3f),
+                        scheme.primary.copy(alpha = if (hour.precipitationProbability >= LikelyRainPercent) 0.9f else 0.4f),
+                        topLeft = Offset(x(index) - barWidth / 2, rainBottom - bar),
+                        size = Size(barWidth, bar),
+                        cornerRadius = CornerRadius(2.dp.toPx()),
                     )
                 }
-                val path = Path()
-                hours.forEachIndexed { index, hour ->
-                    val x = index * step + step / 2
-                    val y = chartHeight * (0.9f - 0.75f * ((hour.temperatureC - low) / span).toFloat())
-                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                if (showRange && hasRange) {
+                    val band = Path().apply {
+                        range.forEachIndexed { index, step -> if (index == 0) moveTo(x(index), y(step.highC)) else lineTo(x(index), y(step.highC)) }
+                        range.indices.reversed().forEach { lineTo(x(it), y(range[it].lowC)) }
+                        close()
+                    }
+                    drawPath(band, scheme.tertiary.copy(alpha = 0.25f))
                 }
-                drawPath(path, line, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                val line = Path().apply {
+                    hours.forEachIndexed { index, hour -> if (index == 0) moveTo(x(index), y(hour.temperatureC)) else lineTo(x(index), y(hour.temperatureC)) }
+                }
+                drawPath(line, scheme.tertiary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                DrawCursor(x(at), y(hours[at].temperatureC), 0f, rainBottom, scheme.tertiary, scheme.surfaceContainer, picked != null)
+                listOf(highAt to true, lowAt to false).forEach { (index, above) ->
+                    val text = measurer.measure(temp(hours[index].temperatureC), pointStyle)
+                    val left = (x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width)
+                    val top = if (above) y(hours[index].temperatureC) - text.size.height - 10.dp.toPx() else y(hours[index].temperatureC) + 10.dp.toPx()
+                    drawRoundRect(
+                        scheme.surfaceContainer,
+                        topLeft = Offset(left - 4.dp.toPx(), top),
+                        size = Size(text.size.width + 8.dp.toPx(), text.size.height.toFloat()),
+                        cornerRadius = CornerRadius(6.dp.toPx()),
+                    )
+                    drawText(text, topLeft = Offset(left, top))
+                }
+                listOf("100%" to rainTop, "0%" to rainBottom).forEach { (label, level) ->
+                    val text = measurer.measure(label, labelStyle)
+                    drawText(text, topLeft = Offset(size.width - text.size.width, level - text.size.height / 2))
+                }
                 hours.forEachIndexed { index, hour ->
                     if (index % 3 == 0) {
                         val text = measurer.measure(HourText(hour.time, zone, is24Hour), labelStyle)
-                        drawText(text, topLeft = Offset(index * step + step / 2 - text.size.width / 2, size.height - text.size.height))
+                        drawText(text, topLeft = Offset((x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width), size.height - text.size.height))
                     }
                 }
+            }
+            if (hasRange) {
+                FilterChip(
+                    selected = showRange,
+                    onClick = { showRange = !showRange },
+                    label = { Text(stringResource(R.string.model_range)) },
+                    leadingIcon = if (showRange) {
+                        { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }

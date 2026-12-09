@@ -88,9 +88,8 @@
     <string name="feels_like_high_low">Feels like %1$s · High %2$s · Low %3$s</string>
     <string name="next_hour">Next hour</string>
     <string name="graph_heavy">Heavy</string>
-    <string name="graph_medium">Med</string>
+    <string name="graph_medium">Moderate</string>
     <string name="graph_light">Light</string>
-    <string name="graph_description">Rain intensity for the next 60 minutes. Peak: %1$s.</string>
     <string name="wind">Wind</string>
     <string name="wind_note">%1$s, gusts %2$d</string>
     <string name="humidity">Humidity</string>
@@ -102,6 +101,50 @@
         <item quantity="other">Next %1$d days</item>
     </plurals>
     <string name="past_weather">Past weather</string>
+    <string name="moment_feels">Feels like</string>
+    <string name="moment_daylight">Daylight</string>
+    <string name="moment_next_rain">Next rain</string>
+    <string name="moment_peak">Peak %1$s · %2$s</string>
+    <string name="moment_chance">%1$s · %2$d%% rain</string>
+    <string name="moment_peak_chance">Peak %1$s</string>
+    <string name="next_rain_dry">No rain likely in the next 48 hours.</string>
+    <string name="next_rain_all">Rain likely for the next 48 hours.</string>
+    <string name="next_rain_from">Rain likely from %1$s.</string>
+    <string name="next_rain_until">Rain likely until %1$s.</string>
+    <string name="uv_low_today">UV stays low for the rest of the day.</string>
+    <string name="uv_high_now">%1$s UV now. Cover up until %2$s.</string>
+    <string name="uv_reaches">UV reaches %1$d around %2$s.</string>
+    <string name="moment_feels_value">%1$s · feels %2$s · air %3$s</string>
+    <string name="feels_peak">Feels like %1$s now. Peak %2$s at %3$s.</string>
+    <string name="feels_down">Feels like %1$s now. Down to %2$s by %3$s.</string>
+    <string name="no_sun_times">No sunrise or sunset today.</string>
+    <string name="sunrise_in">Sunrise in %1$s.</string>
+    <string name="sunset_in">Sunset in %1$s.</string>
+    <string name="sunrise_tomorrow">Sunrise tomorrow at %1$s.</string>
+    <string name="moment_sun_value">%1$s · sun %2$d° above the horizon</string>
+    <string name="back_to_now">%1$s · Back to now</string>
+    <string name="air_quality">Air quality</string>
+    <string name="main_pollutant">Main pollutant %1$s</string>
+    <string name="air_note">European air quality index. A full bar is the start of the Poor band.</string>
+    <string name="moment_value" translatable="false">%1$s · %2$s · %3$s</string>
+    <string name="plus_hours" translatable="false">+%1$d h</string>
+    <string name="moment_uv_value" translatable="false">%1$s · UV %2$d · %3$s</string>
+    <string name="hours_minutes" translatable="false">%1$d h %2$d min</string>
+    <string name="micrograms" translatable="false">%1$d µg/m³</string>
+    <string-array name="pollutants" translatable="false">
+        <item>PM2.5</item>
+        <item>PM10</item>
+        <item>O₃</item>
+        <item>NO₂</item>
+    </string-array>
+    <string-array name="air_bands">
+        <item>Good</item>
+        <item>Fair</item>
+        <item>Moderate</item>
+        <item>Poor</item>
+        <item>Very poor</item>
+        <item>Extremely poor</item>
+    </string-array>
 
     <string name="no_forecast_for_day">No forecast for this day.</string>
     <string name="chance_of_rain">Chance of rain</string>
@@ -110,6 +153,13 @@
     <string name="sunrise">Sunrise</string>
     <string name="sunset">Sunset</string>
     <string name="temperature_and_rain">Temperature and chance of rain</string>
+    <string name="model_range">Model range</string>
+    <string name="day_high_low">High %1$s at %2$s · low %3$s at %4$s</string>
+    <string name="hour_value">%1$s · %2$s · %3$d%% rain</string>
+    <string name="hour_value_range">%1$s · %2$s (%3$s to %4$s) · %5$d%% rain</string>
+    <string name="this_day">This day</string>
+    <string name="usual">Usual</string>
+    <string name="clear_reading">Clear the reading</string>
     <string name="day_chart_description">Temperature from %1$s to %2$s, rain chance up to %3$d%%</string>
 
     <string name="confidence_high">High confidence</string>
@@ -135,7 +185,6 @@
         <item quantity="one">Based on %1$d year of ERA5 data</item>
         <item quantity="other">Based on %1$d years of ERA5 data</item>
     </plurals>
-    <string name="band_description">Range of possible temperatures through the day</string>
 
     <plurals name="history_no_data">
         <item quantity="one">No data for this date. Check your connection, or pick a date at least %1$d day ago.</item>
@@ -164,7 +213,7 @@
     <string name="dynamic_color">Dynamic color</string>
     <string name="dynamic_color_summary">Colors from your wallpaper</string>
     <string name="data_and_credits">Data and credits</string>
-    <string name="credit_forecasts">Forecasts, places and history</string>
+    <string name="credit_forecasts">Forecasts, air quality, places and history</string>
     <string name="credit_radar">Radar, satellite and warnings</string>
     <string name="credit_nowcast">Nordic rain nowcast</string>
     <string name="credit_map">Map</string>
@@ -218,6 +267,15 @@
     <string name="rain_alert">Rain alert</string>
     <string name="open_radar">Open radar</string>
     <string name="snooze_hour">Snooze 1 h</string>
+    <string name="snoozed_until">Rain alerts snoozed until %1$s</string>
+    <string name="undo">Undo</string>
+    <string name="severity_minor">Minor</string>
+    <string name="severity_moderate">Moderate</string>
+    <string name="severity_severe">Severe</string>
+    <string name="severity_extreme">Extreme</string>
+    <string name="alert_area">Area: %1$s</string>
+    <string name="show_details">Show details</string>
+    <string name="hide_details">Hide details</string>
     <string name="warning">Warning</string>
     <string name="until">Until %1$s</string>
     <string name="alert_window">%1$s %2$s</string>
