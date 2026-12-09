@@ -315,7 +315,6 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
     val rain = kind == momentCard.Rain
     val container by animateColorAsState(if (rain) scheme.primaryContainer else scheme.tertiaryContainer, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "container")
     val content by animateColorAsState(if (rain) scheme.onPrimaryContainer else scheme.onTertiaryContainer, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "content")
-    val accent = if (rain) scheme.primary else scheme.tertiary
     val at = (picked ?: chart.rest).coerceIn(0, chart.steps)
     val value = if (chart.steps == 0) chart.restText else picked?.let { chart.read(at) } ?: chart.restText
     val measurer = rememberTextMeasurer()
@@ -332,7 +331,7 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                         colors = IconButtonDefaults.filledIconToggleButtonColors(
                             containerColor = container,
                             contentColor = content,
-                            checkedContainerColor = accent,
+                            checkedContainerColor = content,
                             checkedContentColor = container,
                         ),
                         modifier = Modifier.semantics { role = Role.RadioButton },
@@ -364,7 +363,7 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                         val y = size.height * (1f - line)
                         drawLine(content.copy(alpha = 0.35f), Offset(0f, y), Offset(width, y), 1.dp.toPx(), pathEffect = dash)
                     }
-                    chart.draw(this, width, accent, content)
+                    chart.draw(this, width, content, content)
                     drawLine(content, Offset(0f, size.height), Offset(width, size.height), 2.dp.toPx())
                     chart.marks.forEach { (level, label) ->
                         val text = measurer.measure(label, markStyle)
