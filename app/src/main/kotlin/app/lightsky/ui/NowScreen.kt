@@ -66,7 +66,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -74,7 +73,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import android.content.res.Resources
@@ -130,10 +128,9 @@ fun NowScreen(
 ) {
     var placeSheet by rememberSaveable { mutableStateOf(false) }
     if (placeSheet) PlaceSheet(state.settings, onChoose, onSearch, onDismiss = { placeSheet = false })
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = {
@@ -164,7 +161,6 @@ fun NowScreen(
                         Icon(painterResource(R.drawable.ic_gear), contentDescription = stringResource(R.string.settings))
                     }
                 },
-                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
