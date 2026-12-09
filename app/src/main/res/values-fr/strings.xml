@@ -223,6 +223,8 @@
     <string name="radar_unavailable">Radar indisponible</string>
     <string name="temperature_unavailable">Température indisponible</string>
     <string name="around_you">Dans la zone autour de vous</string>
+    <string name="area_low">Min. %1$s</string>
+    <string name="area_high">Max. %1$s</string>
     <string name="check_connection">Vérifiez votre connexion et réessayez.</string>
     <string name="satellite_clouds">Nuages satellite</string>
     <string name="at_your_location">%1$s à votre position</string>

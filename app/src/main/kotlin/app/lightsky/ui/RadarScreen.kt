@@ -141,6 +141,7 @@ private val LayerIcons = listOf(R.drawable.ic_umbrella, R.drawable.ic_cloud, R.d
 private val ThumbInset = 2.dp
 private val TrackCorner = 8.dp
 private val RainBarsHeight = 20.dp
+private val TemperatureBarHeight = 44.dp
 private const val NowMinutes = 5
 private val CompactMapHeight = 560.dp
 private val Home = Offset(0.5f, 0.46f)
@@ -246,7 +247,7 @@ fun RadarScreen(
                     if (frame == null) TimelineSizer()
                     when {
                         frame != null -> {}
-                        layer == 2 && temperatures.isNotEmpty() -> TemperaturePanel(temperatures, unit, Modifier.matchParentSize())
+                        layer == 2 && temperatures.isNotEmpty() -> TemperaturePanel(temperatures, NearestTemperature(temperatures, center), unit, Modifier.matchParentSize())
                         layer == 2 && temperaturesLoading || layer != 2 && loading -> RadarPanelSkeleton()
                         else -> PanelHeader(
                             stringResource(if (layer == 2) R.string.temperature_unavailable else R.string.radar_unavailable),
@@ -351,27 +352,49 @@ private fun TimelineSizer() {
 }
 
 @Composable
-private fun TemperaturePanel(temperatures: List<gridTemperature>, unit: temperatureUnit, modifier: Modifier = Modifier) {
+private fun TemperaturePanel(temperatures: List<gridTemperature>, here: gridTemperature?, unit: temperatureUnit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
     val scale = TemperatureScale()
+    val range = TemperatureRange(temperatures)
     val low = temperatures.minOf { it.temperatureC }
     val high = temperatures.maxOf { it.temperatureC }
     val edge = MaterialTheme.typography.labelMedium
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Box(modifier) {
-        PanelHeader(stringResource(R.string.temperature_now), stringResource(R.string.around_you))
-        Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(FormatTemperature(low, unit), style = edge, color = muted)
-            Box(
-                Modifier.weight(1f).height(8.dp).background(
-                    Brush.horizontalGradient(listOf(TemperatureColor(low, scale), TemperatureColor(high, scale))),
-                    CircleShape,
-                ),
-            )
-            Text(FormatTemperature(high, unit), style = edge, color = muted)
+    Column(modifier) {
+        PanelHeader(stringResource(R.string.temperature_now), stringResource(R.string.around_you)) {
+            if (here != null) {
+                val value = FormatTemperature(here.temperatureC, unit)
+                val description = stringResource(R.string.at_your_location, value)
+                Surface(
+                    modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()).clearAndSetSemantics { contentDescription = description },
+                    shape = CircleShape,
+                    color = scheme.primaryContainer,
+                    contentColor = scheme.onPrimaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(value, style = MaterialTheme.typography.titleLargeEmphasized)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Canvas(Modifier.fillMaxWidth().height(TemperatureBarHeight).clearAndSetSemantics {}) {
+            val track = 16.dp.toPx()
+            val top = (size.height - track) / 2
+            val colors = listOf(TemperatureColor(low, range, scale), TemperatureColor(high, range, scale))
+            drawRoundRect(Brush.horizontalGradient(colors), Offset(0f, top), Size(size.width, track), CornerRadius(track / 2))
+            if (here != null) {
+                val handle = 4.dp.toPx()
+                val gap = 6.dp.toPx()
+                val share = if (high > low) ((here.temperatureC - low) / (high - low)).toFloat() else 0.5f
+                val x = handle / 2 + (size.width - handle) * share
+                drawRect(scheme.surfaceContainerLow, Offset(x - handle / 2 - gap, top), Size(handle + 2 * gap, track))
+                drawRoundRect(scheme.onSurface, Offset(x - handle / 2, 0f), Size(handle, size.height), CornerRadius(handle / 2))
+            }
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.area_low, FormatTemperature(low, unit)), style = edge, color = scheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Text(stringResource(R.string.area_high, FormatTemperature(high, unit)), style = edge, color = scheme.onSurfaceVariant)
         }
     }
 }

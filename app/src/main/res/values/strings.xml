@@ -232,6 +232,8 @@
     <string name="radar_unavailable">Radar unavailable</string>
     <string name="temperature_unavailable">Temperature unavailable</string>
     <string name="around_you">Across the area around you</string>
+    <string name="area_low">Low %1$s</string>
+    <string name="area_high">High %1$s</string>
     <string name="check_connection">Check your connection and try again.</string>
     <string name="satellite_clouds">Satellite clouds</string>
     <string name="at_your_location">%1$s at your location</string>

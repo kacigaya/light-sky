@@ -21,6 +21,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import app.lightsky.lightSkyApplication
 import org.maplibre.compose.expressions.dsl.asNumber
+import org.maplibre.compose.expressions.dsl.exponential
+import org.maplibre.compose.expressions.dsl.interpolate
+import org.maplibre.compose.expressions.dsl.zoom
 import org.maplibre.compose.map.CameraConstraints
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
@@ -102,8 +105,19 @@ fun TemperatureScale(): Pair<Color, Color> {
     return if (dark) scheme.primaryContainer to scheme.tertiaryContainer else scheme.primary to scheme.tertiary
 }
 
-fun TemperatureColor(celsius: Double, scale: Pair<Color, Color>): Color =
-    lerp(scale.first, scale.second, ((celsius - ColdC) / (WarmC - ColdC)).coerceIn(0.0, 1.0).toFloat())
+fun TemperatureRange(points: List<gridTemperature>): ClosedFloatingPointRange<Double> {
+    val low = points.minOf { it.temperatureC }
+    val high = points.maxOf { it.temperatureC }
+    val pad = ((MinSpanC - (high - low)) / 2).coerceAtLeast(0.0)
+    return (low - pad)..(high + pad)
+}
+
+fun TemperatureColor(celsius: Double, range: ClosedFloatingPointRange<Double>, scale: Pair<Color, Color>): Color =
+    lerp(scale.first, scale.second, ((celsius - range.start) / (range.endInclusive - range.start)).coerceIn(0.0, 1.0).toFloat())
+
+fun NearestTemperature(points: List<gridTemperature>, center: geoPoint?): gridTemperature? = center?.let { here ->
+    points.minByOrNull { hypot(it.point.latitude - here.latitude, it.point.longitude - here.longitude) }
+}
 
 @Composable
 fun LiveRadarMap(
@@ -159,7 +173,7 @@ fun LiveRadarMap(
         }
         val grid = if (temperatures.isNotEmpty()) rememberGeoJsonSource(GeoJsonData.Features(TemperatureFeatures(temperatures, center, scale, unit))) else null
         if (grid != null) {
-            CircleLayer(id = "temp-fill", source = grid, color = feature.get("color").convertToColor(), radius = const(56.dp), blur = const(1f), opacity = const(0.45f))
+            CircleLayer(id = "temp-fill", source = grid, color = feature.get("color").convertToColor(), radius = interpolate(exponential(2f), zoom(), 2 to const(2.dp), 12 to const(2036.dp)), blur = const(1f), opacity = const(0.45f))
         }
         if (center != null) {
             val here = rememberGeoJsonSource(GeoJsonData.Features(Point(Position(center.longitude, center.latitude))))
@@ -209,19 +223,18 @@ fun LiveRadarMap(
     )
 }
 
-private const val ColdC = -10.0
-private const val WarmC = 30.0
+private const val MinSpanC = 6.0
 
-private fun TemperatureFeatures(points: List<gridTemperature>, center: geoPoint?, scale: Pair<Color, Color>, unit: temperatureUnit) = FeatureCollection(
-    points.map { point ->
+private fun TemperatureFeatures(points: List<gridTemperature>, center: geoPoint?, scale: Pair<Color, Color>, unit: temperatureUnit) = TemperatureRange(points).let { range ->
+    FeatureCollection(points.map { point ->
         val rank = if (center == null) 0.0 else hypot(point.point.latitude - center.latitude, point.point.longitude - center.longitude)
         Feature(
             Point(Position(point.point.longitude, point.point.latitude)),
             buildJsonObject {
-                put("color", "#%06X".format(TemperatureColor(point.temperatureC, scale).toArgb() and 0xFFFFFF))
+                put("color", "#%06X".format(TemperatureColor(point.temperatureC, range, scale).toArgb() and 0xFFFFFF))
                 put("label", FormatTemperature(point.temperatureC, unit))
                 put("rank", rank)
             },
         )
-    },
-)
+    })
+}
