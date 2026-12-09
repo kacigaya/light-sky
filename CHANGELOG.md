@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 (2026-12-09)
+
+- Radar: the card and the map buttons no longer move when you change layers. The rain bars and the Now button line up with the timeline.
+- Radar times use the real clock, so an old frame no longer says "Now". The radar refreshes every 5 minutes while you look at it.
+- Temperature layer: readable in dark theme, with your temperature and the local low and high in the card.
+- Map place names are in the app language. Zoom stops before the map edge shows.
+- The map credits show briefly when the map opens, and Settings lists every source with a link.
+
 ## 0.5.0 (2026-12-09)
 
 - The Now card shows what matters at the moment: rain in the next hour, the next rain in 48 hours, UV, feels-like or daylight. Four buttons change it. Tap or drag a chart to read a value.
