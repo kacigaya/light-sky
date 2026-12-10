@@ -11,7 +11,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 - **Privacy.** Coordinates go only to the weather APIs, rounded to 3 decimals (about 100 m). Device location stays on the device. The User-Agent names the app only.
 - **Battery and data.** One forecast request per refresh and one air quality request per hour, HTTP caching, a disk copy of the last forecast, background work only for enabled alerts and widgets.
-- **Material 3 Expressive.** Faithful to `mockups/`. Dynamic color, light and dark themes, 200% text, TalkBack.
+- **Material 3 Expressive.** Faithful to the screenshot references in `app/src/test/screenshots/`. Dynamic color, light and dark themes, 200% text, TalkBack.
 
 ## Data sources
 
@@ -35,7 +35,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### M1 Typography and icons ✅
 - Allo variable font (OFL 1.1, verified), optical size per role, emphasized styles.
-- Own icon set (outline + tint), see `ICONS.md`.
+- Own icon set (outline + tint), see `docs/icons.md`.
 
 ### M2 Forecast data ✅ (P0)
 - HTTP client: HttpURLConnection, response cache, generic User-Agent, timeouts.
@@ -83,7 +83,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - R8 release build (44 MB), checked on the emulator.
 - Battery and data: refresh on open and resume only, lazy radar (5-minute refresh while visible), cached nowcast and forecast, constrained background work.
 - Background alerts use the last foreground location instead of background location access.
-- Documentation: README, `docs/architecture.md`, `ICONS.md`.
+- Documentation: README, `docs/architecture.md`, `docs/icons.md`.
 
 ### M11 Next ⏳
 - Translations: UI strings in resources, French first, per-app language on Android 13+. (P1) ✅
@@ -100,5 +100,5 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Day: day chips, one hourly chart with a model range overlay, usual range bars.
 - Radar: vertical layer toolbar, legend on top, rain at your location over the timeline, a Now button.
 - Alerts: snooze state with undo, warnings that open, alert levels with icons, recent alerts by day.
-- `mockups/interactive.html` is the prototype these changes came from.
+- `docs/mockups/interactive.html` is the prototype these changes came from.
 - Place sheet: the place name on Now opens a sheet with your places and a button to search; the search icon still opens the Places screen.

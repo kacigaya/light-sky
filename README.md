@@ -38,8 +38,8 @@
 
 | Now | Radar | Alerts |
 |---|---|---|
-| <img src="mockups/now-light.png" width="240" alt="Now screen, light theme"> | <img src="mockups/radar-light.png" width="240" alt="Radar screen, light theme"> | <img src="mockups/alerts-light.png" width="240" alt="Alerts screen, light theme"> |
-| <img src="mockups/now-dark.png" width="240" alt="Now screen, dark theme"> | <img src="mockups/radar-dark.png" width="240" alt="Radar screen, dark theme"> | <img src="mockups/alerts-dark.png" width="240" alt="Alerts screen, dark theme"> |
+| <img src="app/src/test/screenshots/now-light.png" width="240" alt="Now screen, light theme"> | <img src="app/src/test/screenshots/radar-light.png" width="240" alt="Radar screen, light theme"> | <img src="app/src/test/screenshots/alerts-light.png" width="240" alt="Alerts screen, light theme"> |
+| <img src="app/src/test/screenshots/now-dark.png" width="240" alt="Now screen, dark theme"> | <img src="app/src/test/screenshots/radar-dark.png" width="240" alt="Radar screen, dark theme"> | <img src="app/src/test/screenshots/alerts-dark.png" width="240" alt="Alerts screen, dark theme"> |
 
 </details>
 
@@ -69,7 +69,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <summary><b>Technical specifications</b></summary>
 
 - **Core platform**: Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.2, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
-- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3. Dynamic color (Material You) on Android 12+, Light Sky's own scheme otherwise. Light and dark themes. The Allo variable typeface (`res/font/allo_variable.ttf`, SIL Open Font License 1.1). An icon set drawn for Light Sky ([ICONS.md](ICONS.md)).
+- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3. Dynamic color (Material You) on Android 12+, Light Sky's own scheme otherwise. Light and dark themes. The Allo variable typeface (`res/font/allo_variable.ttf`, SIL Open Font License 1.1). An icon set drawn for Light Sky ([docs/icons.md](docs/icons.md)).
 - **Weather data**: [Open-Meteo](https://open-meteo.com) (forecast, places, ensemble, ERA5 archive), [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) (radar, satellite, nowcast, warnings), and [MET Norway](https://api.met.no) (Nordic nowcast). All free and keyless.
 - **Map**: [MapLibre Compose](https://github.com/maplibre/maplibre-compose) with [OpenFreeMap](https://openfreemap.org) styles.
 - **Storage**: DataStore for settings, places, and alert history. A disk cache for the last forecast and for history.
@@ -85,7 +85,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <summary><b>Project structure, tests, and release signing</b></summary>
 
 - Code: `app/src/main/kotlin/app/lightsky/` has `domain/` (shared types and pure logic), `data/` (API clients, caches, settings, location), `work/` (alert workers), and `ui/` (Compose screens, the view model, and the widget). [docs/architecture.md](docs/architecture.md) explains the data flow, the nowcast, and the caching.
-- Tests: `:app:testDebugUnitTest` runs the unit tests, the screenshot tests, and the accessibility tests. The unit tests use real API responses recorded in `app/src/test/resources/`. The screenshot tests use Robolectric and Roborazzi, and compare the screens and the widget with the images in `mockups/`. To record new images after an intended change, add `-Proborazzi.test.record=true`.
+- Tests: `:app:testDebugUnitTest` runs the unit tests, the screenshot tests, and the accessibility tests. The unit tests use real API responses recorded in `app/src/test/resources/`. The screenshot tests use Robolectric and Roborazzi, and compare the screens and the widget with the images in `app/src/test/screenshots/`. To record new images after an intended change, add `-Proborazzi.test.record=true`.
 - Release builds: `./gradlew :app:assembleRelease` shrinks the app with R8. Set `LIGHTSKY_KEYSTORE`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, and `LIGHTSKY_KEY_PASSWORD` to sign it. If any value is missing, the release APK stays unsigned. Keep keys outside the repository.
 - CI: `.github/workflows/ci.yml` runs the unit tests, the screenshot tests, lint, and the debug build on each pull request and each push to `main`.
 - Releases: `.github/workflows/release.yml` publishes a GitHub release when you push a `v<version>` tag. Versions `0.x` and versions with a `-` become pre-releases. To release:
@@ -102,22 +102,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 
 <h2 id="privacy"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-privacy.svg"><img src="assets/readme/light/h-privacy.svg" alt="Privacy"></picture></h2>
 
-- No account, no analytics, no ads.
-- Light Sky has no server. Your phone talks to the weather services directly.
-- Location is approximate and used only while the app is open. Light Sky never asks for background location. Background alerts use your chosen place, or the last location from when the app was open.
-- Coordinates are rounded to about 100 m before they leave your phone. The temperature map asks for a grid snapped to 0.25°, so that request never contains your position.
-- Places, settings, and alert history stay on your phone. Android cloud backup is off.
-
-The app sends requests to these services only:
-
-| Service | Use | Data sent |
-|---|---|---|
-| [Open-Meteo](https://open-meteo.com) | Forecast, place search, temperature map, forecast confidence, past weather | Rounded coordinates, the place names you search, and dates for past weather |
-| [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) (`api.librewxr.net`) | Radar and satellite map, minute nowcast, warnings | Rounded coordinates, and the map tiles you view |
-| [MET Norway](https://api.met.no) | Minute nowcast in the Nordics | Rounded coordinates, only inside its radar area |
-| [OpenFreeMap](https://openfreemap.org) | Base map | The map tiles you view |
-
-Every request carries the User-Agent `LightSky/<version> (Android; open source)`, with no personal data.
+No account, no analytics, no ads, and no server. [PRIVACY.md](PRIVACY.md) lists what the app keeps on your phone and what it sends to each service.
 
 <h2 id="faq"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-faq.svg"><img src="assets/readme/light/h-faq.svg" alt="FAQ"></picture></h2>
 

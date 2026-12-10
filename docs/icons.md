@@ -37,7 +37,7 @@ cd tools/icons && npm install && npm run build
 
 ## Hero drawings
 
-`npm run hero` writes `build/hero.json`, static SVGs in `build/hero/` and `app/src/main/kotlin/app/lightsky/ui/HeroIconData.kt`. `ui/HeroIcon.kt` draws and animates the parts (`HeroMotion`); `mockups/interactive.html` embeds the JSON. The user asked on 2026-12-08 for a bigger, animated hero icon without the `MaterialShapes` container.
+`npm run hero` writes `build/hero.json`, static SVGs in `build/hero/` and `app/src/main/kotlin/app/lightsky/ui/HeroIconData.kt`. `ui/HeroIcon.kt` draws and animates the parts (`HeroMotion`); `docs/mockups/interactive.html` embeds the JSON. The user asked on 2026-12-08 for a bigger, animated hero icon without the `MaterialShapes` container.
 
 - Same 24-unit geometry at scale 5. An icon is a list of parts, so that parts move separately. A part has classes `c`, ink `i`, tone `t`, halo `h`, transform origin `o` and animation delay `d` (seconds).
 - Halo: a front part carries its body grown by stroke / 2 + gap, painted in the surface colour. It replaces the static `shield` cut, so the gap stays right while parts move. It needs a known background colour.
