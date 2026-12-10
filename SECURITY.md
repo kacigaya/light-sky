@@ -7,8 +7,7 @@ Light Sky is in pre-release (`0.x`). Only the newest release gets fixes. Update 
 ## Report a vulnerability
 
 1. Do not put the details of a vulnerability in a public issue.
-2. Open an [issue](https://github.com/kacigaya/light-sky/issues/new) that asks for a private contact. Write only that you found a security problem.
-3. Send the details through the private contact that you get.
+2. Open a [private vulnerability report](https://github.com/kacigaya/light-sky/security/advisories/new) on GitHub.
 
 Include the app version, the Android version, the steps to reproduce, and the effect.
 
