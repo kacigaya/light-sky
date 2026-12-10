@@ -71,7 +71,7 @@ class mockupScreenshotTest {
         }
         before()
         compose.onRoot().captureRoboImage(
-            "../mockups/$name.png",
+            "src/test/screenshots/$name.png",
             roborazziOptions = RoborazziOptions(
                 compareOptions = RoborazziOptions.CompareOptions(
                     outputDirectoryPath = "build/outputs/roborazzi",

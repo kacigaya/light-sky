@@ -11,7 +11,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 - **Privacy.** Coordinates go only to the weather APIs, rounded to 3 decimals (about 100 m). Device location stays on the device. The User-Agent names the app only.
 - **Battery and data.** One forecast request per refresh and one air quality request per hour, HTTP caching, a disk copy of the last forecast, background work only for enabled alerts and widgets.
-- **Material 3 Expressive.** Faithful to `mockups/`. Dynamic color, light and dark themes, 200% text, TalkBack.
+- **Material 3 Expressive.** Faithful to the screenshot references in `app/src/test/screenshots/`. Dynamic color, light and dark themes, 200% text, TalkBack.
 
 ## Data sources
 
@@ -100,5 +100,5 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Day: day chips, one hourly chart with a model range overlay, usual range bars.
 - Radar: vertical layer toolbar, legend on top, rain at your location over the timeline, a Now button.
 - Alerts: snooze state with undo, warnings that open, alert levels with icons, recent alerts by day.
-- `mockups/interactive.html` is the prototype these changes came from.
+- `docs/mockups/interactive.html` is the prototype these changes came from.
 - Place sheet: the place name on Now opens a sheet with your places and a button to search; the search icon still opens the Places screen.

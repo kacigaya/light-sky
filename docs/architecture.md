@@ -58,7 +58,7 @@ The points are linearly interpolated to minutes. The UI and the alert worker use
 `./gradlew :app:testDebugUnitTest` runs:
 
 - **Unit tests** for parsers, caches, nowcast math, alert rules and formatting. They use real API responses recorded in `app/src/test/resources/`, and never touch the network.
-- **Screenshot tests** (Roborazzi under Robolectric). They compare the screens and the widget against `mockups/*.png` in light, dark, 200% text and French. MapLibre cannot render under Robolectric, so the radar test draws `SampleRadarMap` in its place.
+- **Screenshot tests** (Roborazzi under Robolectric). They compare the screens and the widget against `app/src/test/screenshots/*.png` in light, dark, 200% text and French. MapLibre cannot render under Robolectric, so the radar test draws `SampleRadarMap` in its place.
 - **Accessibility tests**, which check that every clickable element on every screen has a label.
 
 To record the screenshots again: `./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true`.

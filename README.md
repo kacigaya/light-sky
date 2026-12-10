@@ -38,8 +38,8 @@
 
 | Now | Radar | Alerts |
 |---|---|---|
-| <img src="mockups/now-light.png" width="240" alt="Now screen, light theme"> | <img src="mockups/radar-light.png" width="240" alt="Radar screen, light theme"> | <img src="mockups/alerts-light.png" width="240" alt="Alerts screen, light theme"> |
-| <img src="mockups/now-dark.png" width="240" alt="Now screen, dark theme"> | <img src="mockups/radar-dark.png" width="240" alt="Radar screen, dark theme"> | <img src="mockups/alerts-dark.png" width="240" alt="Alerts screen, dark theme"> |
+| <img src="app/src/test/screenshots/now-light.png" width="240" alt="Now screen, light theme"> | <img src="app/src/test/screenshots/radar-light.png" width="240" alt="Radar screen, light theme"> | <img src="app/src/test/screenshots/alerts-light.png" width="240" alt="Alerts screen, light theme"> |
+| <img src="app/src/test/screenshots/now-dark.png" width="240" alt="Now screen, dark theme"> | <img src="app/src/test/screenshots/radar-dark.png" width="240" alt="Radar screen, dark theme"> | <img src="app/src/test/screenshots/alerts-dark.png" width="240" alt="Alerts screen, dark theme"> |
 
 </details>
 
@@ -85,7 +85,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <summary><b>Project structure, tests, and release signing</b></summary>
 
 - Code: `app/src/main/kotlin/app/lightsky/` has `domain/` (shared types and pure logic), `data/` (API clients, caches, settings, location), `work/` (alert workers), and `ui/` (Compose screens, the view model, and the widget). [docs/architecture.md](docs/architecture.md) explains the data flow, the nowcast, and the caching.
-- Tests: `:app:testDebugUnitTest` runs the unit tests, the screenshot tests, and the accessibility tests. The unit tests use real API responses recorded in `app/src/test/resources/`. The screenshot tests use Robolectric and Roborazzi, and compare the screens and the widget with the images in `mockups/`. To record new images after an intended change, add `-Proborazzi.test.record=true`.
+- Tests: `:app:testDebugUnitTest` runs the unit tests, the screenshot tests, and the accessibility tests. The unit tests use real API responses recorded in `app/src/test/resources/`. The screenshot tests use Robolectric and Roborazzi, and compare the screens and the widget with the images in `app/src/test/screenshots/`. To record new images after an intended change, add `-Proborazzi.test.record=true`.
 - Release builds: `./gradlew :app:assembleRelease` shrinks the app with R8. Set `LIGHTSKY_KEYSTORE`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, and `LIGHTSKY_KEY_PASSWORD` to sign it. If any value is missing, the release APK stays unsigned. Keep keys outside the repository.
 - CI: `.github/workflows/ci.yml` runs the unit tests, the screenshot tests, lint, and the debug build on each pull request and each push to `main`.
 - Releases: `.github/workflows/release.yml` publishes a GitHub release when you push a `v<version>` tag. Versions `0.x` and versions with a `-` become pre-releases. To release:

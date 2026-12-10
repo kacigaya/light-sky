@@ -49,7 +49,7 @@ class widgetScreenshotTest {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         bitmap.captureRoboImage(
-            "../mockups/$name.png",
+            "src/test/screenshots/$name.png",
             roborazziOptions = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = "build/outputs/roborazzi", imageComparator = SimpleImageComparator(maxDistance = 0.02f))),
         )
     }
