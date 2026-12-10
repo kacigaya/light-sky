@@ -69,7 +69,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <summary><b>Technical specifications</b></summary>
 
 - **Core platform**: Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.2, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
-- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3. Dynamic color (Material You) on Android 12+, Light Sky's own scheme otherwise. Light and dark themes. The Allo variable typeface (`res/font/allo_variable.ttf`, SIL Open Font License 1.1). An icon set drawn for Light Sky ([ICONS.md](ICONS.md)).
+- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3. Dynamic color (Material You) on Android 12+, Light Sky's own scheme otherwise. Light and dark themes. The Allo variable typeface (`res/font/allo_variable.ttf`, SIL Open Font License 1.1). An icon set drawn for Light Sky ([docs/icons.md](docs/icons.md)).
 - **Weather data**: [Open-Meteo](https://open-meteo.com) (forecast, places, ensemble, ERA5 archive), [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) (radar, satellite, nowcast, warnings), and [MET Norway](https://api.met.no) (Nordic nowcast). All free and keyless.
 - **Map**: [MapLibre Compose](https://github.com/maplibre/maplibre-compose) with [OpenFreeMap](https://openfreemap.org) styles.
 - **Storage**: DataStore for settings, places, and alert history. A disk cache for the last forecast and for history.

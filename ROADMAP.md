@@ -35,7 +35,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### M1 Typography and icons ✅
 - Allo variable font (OFL 1.1, verified), optical size per role, emphasized styles.
-- Own icon set (outline + tint), see `ICONS.md`.
+- Own icon set (outline + tint), see `docs/icons.md`.
 
 ### M2 Forecast data ✅ (P0)
 - HTTP client: HttpURLConnection, response cache, generic User-Agent, timeouts.
@@ -83,7 +83,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - R8 release build (44 MB), checked on the emulator.
 - Battery and data: refresh on open and resume only, lazy radar (5-minute refresh while visible), cached nowcast and forecast, constrained background work.
 - Background alerts use the last foreground location instead of background location access.
-- Documentation: README, `docs/architecture.md`, `ICONS.md`.
+- Documentation: README, `docs/architecture.md`, `docs/icons.md`.
 
 ### M11 Next ⏳
 - Translations: UI strings in resources, French first, per-app language on Android 13+. (P1) ✅
