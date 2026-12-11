@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 (2026-12-11)
+
+- Tapping the city search field now opens the keyboard.
+
 ## 0.5.1 (2026-12-09)
 
 - Radar: the card and the map buttons no longer move when you change layers. The rain bars and the Now button line up with the timeline.
