@@ -1,0 +1,40 @@
+package app.lightsky.ui
+
+import android.view.inputmethod.InputMethodManager
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performTouchInput
+import app.lightsky.ui.theme.LightSkyTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "en-rGB-w412dp-h915dp-xxhdpi")
+class placesScreenTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun TappingSearchOpensKeyboard() {
+        compose.setContent {
+            LightSkyTheme(darkTheme = false, dynamicColor = false) {
+                PlacesScreen(SampleSettings, emptyList(), onSearch = {}, onChoose = {}, onRemove = {}, onBack = {})
+            }
+        }
+
+        val searchField = compose.onNode(hasSetTextAction())
+        searchField.performTouchInput { click() }
+        searchField.assertIsFocused()
+        val keyboard = shadowOf(compose.activity.getSystemService(InputMethodManager::class.java))
+        compose.waitUntil(2_000) { keyboard.isSoftInputVisible }
+    }
+}

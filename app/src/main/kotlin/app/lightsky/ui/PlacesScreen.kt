@@ -17,20 +17,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +43,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
 import app.lightsky.domain.appSettings
@@ -61,7 +66,6 @@ fun PlacesScreen(
     searching: Boolean = false,
 ) {
     val text = rememberTextFieldState()
-    val searchState = rememberSearchBarState()
     var typing by remember { mutableStateOf(false) }
     LaunchedEffect(text) {
         snapshotFlow { text.text.toString() }.collectLatest {
@@ -84,22 +88,28 @@ fun PlacesScreen(
         },
     ) { padding ->
         LazyColumn(
+            modifier = Modifier.imePadding(),
             contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), end = 16.dp, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {
-                SearchBar(
-                    state = searchState,
-                    inputField = {
-                        SearchBarDefaults.InputField(
-                            textFieldState = text,
-                            searchBarState = searchState,
-                            onSearch = onSearch,
-                            placeholder = { Text(stringResource(R.string.search_city)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                val searchLabel = stringResource(R.string.search_city)
+                val searchColors = SearchBarDefaults.colors()
+                TextField(
+                    state = text,
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = searchLabel },
+                    placeholder = { Text(searchLabel) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    onKeyboardAction = { onSearch(text.text.toString()) },
+                    shape = SearchBarDefaults.inputFieldShape,
+                    colors = searchColors.inputFieldColors.copy(
+                        focusedContainerColor = searchColors.containerColor,
+                        unfocusedContainerColor = searchColors.containerColor,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
                 )
             }
             if (query) {

@@ -4,8 +4,8 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 
 ## Toolchain
 
-- Gradle wrapper 9.9.2, AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, JDK 21.
-- Compose BOM 2026.11.01, which resolves `androidx.compose.material3:material3` to 1.5.0.
+- Gradle wrapper 9.9.3, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, JDK 21.
+- Compose BOM 2026.12.00, which resolves `androidx.compose.material3:material3` to 1.5.0.
 - Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties` (not committed). A git worktree has no `local.properties`; run Gradle there with `ANDROID_HOME` set. The app compiles against `android-37.2`. `minSdk` is 26.
 - Host-specific setup (aarch64 Linux, emulators, manual baseline profile) is in `CONTRIBUTING.md`.
 
