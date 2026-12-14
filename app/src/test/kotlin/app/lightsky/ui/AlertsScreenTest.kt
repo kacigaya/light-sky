@@ -19,12 +19,12 @@ class alertsScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun Show(rates: List<Float>) = compose.setContent {
+    private fun Show(rates: List<Float>, alerts: List<app.lightsky.domain.weatherAlert> = emptyList()) = compose.setContent {
         LightSkyTheme(darkTheme = false, dynamicColor = false) {
             AlertsScreen(
                 placeTitle = "Kreuzberg, Berlin",
                 nowcast = SampleNowcast.copy(ratesMmPerHour = rates),
-                alerts = emptyList(),
+                alerts = alerts,
                 settings = SampleSettings.alerts,
                 recent = emptyList(),
                 onSettingsChange = {},
@@ -45,6 +45,13 @@ class alertsScreenTest {
     fun MissingRainDataIsNotAllClear() {
         Show(emptyList())
         compose.onNodeWithText("No rain data for the next hour.").assertExists()
+        compose.onAllNodesWithText("No alerts right now").assertCountEquals(0)
+    }
+
+    @Test
+    fun DryHourWithWarningKeepsTheRainCard() {
+        Show(List(61) { 0f }, SampleAlerts)
+        compose.onNodeWithText("No rain for the next hour.").assertExists()
         compose.onAllNodesWithText("No alerts right now").assertCountEquals(0)
     }
 }

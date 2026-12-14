@@ -49,6 +49,7 @@ internal val summaryMinuteKey = intPreferencesKey("summaryMinute")
 internal val savedPlacesKey = stringPreferencesKey("savedPlaces")
 internal val selectedPlaceKey = stringPreferencesKey("selectedPlace")
 internal val lastDevicePointKey = stringPreferencesKey("lastDevicePoint")
+internal val notificationsAskedKey = booleanPreferencesKey("notificationsAsked")
 
 private val settingsJson = Json { ignoreUnknownKeys = true }
 
@@ -77,6 +78,10 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
     }
 
     val lastDevicePoint: Flow<geoPoint?> = dataStore.data.map { ReadDevicePoint(it[lastDevicePointKey]) }
+
+    val notificationsAsked: Flow<Boolean> = dataStore.data.map { it[notificationsAskedKey] ?: false }
+
+    suspend fun MarkNotificationsAsked() = dataStore.edit { it[notificationsAskedKey] = true }
 
     suspend fun SaveDevicePoint(point: geoPoint) = dataStore.edit {
         it[lastDevicePointKey] = "${RoundedCoordinate(point.latitude)},${RoundedCoordinate(point.longitude)}"

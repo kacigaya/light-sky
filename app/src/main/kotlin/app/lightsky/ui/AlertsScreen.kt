@@ -152,16 +152,16 @@ fun AlertsScreen(
                     nowcast?.let {
                         val next = NextHour(it.ratesMmPerHour)
                         val snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) }
-                        val dry = next == nextHour.dry
-                        when {
-                            !dry || snoozedUntil != null -> RainAlertCard(
+                        if (next == nextHour.dry && snoozedUntil == null && alerts.isEmpty()) {
+                            AllClearCard(placeTitle, onOpenRadar)
+                        } else {
+                            RainAlertCard(
                                 summary = NextHourText(res, next),
                                 snoozedUntil = snoozedUntil,
                                 onOpenRadar = onOpenRadar,
                                 onSnooze = onSnooze,
                                 onUndo = { onSettingsChange(settings.copy(snoozedUntil = null)) },
                             )
-                            alerts.isEmpty() -> AllClearCard(placeTitle, onOpenRadar)
                         }
                     }
                     if (nowcast == null && loading) RainCardSkeleton()

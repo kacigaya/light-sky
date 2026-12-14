@@ -108,4 +108,14 @@ class settingsStoreTest {
             assertNull(store.lastDevicePoint.first())
         }
     }
+
+    @Test
+    fun RemembersThatNotificationsWereAsked() = runTest {
+        val store = settingsStore(PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            folder.root.resolve("settings.preferences_pb")
+        })
+        assertEquals(false, store.notificationsAsked.first())
+        store.MarkNotificationsAsked()
+        assertEquals(true, store.notificationsAsked.first())
+    }
 }

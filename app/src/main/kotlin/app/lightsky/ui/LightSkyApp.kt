@@ -177,7 +177,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val activity = LocalActivity.current
     val dayMetadata = remember { mutableMapOf<Long, Map<String, Any>>() }
     var notificationsBlocked by remember { mutableStateOf(false) }
-    var askedNotifications by rememberSaveable { mutableStateOf(false) }
+    val askedNotifications by viewModel.notificationsAsked.collectAsStateWithLifecycle()
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsBlocked = !CanNotify(context) }
     val openNotificationSettings = {
         runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
@@ -188,7 +188,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         val rationale = activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
         if (needsPermission && (!askedNotifications || rationale)) {
-            askedNotifications = true
+            viewModel.MarkNotificationsAsked()
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             openNotificationSettings()
@@ -199,7 +199,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         if (wantsAny && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            askedNotifications = true
+            viewModel.MarkNotificationsAsked()
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         viewModel.UpdateAlerts(alerts)
