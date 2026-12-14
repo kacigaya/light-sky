@@ -142,6 +142,7 @@
     <string name="strongest_wind">Vent maximal</string>
     <string name="sunrise">Lever du soleil</string>
     <string name="sunset">Coucher du soleil</string>
+    <string name="temperature_and_rain">Température et risque de pluie</string>
     <string name="model_range">Fourchette des modèles</string>
     <string name="day_high_low">Max %1$s à %2$s · min %3$s à %4$s</string>
     <string name="hour_value">%1$s · %2$s · %3$d %% de pluie</string>
@@ -258,7 +259,7 @@
     <string name="alert_severe">Vigilance météo</string>
     <string name="alert_severe_summary">Avertissements officiels pour votre zone</string>
     <string name="alert_daily">Résumé quotidien</string>
-    <string name="alert_daily_summary">Chaque matin à %1$s</string>
+    <string name="alert_daily_summary">Chaque matin à 07:00</string>
     <string name="sensitivity_any">Toute pluie</string>
     <string name="sensitivity_moderate">Modérée</string>
     <string name="sensitivity_heavy">Forte</string>
@@ -288,34 +289,4 @@
     <string name="notification_daily">Aujourd’hui : %1$s, max. %2$s, min. %3$s. %4$s</string>
 
     <string name="widget_choose_place">Ouvrez Light Sky pour choisir un lieu</string>
-    <string name="next_24_hours">Prochaines 24 heures</string>
-    <string name="gusts">Rafales</string>
-    <string name="chart_metric">Graphique</string>
-    <string name="uv_protection">Protection nécessaire dès l’indice UV 3</string>
-    <string name="day_wind_peak">Vent maximal %1$s à %2$s · rafales %3$d</string>
-    <string name="hour_wind_value">%1$s · %2$s %3$s, rafales %4$d</string>
-    <string name="day_uv_peak">UV maximal %1$d à %2$s · %3$s</string>
-    <string name="day_uv_none">Pas d’UV ce jour-là</string>
-    <string name="day_wind_description">Vent jusqu’à %1$s, rafales jusqu’à %2$s</string>
-    <string name="day_uv_description">Indice UV jusqu’à %1$d</string>
-    <string name="highest_at">Maximum à %1$s</string>
-    <string name="mostly_between">Surtout de %1$s à %2$s</string>
-    <string name="none_expected">Aucune prévue</string>
-    <string name="wind_peak_note">%1$s · rafales %2$d</string>
-    <string name="sun_times">Lever %1$s · coucher %2$s</string>
-    <string name="rain_reaches_you">La pluie arrive dans %1$d min</string>
-    <string name="forecast_tag">Prévision</string>
-    <string name="full_map_show">Afficher toute la carte</string>
-    <string name="full_map_hide">Afficher les commandes de la carte</string>
-    <string name="legend_values">Faible : moins de %1$s. Forte : plus de %2$s.</string>
-    <string name="notifications_off">Les notifications sont désactivées</string>
-    <string name="notifications_off_text">Light Sky ne peut pas envoyer d’alertes tant que les notifications ne sont pas autorisées.</string>
-    <string name="allow_notifications">Autoriser les notifications</string>
-    <string name="all_clear">Aucune alerte pour le moment</string>
-    <string name="all_clear_text">Pas de pluie dans l’heure. Aucune vigilance pour %1$s.</string>
-    <string name="show_older_alerts">Afficher les alertes plus anciennes</string>
-    <string name="hide_older_alerts">Masquer les alertes plus anciennes</string>
-    <string name="send_at">Envoyer à</string>
-    <string name="summary_earlier">30 minutes plus tôt</string>
-    <string name="summary_later">30 minutes plus tard</string>
 </resources>

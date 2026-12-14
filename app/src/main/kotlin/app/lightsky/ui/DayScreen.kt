@@ -59,26 +59,8 @@ import app.lightsky.domain.appSettings
 import app.lightsky.domain.climateNormal
 import app.lightsky.domain.forecastUncertainty
 import app.lightsky.domain.hourForecast
-import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.LayoutDirection
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -113,25 +95,7 @@ fun DayScreen(
         }
         val units = state.settings
         val hours = forecast.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == date }
-        val dates = forecast.daily.map { it.date }
-        val swipe = 56.dp
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val goTo by rememberUpdatedState(onDay)
         LazyColumn(
-            modifier = Modifier.pointerInput(date, dates, rtl) {
-                var total = 0f
-                detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
-                    val step = when {
-                        total < -swipe.toPx() -> 1
-                        total > swipe.toPx() -> -1
-                        else -> 0
-                    } * if (rtl) -1 else 1
-                    if (step != 0) dates.getOrNull(dates.indexOf(date) + step)?.let(goTo)
-                }) { change, amount ->
-                    change.consume()
-                    total += amount
-                }
-            },
             contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding() + 8.dp, end = 16.dp, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
@@ -180,81 +144,20 @@ fun DayScreen(
             }
             normal?.let { item { NormalCard(it, day.maxC, units.temperature, forecastLowC = day.minC) } }
             item {
-                val clock = { time: Instant -> ClockText(time, forecast.zone, is24Hour) }
-                val rainPeak = hours.maxByOrNull { it.precipitationProbability }?.takeIf { it.precipitationProbability > 0 }
-                val likely = hours.filter { it.precipitationProbability >= LikelyRainPercent }
-                val gale = hours.maxByOrNull { it.windSpeedKmh }?.takeIf { it.windSpeedKmh > 0 }
-                val sunPeak = hours.maxByOrNull { it.uvIndex }?.takeIf { it.uvIndex >= 0.5 }
                 val tiles = listOf(
-                    factTile(R.drawable.ic_umbrella, res.getString(R.string.chance_of_rain), "${day.precipitationProbability}%", rainPeak?.let { res.getString(R.string.highest_at, clock(it.time)) }),
-                    factTile(
-                        R.drawable.ic_droplet,
-                        res.getString(R.string.precipitation),
-                        FormatPrecipitation(day.precipitationSumMm, units.precipitation),
-                        when {
-                            day.precipitationSumMm <= 0.0 -> res.getString(R.string.none_expected)
-                            likely.isNotEmpty() -> res.getString(R.string.mostly_between, clock(likely.first().time), clock(likely.last().time.plusSeconds(3600)))
-                            else -> null
-                        },
-                    ),
-                    factTile(R.drawable.ic_wind, res.getString(R.string.strongest_wind), FormatSpeed(day.windMaxKmh, units.wind), gale?.let { res.getString(R.string.wind_peak_note, clock(it.time), SpeedNumber(it.windGustKmh, units.wind)) }),
-                    factTile(R.drawable.ic_sun, res.getString(R.string.uv_index), "${day.uvIndexMax.toInt()} · ${UvLabel(res, day.uvIndexMax)}", sunPeak?.let { res.getString(R.string.highest_at, clock(it.time)) }),
+                    Triple(R.drawable.ic_umbrella, res.getString(R.string.chance_of_rain), "${day.precipitationProbability}%"),
+                    Triple(R.drawable.ic_droplet, res.getString(R.string.precipitation), FormatPrecipitation(day.precipitationSumMm, units.precipitation)),
+                    Triple(R.drawable.ic_wind, res.getString(R.string.strongest_wind), FormatSpeed(day.windMaxKmh, units.wind)),
+                    Triple(R.drawable.ic_sun, res.getString(R.string.uv_index), "${day.uvIndexMax.toInt()} · ${UvLabel(res, day.uvIndexMax)}"),
+                    Triple(R.drawable.ic_sunrise, res.getString(R.string.sunrise), day.sunrise?.let { ClockText(it, forecast.zone, is24Hour) } ?: "—"),
+                    Triple(R.drawable.ic_sunset, res.getString(R.string.sunset), day.sunset?.let { ClockText(it, forecast.zone, is24Hour) } ?: "—"),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tiles.chunked(2).forEach { row ->
                         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { FactTile(it.icon, it.label, it.value, Modifier.weight(1f).fillMaxHeight(), it.note) }
+                            row.forEach { (icon, label, value) -> FactTile(icon, label, value, Modifier.weight(1f).fillMaxHeight()) }
                         }
                     }
-                    DaylightTile(day.sunrise, day.sunset, forecast.current.time, clock)
-                }
-            }
-        }
-    }
-}
-
-private data class factTile(val icon: Int, val label: String, val value: String, val note: String?)
-
-@Composable
-private fun DaylightTile(sunrise: Instant?, sunset: Instant?, now: Instant, clock: (Instant) -> String) {
-    val scheme = MaterialTheme.colorScheme
-    val length = if (sunrise != null && sunset != null) Duration.between(sunrise, sunset) else null
-    Surface(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.largeIncreased,
-        color = scheme.surfaceContainer,
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(painterResource(R.drawable.ic_sunrise), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
-                    Text(stringResource(R.string.moment_daylight), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
-                }
-                Text(length?.let { stringResource(R.string.hours_minutes, it.toHours().toInt(), (it.toMinutes() % 60).toInt()) } ?: "—", style = MaterialTheme.typography.titleLargeEmphasized)
-                if (sunrise != null && sunset != null) {
-                    Text(stringResource(R.string.sun_times, clock(sunrise), clock(sunset)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                }
-            }
-            if (sunrise != null && sunset != null) {
-                val share = (now.epochSecond - sunrise.epochSecond).toFloat() / (sunset.epochSecond - sunrise.epochSecond)
-                Canvas(Modifier.size(width = 104.dp, height = 58.dp).clearAndSetSemantics {}) {
-                    val stroke = 3.dp.toPx()
-                    val radius = size.width / 2 - 8.dp.toPx()
-                    val base = size.height - 4.dp.toPx()
-                    drawLine(scheme.outlineVariant, Offset(0f, base), Offset(size.width, base), 2.dp.toPx(), cap = StrokeCap.Round)
-                    drawArc(
-                        scheme.tertiary,
-                        180f,
-                        180f,
-                        useCenter = false,
-                        topLeft = Offset(center.x - radius, base - radius),
-                        size = Size(radius * 2, radius * 2),
-                        style = Stroke(stroke, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 6.dp.toPx()))),
-                    )
-                    if (share in 0f..1f) {
-                        val angle = PI * share
-                        drawCircle(scheme.tertiary, 6.dp.toPx(), Offset(center.x - radius * cos(angle).toFloat(), base - radius * sin(angle).toFloat()))
-                    }
                 }
             }
         }
@@ -262,7 +165,7 @@ private fun DaylightTile(sunrise: Instant?, sunset: Instant?, now: Instant, cloc
 }
 
 @Composable
-fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modifier, note: String? = null) {
+fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.largeIncreased,
@@ -274,80 +177,43 @@ fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modif
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(value, style = MaterialTheme.typography.titleLargeEmphasized)
-            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 private val ChartGutter = 36.dp
-private val MetricIconsWidth = 400.dp
-private val Metrics = listOf(
-    R.string.temperature to R.drawable.ic_thermometer,
-    R.string.wind to R.drawable.ic_wind,
-    R.string.uv_index to R.drawable.ic_sun,
-)
-private const val TemperatureChart = 0
-private const val WindChart = 1
-private const val UvChart = 2
-private const val UvProtection = 3.0
 
 @Composable
 private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>, zone: ZoneId, units: appSettings, is24Hour: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val res = LocalResources.current
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = scheme.onSurfaceVariant)
     val pointStyle = MaterialTheme.typography.labelMediumEmphasized.copy(color = scheme.onSurface)
     var picked by rememberSaveable(hours.first().time.epochSecond) { mutableStateOf<Int?>(null) }
     var showRange by rememberSaveable { mutableStateOf(false) }
-    var metric by rememberSaveable { mutableIntStateOf(TemperatureChart) }
     val range = remember(hours, bands) { hours.mapNotNull { hour -> bands.firstOrNull { it.time == hour.time } } }
     val hasRange = range.size == hours.size
-    val band = metric == TemperatureChart && showRange && hasRange
-    val values = hours.map {
-        when (metric) {
-            TemperatureChart -> it.temperatureC
-            WindChart -> it.windSpeedKmh
-            else -> it.uvIndex
-        }
-    }
-    val highAt = values.indices.maxBy { values[it] }
-    val lowAt = values.indices.minBy { values[it] }
-    val floor = if (metric == TemperatureChart) minOf(values[lowAt], range.minOfOrNull { it.lowC } ?: Double.MAX_VALUE) else 0.0
-    val ceiling = when (metric) {
-        TemperatureChart -> maxOf(values[highAt], range.maxOfOrNull { it.highC } ?: -Double.MAX_VALUE)
-        WindChart -> maxOf(values[highAt], hours.maxOf { it.windGustKmh })
-        else -> maxOf(values[highAt], UvProtection + 1)
-    }
+    val highAt = hours.indices.maxBy { hours[it].temperatureC }
+    val lowAt = hours.indices.minBy { hours[it].temperatureC }
+    val floor = minOf(hours[lowAt].temperatureC, range.minOfOrNull { it.lowC } ?: Double.MAX_VALUE)
+    val ceiling = maxOf(hours[highAt].temperatureC, range.maxOfOrNull { it.highC } ?: -Double.MAX_VALUE)
     val temp = { celsius: Double -> FormatTemperature(celsius, units.temperature) }
-    val point = { value: Double ->
-        when (metric) {
-            TemperatureChart -> temp(value)
-            WindChart -> FormatSpeed(value, units.wind)
-            else -> "UV ${value.roundToInt()}"
-        }
-    }
     val clock = { index: Int -> ClockText(hours[index].time, zone, is24Hour) }
     val at = picked?.coerceIn(0, hours.lastIndex) ?: highAt
-    val hour = hours[at]
     val value = when {
-        metric == WindChart && picked == null -> stringResource(R.string.day_wind_peak, FormatSpeed(hour.windSpeedKmh, units.wind), clock(at), SpeedNumber(hour.windGustKmh, units.wind))
-        metric == WindChart -> stringResource(R.string.hour_wind_value, clock(at), FormatSpeed(hour.windSpeedKmh, units.wind), CompassLabel(res, hour.windDirectionDegrees), SpeedNumber(hour.windGustKmh, units.wind))
-        metric == UvChart && picked == null && hour.uvIndex < 0.5 -> stringResource(R.string.day_uv_none)
-        metric == UvChart && picked == null -> stringResource(R.string.day_uv_peak, hour.uvIndex.roundToInt(), clock(at), UvLabel(res, hour.uvIndex))
-        metric == UvChart -> stringResource(R.string.moment_uv_value, clock(at), hour.uvIndex.roundToInt(), UvLabel(res, hour.uvIndex))
-        picked == null -> stringResource(R.string.day_high_low, temp(values[highAt]), clock(highAt), temp(values[lowAt]), clock(lowAt))
-        band -> stringResource(R.string.hour_value_range, clock(at), temp(hour.temperatureC), temp(range[at].lowC), temp(range[at].highC), hour.precipitationProbability)
-        else -> stringResource(R.string.hour_value, clock(at), temp(hour.temperatureC), hour.precipitationProbability)
+        picked == null -> stringResource(R.string.day_high_low, temp(hours[highAt].temperatureC), clock(highAt), temp(hours[lowAt].temperatureC), clock(lowAt))
+        showRange && hasRange -> stringResource(R.string.hour_value_range, clock(at), temp(hours[at].temperatureC), temp(range[at].lowC), temp(range[at].highC), hours[at].precipitationProbability)
+        else -> stringResource(R.string.hour_value, clock(at), temp(hours[at].temperatureC), hours[at].precipitationProbability)
     }
-    val description = when (metric) {
-        TemperatureChart -> stringResource(R.string.day_chart_description, temp(values[lowAt]), temp(values[highAt]), hours.maxOf { it.precipitationProbability })
-        WindChart -> stringResource(R.string.day_wind_description, FormatSpeed(values[highAt], units.wind), FormatSpeed(hours.maxOf { it.windGustKmh }, units.wind))
-        else -> stringResource(R.string.day_uv_description, values[highAt].roundToInt())
-    }
+    val description = stringResource(
+        R.string.day_chart_description,
+        temp(hours[lowAt].temperatureC),
+        temp(hours[highAt].temperatureC),
+        hours.maxOf { it.precipitationProbability },
+    )
     Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceGroup(Metrics, metric, onSelect = { metric = it; picked = null }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth)
+            Text(stringResource(R.string.temperature_and_rain), style = MaterialTheme.typography.labelLarge)
             Readout(value, picked != null, onReset = { picked = null })
             Canvas(
                 Modifier
@@ -361,44 +227,41 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
                 val rainBottom = size.height - 18.dp.toPx()
                 val rainHeight = 40.dp.toPx()
                 val rainTop = rainBottom - rainHeight
-                val lineTop = 26.dp.toPx()
-                val lineBottom = rainTop - 30.dp.toPx()
+                val tempTop = 26.dp.toPx()
+                val tempBottom = rainTop - 30.dp.toPx()
                 val span = (ceiling - floor).coerceAtLeast(1.0)
                 val x = { index: Int -> inset + (plot - 2 * inset) * index / hours.lastIndex.coerceAtLeast(1) }
-                val y = { level: Double -> lineBottom - (lineBottom - lineTop) * ((level - floor) / span).toFloat() }
+                val y = { celsius: Double -> tempBottom - (tempBottom - tempTop) * ((celsius - floor) / span).toFloat() }
                 val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
                 drawLine(scheme.outline, Offset(0f, rainTop), Offset(plot, rainTop), 1.dp.toPx(), pathEffect = dash)
                 drawLine(scheme.outline, Offset(0f, rainBottom), Offset(plot, rainBottom), 1.dp.toPx())
                 val barWidth = minOf((plot - 2 * inset) / hours.size * 0.7f, 10.dp.toPx())
-                hours.forEachIndexed { index, step ->
-                    val bar = (rainHeight * step.precipitationProbability / 100f).coerceAtLeast(1.dp.toPx())
+                hours.forEachIndexed { index, hour ->
+                    val bar = (rainHeight * hour.precipitationProbability / 100f).coerceAtLeast(1.dp.toPx())
                     drawRoundRect(
-                        scheme.primary.copy(alpha = if (step.precipitationProbability >= LikelyRainPercent) 0.9f else 0.4f),
+                        scheme.primary.copy(alpha = if (hour.precipitationProbability >= LikelyRainPercent) 0.9f else 0.4f),
                         topLeft = Offset(x(index) - barWidth / 2, rainBottom - bar),
                         size = Size(barWidth, bar),
                         cornerRadius = CornerRadius(2.dp.toPx()),
                     )
                 }
-                val Line = { levels: List<Double> ->
-                    Path().apply { levels.forEachIndexed { index, level -> if (index == 0) moveTo(x(index), y(level)) else lineTo(x(index), y(level)) } }
-                }
-                if (band) {
-                    val area = Path().apply {
+                if (showRange && hasRange) {
+                    val band = Path().apply {
                         range.forEachIndexed { index, step -> if (index == 0) moveTo(x(index), y(step.highC)) else lineTo(x(index), y(step.highC)) }
                         range.indices.reversed().forEach { lineTo(x(it), y(range[it].lowC)) }
                         close()
                     }
-                    drawPath(area, scheme.tertiary.copy(alpha = 0.25f))
+                    drawPath(band, scheme.tertiary.copy(alpha = 0.25f))
                 }
-                if (metric == WindChart) {
-                    drawPath(Line(hours.map { it.windGustKmh }), scheme.tertiary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx()))))
+                val line = Path().apply {
+                    hours.forEachIndexed { index, hour -> if (index == 0) moveTo(x(index), y(hour.temperatureC)) else lineTo(x(index), y(hour.temperatureC)) }
                 }
-                drawPath(Line(values), scheme.tertiary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                DrawCursor(x(at), y(values[at]), 0f, rainBottom, scheme.tertiary, scheme.surfaceContainer, picked != null)
-                listOfNotNull(highAt to true, (lowAt to false).takeIf { metric == TemperatureChart }).forEach { (index, above) ->
-                    val text = measurer.measure(point(values[index]), pointStyle)
+                drawPath(line, scheme.tertiary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                DrawCursor(x(at), y(hours[at].temperatureC), 0f, rainBottom, scheme.tertiary, scheme.surfaceContainer, picked != null)
+                listOf(highAt to true, lowAt to false).forEach { (index, above) ->
+                    val text = measurer.measure(temp(hours[index].temperatureC), pointStyle)
                     val left = (x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width)
-                    val top = if (above) y(values[index]) - text.size.height - 10.dp.toPx() else y(values[index]) + 10.dp.toPx()
+                    val top = if (above) y(hours[index].temperatureC) - text.size.height - 10.dp.toPx() else y(hours[index].temperatureC) + 10.dp.toPx()
                     drawRoundRect(
                         scheme.surfaceContainer,
                         topLeft = Offset(left - 4.dp.toPx(), top),
@@ -411,44 +274,25 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
                     val text = measurer.measure(label, labelStyle)
                     drawText(text, topLeft = Offset(size.width - text.size.width, level - text.size.height / 2))
                 }
-                hours.forEachIndexed { index, step ->
+                hours.forEachIndexed { index, hour ->
                     if (index % 3 == 0) {
-                        val text = measurer.measure(HourText(step.time, zone, is24Hour), labelStyle)
+                        val text = measurer.measure(HourText(hour.time, zone, is24Hour), labelStyle)
                         drawText(text, topLeft = Offset((x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width), size.height - text.size.height))
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                when {
-                    metric == WindChart -> ChartKey(scheme.tertiary)
-                    metric == UvChart -> Text(stringResource(R.string.uv_protection), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-                    hasRange -> FilterChip(
-                        selected = showRange,
-                        onClick = { showRange = !showRange },
-                        label = { Text(stringResource(R.string.model_range)) },
-                        leadingIcon = if (showRange) {
-                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
-                        } else {
-                            null
-                        },
-                    )
-                }
+            if (hasRange) {
+                FilterChip(
+                    selected = showRange,
+                    onClick = { showRange = !showRange },
+                    label = { Text(stringResource(R.string.model_range)) },
+                    leadingIcon = if (showRange) {
+                        { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun ChartKey(color: Color) {
-    val style = MaterialTheme.typography.labelMedium
-    val text = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(Modifier.size(width = 16.dp, height = 3.dp)) { drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), size.height, StrokeCap.Round) }
-        Text(stringResource(R.string.wind), style = style, color = text)
-        Spacer(Modifier.width(6.dp))
-        Canvas(Modifier.size(width = 16.dp, height = 3.dp)) {
-            drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx(), StrokeCap.Round, PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx())))
-        }
-        Text(stringResource(R.string.gusts), style = style, color = text)
     }
 }

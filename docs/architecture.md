@@ -51,7 +51,7 @@ The points are linearly interpolated to minutes. The UI and the alert worker use
 - The app refreshes when it opens or comes back to the foreground, and on pull to refresh. Fresh caches answer without network.
 - Radar frames, satellite frames and the temperature grid load only when the Radar tab opens. Only the current and the next frame are live map layers.
 - The alert worker runs every 15 minutes, and only while a rain or severe alert is on. It needs a network connection and a battery that is not low. It reuses the forecast and nowcast caches, and refreshes the widget from them.
-- The daily summary runs once a day at the time chosen on Alerts (07:00 by default), and only when it is enabled.
+- The daily summary runs once a day at 07:00, and only when it is enabled.
 
 ## Tests
 

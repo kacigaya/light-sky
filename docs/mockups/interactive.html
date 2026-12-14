@@ -123,7 +123,7 @@ position:relative;flex:none;width:min(412px,100%);height:860px;border-radius:40p
 .chip{position:relative;height:32px;font-size:13px;font-weight:600;padding:0 12px;border-radius:8px;background:var(--sc);color:var(--onsc);display:inline-flex;gap:6px;align-items:center}
 .chip:after,.fchip:after,.nowb:after{content:"";position:absolute;inset:-8px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-.tile{position:relative;border-radius:20px;padding:16px;background:var(--c);min-width:0}
+.tile{border-radius:20px;padding:16px;background:var(--c);min-width:0}
 .tile .lab{min-height:0;color:var(--onv)}
 .tile b{display:block;font-size:22px;font-weight:500;margin:6px 0 2px;font-variant-numeric:tabular-nums}
 .tile small{font-size:13px;color:var(--onv)}
@@ -162,7 +162,7 @@ position:relative;flex:none;width:min(412px,100%);height:860px;border-radius:40p
 .obtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border-radius:24px;border:1px solid var(--olv);margin-top:16px;font-weight:500;color:var(--onv)}
 
 .nav{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:8;display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--ch);box-shadow:var(--sh);transition:transform .3s,opacity .2s}
-.phone[data-tab=day] .nav,.phone.full .nav{transform:translate(-50%,120px);opacity:0;pointer-events:none}
+.phone[data-tab=day] .nav{transform:translate(-50%,120px);opacity:0;pointer-events:none}
 .nav button{position:relative;height:48px;padding:0 14px;border-radius:24px;display:flex;align-items:center;font-weight:700;color:var(--onv);transition:background-color .25s,padding .3s cubic-bezier(.3,1.4,.6,1)}
 .nav span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .3s cubic-bezier(.2,0,0,1),margin .3s}
 .nav button[aria-current=page]{background:var(--pc);color:var(--onpc);padding:0 20px}
@@ -212,13 +212,13 @@ position:relative;flex:none;width:min(412px,100%);height:860px;border-radius:40p
 .map .lc,.map .lt,.map.l-clouds .lr,.map.l-temp .lr{display:none}
 .map.l-clouds .lc,.map.l-temp .lt{display:inline}
 #blobs{transition:transform .45s linear}
-.legp{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:3;display:block;width:232px;padding:0 16px;border-radius:18px;background:var(--cl);box-shadow:var(--sh);font-size:13px;color:var(--onv)}
+.legp{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;width:220px;height:36px;padding:0 16px;border-radius:18px;background:var(--cl);box-shadow:var(--sh);font-size:13px;color:var(--onv)}
 .legp i{flex:1;height:6px;border-radius:3px}
-.vtb{position:absolute;right:16px;bottom:309px;z-index:3;display:grid;gap:4px;padding:4px;border-radius:28px;background:var(--cl);box-shadow:var(--sh)}
+.vtb{position:absolute;right:16px;bottom:302px;z-index:3;display:grid;gap:4px;padding:4px;border-radius:28px;background:var(--cl);box-shadow:var(--sh)}
 .vtb button{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:var(--onv);transition:border-radius .3s cubic-bezier(.3,1.4,.6,1),background-color .2s,color .2s}
 .vtb button[aria-checked=true]{background:var(--p);color:var(--onp);border-radius:24px}
-.zoom{position:absolute;right:16px;bottom:485px;z-index:3;display:grid;border-radius:32px;background:var(--cl);box-shadow:var(--sh);padding:4px}
-.tl{position:absolute;left:16px;right:16px;bottom:96px;z-index:3;background:var(--cl);border-radius:28px;padding:14px 20px 8px;box-shadow:var(--sh);transition:bottom .35s cubic-bezier(.2,0,0,1)}
+.zoom{position:absolute;right:16px;bottom:478px;z-index:3;display:grid;border-radius:32px;background:var(--cl);box-shadow:var(--sh);padding:4px}
+.tl{position:absolute;left:16px;right:16px;bottom:96px;z-index:3;background:var(--cl);border-radius:28px;padding:14px 20px 12px;box-shadow:var(--sh)}
 .tl .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tl .big{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
 .fab{width:56px;height:56px;border-radius:28px;background:var(--p);color:var(--onp);display:grid;place-items:center;flex:none;transition:border-radius .3s cubic-bezier(.3,1.4,.6,1)}
@@ -233,9 +233,9 @@ position:relative;flex:none;width:min(412px,100%);height:860px;border-radius:40p
 .dots i{position:absolute;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--p)}
 .dots i.f{background:var(--onp)}
 .dots i.at{opacity:0}
-.tl input{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;--v:50%;--n:64.7%}
-.tl input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:repeating-linear-gradient(-45deg,var(--cl) 0 2px,transparent 2px 7px) right/calc(100% - var(--n)) 100% no-repeat,linear-gradient(90deg,var(--p) var(--v),var(--pc) 0)}
-.tl input::-moz-range-track{height:16px;border-radius:8px;background:repeating-linear-gradient(-45deg,var(--cl) 0 2px,transparent 2px 7px) right/calc(100% - var(--n)) 100% no-repeat,linear-gradient(90deg,var(--p) var(--v),var(--pc) 0)}
+.tl input{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;--v:50%}
+.tl input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--p) var(--v),var(--pc) 0)}
+.tl input::-moz-range-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--p) var(--v),var(--pc) 0)}
 .tl input::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:44px;margin-top:-14px;border-radius:2px;background:var(--p);box-shadow:0 0 0 5px var(--cl)}
 .tl input::-moz-range-thumb{width:4px;height:44px;border:0;border-radius:2px;background:var(--p);box-shadow:0 0 0 5px var(--cl)}
 .tl .ax{position:relative;margin-top:4px;color:var(--onv);align-items:center;height:32px}
@@ -248,7 +248,7 @@ position:relative;flex:none;width:min(412px,100%);height:860px;border-radius:40p
 .ralert .hd{display:flex;gap:16px;align-items:center}
 .ralert h3{margin:2px 0 0;font-size:22px;font-weight:700;line-height:1.2;word-spacing:.12em}
 .fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s cubic-bezier(.2,0,0,1),opacity .25s}
-.fold>div,.fold>span{overflow:hidden;min-height:0}
+.fold>div{overflow:hidden;min-height:0}
 .fold.shut{grid-template-rows:0fr;opacity:0}
 .btns{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px}
 .btn{height:48px;padding:0 20px;border-radius:24px;display:inline-flex;align-items:center;gap:8px;font-weight:600;background:var(--p);color:var(--onp)}
@@ -270,69 +270,11 @@ position:relative;flex:none;width:min(412px,100%);height:860px;border-radius:40p
 .wrap{border-radius:20px 20px 4px 4px;background:var(--c)}
 .wrap .row{background:none}
 .sens{display:flex;gap:2px;padding:0 16px 16px}
-.sens button,.mseg button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;background:var(--chh);color:var(--on);font-size:14px;font-weight:500;white-space:nowrap;transition:border-radius .3s cubic-bezier(.3,1.4,.6,1),background-color .2s,color .2s}
-.sens button:first-child,.mseg button:first-child{border-radius:24px 8px 8px 24px}
-.sens button:last-child,.mseg button:last-child{border-radius:8px 24px 24px 8px}
-.sens button[aria-pressed=true],.mseg button[aria-checked=true]{background:var(--p);color:var(--onp);border-radius:24px}
+.sens button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;background:var(--chh);color:var(--on);font-size:14px;font-weight:500;white-space:nowrap;transition:border-radius .3s cubic-bezier(.3,1.4,.6,1),background-color .2s,color .2s}
+.sens button:first-child{border-radius:24px 8px 8px 24px}
+.sens button:last-child{border-radius:8px 24px 24px 8px}
+.sens button[aria-pressed=true]{background:var(--p);color:var(--onp);border-radius:24px}
 .sub{font-size:13px;font-weight:600;color:var(--onv);margin:16px 8px 8px}
-.mini{position:sticky;top:-12px;z-index:5;height:0}
-.mini>div{position:absolute;left:-16px;right:-16px;top:0;height:52px;padding:0 20px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s);border-bottom:1px solid var(--olv);opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .2s,transform .25s cubic-bezier(.2,0,0,1),visibility .25s}
-.mini.on>div{opacity:1;visibility:visible;transform:none}
-.mplace{position:relative;display:flex;align-items:center;gap:6px;height:40px;padding:0 8px;border-radius:12px;font-size:17px;min-width:0}
-.mplace:after{content:"";position:absolute;inset:-4px 0}
-.mplace:hover{background:var(--c)}
-.mplace b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mnow{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--onv)}
-.mnow b{font-size:20px;font-weight:700;color:var(--on)}
-.wbar{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px 8px 16px;border-radius:20px;background:var(--ec);color:var(--onec);margin:-4px 0 12px}
-.wbar .tx{flex:1;min-width:0}
-.wbar b{display:block;font-weight:700}
-.wbar small{font-size:13px}
-.wbar .ic:last-child{transform:rotate(-90deg)}
-.hsep,.hsun{flex:none;display:grid;justify-items:center;font-size:12px;font-weight:700;color:var(--onv)}
-.hsep{width:30px;grid-template-rows:auto 1fr;gap:8px;padding:18px 0 16px}
-.hsep:after{content:"";width:2px;border-radius:1px;background:var(--olv)}
-.hsun{width:44px;align-content:center;gap:8px;color:var(--t)}
-.hsun small{font-size:12px;font-weight:500;color:var(--onv);font-variant-numeric:tabular-nums}
-.dial{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:2px solid var(--olv);display:grid;place-items:center;color:var(--p)}
-.dial:before{content:"";position:absolute;top:-2px;left:50%;width:2px;height:7px;margin-left:-1px;border-radius:1px;background:var(--onv)}
-.dial svg{transition:transform .5s cubic-bezier(.3,1.4,.6,1)}
-.screen[data-s=day]{touch-action:pan-y}
-.dpage.nx{animation:dayn .3s cubic-bezier(.2,0,0,1)}
-.dpage.pv{animation:dayp .3s cubic-bezier(.2,0,0,1)}
-@keyframes dayn{from{opacity:0;transform:translateX(48px)}}
-@keyframes dayp{from{opacity:0;transform:translateX(-48px)}}
-.mseg{display:flex;gap:2px;margin-bottom:12px}
-.mseg button{flex:1 1 auto;padding:0 10px}
-.dfoot{display:flex;align-items:center;min-height:32px;margin-top:16px;--acc:var(--t)}
-.conf{display:flex;gap:3px;width:64px}
-.conf i{flex:1;height:8px;border-radius:4px;background:var(--olv)}
-.conf i.on{background:var(--p)}
-.tile.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.lrow{display:flex;align-items:center;gap:10px;height:36px}
-.lv{display:block;padding-bottom:10px;text-align:center;font-size:12px}
-.legp:disabled{cursor:default}
-.legp,.vtb,.zoom{transition:opacity .2s,transform .3s cubic-bezier(.2,0,0,1),visibility .3s}
-.phone.full .legp{opacity:0;visibility:hidden;transform:translate(-50%,-16px)}
-.phone.full .vtb,.phone.full .zoom{opacity:0;visibility:hidden;transform:translateX(24px)}
-.phone.full .tl{bottom:28px}
-.ftag{display:inline-block;font-size:12px;font-weight:600;line-height:20px;padding:0 8px;border-radius:6px;background:var(--tc);color:var(--ontc);vertical-align:3px;font-variation-settings:"opsz" 14,"ROND" 50}
-#fsub{display:flex;align-items:center;min-height:32px}
-#tlmore>div{margin:0 -4px;padding:0 4px 4px}
-.nblock{background:var(--tc);color:var(--ontc)}
-.nblock .btn{background:var(--t);color:var(--ont)}
-.calm{background:var(--c)}
-.nblock .hd,.calm .hd{display:flex;gap:16px;align-items:center}
-.nblock b{display:block;font-size:17px;font-weight:700}
-.calm h3{margin:0 0 2px;font-size:22px;font-weight:700;line-height:1.2}
-.wrap.last{border-radius:4px 4px 20px 20px}
-.step{display:flex;align-items:center;gap:8px;padding:0 16px 12px 56px;color:var(--onv)}
-.step span{flex:1}
-.step b{min-width:56px;text-align:center;font-size:17px;font-weight:600;color:var(--on);font-variant-numeric:tabular-nums}
-.step .ib{background:var(--chh)}
-.sims{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-.sims button{padding:6px 12px;border:1px solid var(--bd);border-radius:999px;font-weight:500}
-.sims button[aria-pressed=true]{background:var(--fg);color:var(--background,#fff);border-color:transparent}
 @media (prefers-reduced-motion:reduce){.phone *,.phone{animation:none!important;transition:none!important}}
 </style>
 
@@ -370,7 +312,6 @@ const UvText = u => u < 3 ? "Low" : u < 6 ? "Moderate" : u < 8 ? "High" : u < 11
 const Level = r => r <= 2.5 ? Math.max(0, r) / 2.5 / 3 : r <= 7.6 ? (1 + (r - 2.5) / 5.1) / 3 : Math.min(1, (2 + (r - 7.6) / 12.4) / 3);
 const WETCH = 50;
 const Intensity = r => r < .1 ? "Dry" : r < 2.5 ? "Light" : r < 7.6 ? "Moderate" : "Heavy";
-const Compass = d => ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"][Math.round(d / 45) % 8];
 
 const COND = { clear: "Clear", pcloudy: "Partly cloudy", cloudy: "Cloudy", drizzle: "Drizzle", rain: "Rain", storm: "Storms", snow: "Snow" };
 const WET = ["drizzle", "rain", "storm", "snow"];
@@ -395,7 +336,7 @@ const TODAY_T = [10, 10, 9, 9, 9, 9, 9, 10, 10, 11, 12, 14, 15, 16, 14, 13, 13, 
 const TODAY_CH = [20, 20, 30, 40, 60, 80, 90, 90, 80, 60, 40, 30, 20, 40, 60, 85, 70, 30, 10, 5, 0, 0, 0, 0];
 const TODAY_C = { 14: "cloudy", 15: "drizzle", 16: "rain" };
 
-const S = { tab: "now", day: 0, place: 0, hour: 0, card: null, aq: false, frame: 13, layer: "rain", playing: false, band: false, metric: "temp", slide: 0, full: false, wopen: false, blocked: false, clear: false, older: false, daily: 420, sens: 0, sw: { start: true, stop: false, severe: true, daily: false } };
+const S = { tab: "now", day: 0, place: 0, hour: 0, card: null, aq: false, frame: 13, layer: "rain", playing: false, band: false };
 let timer = 0, cardRead = null;
 
 const Uv = m => { const p = PLACES[S.place]; return m > p.rise && m < p.set ? p.uv * Math.sin(Math.PI * (m - p.rise) / (p.set - p.rise)) : 0; };
@@ -416,8 +357,7 @@ function DayHours(k) {
     if (p.dry) { ch = Math.round(ch * .04) * 5; if (WET.includes(cond)) cond = "pcloudy"; }
     if (t < 1 && WET.includes(cond)) cond = "snow";
     const spread = .8 + k * .5 + h * .05;
-    const wind = Math.round(8 + (d.cond == "storm" ? 26 : WET.includes(d.cond) ? 10 : 6) * Math.exp(-(((h - 15) / 5) ** 2)));
-    return { h, t, ch, cond, day, lo: t - spread, hi: t + spread, wind, gust: Math.round(wind * 1.8), deg: Math.min(270, 225 + Math.max(0, a - 18) * 15), uv: Uv(h * 60) };
+    return { h, t, ch, cond, day, lo: t - spread, hi: t + spread };
   });
 }
 
@@ -435,9 +375,9 @@ function Next48() { return [0, 1, 2].flatMap(k => DayHours(k).map(x => ({ ...x, 
 function NowHours() {
   const p = PLACES[S.place];
   return [...DayHours(0).slice(14), ...DayHours(1).slice(0, 14)].map((x, i) => {
-    const hum = Math.min(96, Math.round(70 + (16 - (x.t - p.dt)) * 3 + x.ch / 10));
+    const hum = Math.min(96, Math.round(70 + (16 - (x.t - p.dt)) * 3 + x.ch / 10)), wind = Math.round(8 + 10 * Math.exp(-i / 5));
     const vis = x.ch >= 80 ? 5 : x.ch >= 70 ? 6 : x.ch >= 50 ? 9 : 20;
-    return { ...x, cond: i ? x.cond : p.cond, day: i ? x.day : true, dir: Compass(x.deg), hum, dew: Math.round(x.t - (100 - hum) / 6), uv: Math.round(Uv(i ? x.h * 60 : NOW)), vis, visText: vis < 8 ? "Mist" : vis < 10 ? "Light haze" : "Clear" };
+    return { ...x, cond: i ? x.cond : p.cond, day: i ? x.day : true, wind, gust: Math.round(wind * 1.9), dir: i < 6 ? "Southwest" : "West", hum, dew: Math.round(x.t - (100 - hum) / 6), uv: Math.round(Uv(i ? x.h * 60 : NOW)), vis, visText: vis < 8 ? "Mist" : vis < 10 ? "Light haze" : "Clear" };
   });
 }
 
@@ -464,19 +404,16 @@ function Rain() { return Array.from({ length: 61 }, (_, m) => PLACES[S.place].ra
 function NowHtml() {
   const p = PLACES[S.place], H = NowHours(), c = H[0], D = Days(), d = D[0];
   const min = Math.min(...D.map(x => x.lo)), max = Math.max(...D.map(x => x.hi));
-  const Sun = (x, i) => [["Sunset", p.set], ["Sunrise", p.rise]].map(([n, m]) => Math.floor(m / 60) == x.h && (i || m > NOW) ? `<span class="hsun" role="img" aria-label="${n} ${HM(m)}">${I(n.toLowerCase(), 22)}<small>${HM(m)}</small></span>` : "").join("");
   return `<section class="screen" data-s="now">
-  <div class="mini"><div><button class="mplace" data-act="sheet" aria-haspopup="dialog">${I(p.icon, 18)}<b>${p.name}</b>${I("chevron_down", 18)}</button><span class="mnow">${I(Icon(c.cond, c.day), 22)}<b>${Deg(c.t)}</b>${COND[c.cond]}</span></div></div>
   <div class="bar">
     <button class="place" data-act="sheet" aria-haspopup="dialog"><div>${I(p.icon, 20)}<b>${p.name}</b>${I("chevron_down", 20)}</div><small>${p.reg} · Updated 14:20</small></button>
     <button class="ib" data-act="sheet" data-q aria-label="Search for a city">${I("search")}</button>
     <button class="ib" aria-label="Settings">${I("gear")}</button>
   </div>
   <div class="hero"><div><div class="temp">${Deg(c.t)}</div><div class="cond">${COND[c.cond]}</div><div class="mut">Feels ${Deg(Feels(c.t))} · High ${Deg(d.hi)} · Low ${Deg(d.lo)}</div></div>${HeroIcon(c.cond, c.day, 120)}</div>
-  ${S.place || S.clear ? "" : `<button class="wbar" data-act="warnopen">${I("warning")}<span class="tx"><b>Thunderstorm warning</b><small>Friday 17:00 to 22:00 · Moderate</small></span>${I("chevron_down", 20)}</button>`}
   <div class="card next" id="card"><div class="lab"><span id="clab"></span><span class="tabs" role="group" aria-label="Card content">${KINDS.map(k => `<button data-act="card" data-k="${k[0]}" aria-label="${k[2]}" title="${k[2]}">${I(k[1], 20)}</button>`).join("")}</span></div><div id="cbody"></div></div>
-  <div class="h"><span>Next 24 hours</span><button class="chip" id="hreset" data-act="hour" data-i="0" hidden></button></div>
-  <div class="hours" data-keep="hours">${H.map((x, i) => `${i && !x.h ? `<span class="hsep">${D[1].s}</span>` : ""}<button class="pill" data-act="hour" data-i="${i}" aria-pressed="${i == S.hour}"><span>${i ? Pad(x.h) : "Now"}</span>${I(Icon(x.cond, x.day))}<b>${Deg(x.t)}</b><small class="${x.ch >= WETCH ? "wet" : ""}">${x.ch}%</small></button>${Sun(x, i)}`).join("")}</div>
+  <div class="h"><span>Today</span><button class="chip" id="hreset" data-act="hour" data-i="0" hidden></button></div>
+  <div class="hours" data-keep="hours">${H.map((x, i) => `<button class="pill" data-act="hour" data-i="${i}" aria-pressed="${i == S.hour}"><span>${i ? Pad(x.h) : "Now"}</span>${I(Icon(x.cond, x.day))}<b>${Deg(x.t)}</b><small class="${x.ch >= WETCH ? "wet" : ""}">${x.ch}%</small></button>`).join("")}</div>
   <div class="grid" id="tiles"></div>
   <div class="h"><span>Next 7 days</span></div>
   <div class="list">${D.map((x, k) => `<button class="row" data-act="day" data-i="${k}"><span class="wi">${I(Icon(x.cond, true))}${x.ch >= WETCH ? `<small>${x.ch}%</small>` : ""}</span><span class="tx"><b>${k ? x.s : "Today"}</b><small>${x.sum}</small></span><span class="n lo">${Deg(x.lo)}</span><span class="rng"><i style="clip-path:inset(0 ${(max - x.hi) / (max - min) * 100}% 0 ${(x.lo - min) / (max - min) * 100}% round 3px)"></i></span><span class="n">${Deg(x.hi)}</span></button>`).join("")}</div>
@@ -508,9 +445,7 @@ function AirHtml(hour) {
 function Tiles() {
   const x = NowHours()[S.hour];
   $("#tiles").innerHTML = [["wind", "Wind", x.wind + " km/h", `${x.dir}, gusts ${x.gust}`], ["droplet", "Humidity", x.hum + "%", "Dew point " + Deg(x.dew)], ["sun", "UV index", x.uv, x.uv ? UvText(x.uv) : "None"], ["eye", "Visibility", x.vis + " km", x.visText]]
-    .map((t, i) => `<div class="tile"><div class="lab">${I(t[0], 20)}${t[1]}</div><b>${t[2]}</b><small>${t[3]}</small>${i ? "" : `<span class="dial" aria-hidden="true"><svg id="warrow" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="transform:rotate(${S.wdeg ?? x.deg + 180}deg)"><path d="M12 2.5l6.5 17L12 16l-6.5 3.5z"/></svg></span>`}</div>`).join("") + AirHtml(S.hour);
-  $("#warrow").getBoundingClientRect();
-  $("#warrow").style.transform = `rotate(${S.wdeg = x.deg + 180}deg)`;
+    .map(t => `<div class="tile"><div class="lab">${I(t[0], 20)}${t[1]}</div><b>${t[2]}</b><small>${t[3]}</small></div>`).join("") + AirHtml(S.hour);
   $("#hreset").hidden = !S.hour;
   $("#hreset").textContent = `${Pad(x.h)}:00 · Back to now`;
   $$(".pill").forEach((b, i) => b.setAttribute("aria-pressed", i == S.hour));
@@ -586,95 +521,74 @@ function Card() {
   Scrub(plot, c.n, cardRead, c.at);
 }
 
-const METRICS = [["temp", "thermometer", "Temperature"], ["wind", "wind", "Wind"], ["uv", "sun", "UV"]];
-const Fmt = v => S.metric == "temp" ? Deg(v) : S.metric == "wind" ? Math.round(v) + " km/h" : "UV " + Math.round(v);
-
 function DayGeo() {
-  const H = DayHours(S.day), P = [...H, { ...(S.day < 6 ? DayHours(S.day + 1)[0] : H[23]), h: 24 }], m = S.metric;
-  const V = x => m == "temp" ? x.t : m == "wind" ? x.wind : x.uv, Top = x => m == "temp" ? x.hi : m == "wind" ? x.gust : x.uv;
-  const a = m == "temp" ? Math.min(...P.map(x => x.lo)) - 1 : 0, b = Math.max(...P.map(Top), m == "uv" ? 3 : 0) + 1, vs = H.map(V), hi = Math.max(...vs), lo = Math.min(...vs);
-  return { H, P, V, hi, lo, iHi: vs.indexOf(hi), iLo: vs.indexOf(lo), X: h => h / 24 * 100, Y: v => 52 - (v - a) / (b - a) * 42 };
+  const H = DayHours(S.day), P = [...H, { ...(S.day < 6 ? DayHours(S.day + 1)[0] : H[23]), h: 24 }];
+  const a = Math.min(...P.map(x => x.lo)) - 1, b = Math.max(...P.map(x => x.hi)) + 1, ts = H.map(x => x.t), hi = Math.max(...ts), lo = Math.min(...ts);
+  return { H, P, hi, lo, iHi: ts.indexOf(hi), iLo: ts.indexOf(lo), X: h => h / 24 * 100, Y: t => 52 - (t - a) / (b - a) * 42 };
 }
 
 function DayHtml() {
-  const p = PLACES[S.place], D = Days(), d = D[S.day], m = S.metric, { H, P, V, hi, lo, iHi, iLo, X, Y } = DayGeo();
-  const ts = H.map(x => x.t), th = Math.max(...ts), tl = Math.min(...ts);
+  const p = PLACES[S.place], D = Days(), d = D[S.day], { H, P, hi, lo, iHi, iLo, X, Y } = DayGeo();
   const s = Math.round(1 + S.day * .5), uh = 4 + p.dt, ul = p.dt - 1, diff = d.hi - uh, sc = t => (t - p.dt + 20) / 45 * 100;
-  const cond = d.cond, At = x => Pad(x.h) + ":00", Max = (L, f) => L.reduce((a, x) => f(x) > f(a) ? x : a);
-  const F = S.day ? H : H.slice(14), wet = F.filter(x => x.ch >= WETCH), rain = Max(F, x => x.ch), gale = Max(H, x => x.wind), sun = Max(H, x => x.uv), u = Math.round(sun.uv);
-  const f = S.day ? -1 : (NOW - p.rise) / (p.set - p.rise), lvl = { High: 3, Medium: 2, Low: 1 }[d.conf];
-  const Line = g => P.map(x => `${X(x.h)},${Y(g(x))}`).join(" ");
+  const cond = d.cond;
   const Cmp = (l, h, cls) => `<span>${Deg(l)}</span><span class="rng ${cls}"><i style="clip-path:inset(0 ${100 - sc(h)}% 0 ${sc(l)}% round 4px)"></i></span><span>${Deg(h)}</span>`;
   return `<section class="screen push" data-s="day">
   <div class="bar" style="margin-left:-12px"><button class="ib" data-act="back" aria-label="Back">${I("arrow_back")}</button><div style="flex:1"><div style="font-size:22px">${d.f}</div><small>${d.n} December 2026</small></div></div>
   <div class="chips" data-keep="chips">${D.map((x, k) => `<button class="dchip" data-act="day" data-i="${k}" aria-pressed="${k == S.day}">${I(Icon(x.cond, true), 20)}${k ? x.s : "Today"} ${x.n}</button>`).join("")}</div>
-  <div class="dpage${S.slide ? S.slide > 0 ? " nx" : " pv" : ""}">
-  <div class="hero dayhero"><div><div class="temp">${Deg(th)} / ${Deg(tl)}</div><div class="cond">${COND[cond]}</div><div class="mut">${d.sum}</div></div>${HeroIcon(cond, true, 104)}</div>
+  <div class="hero dayhero"><div><div class="temp">${Deg(hi)} / ${Deg(lo)}</div><div class="cond">${COND[cond]}</div><div class="mut">${d.sum}</div></div>${HeroIcon(cond, true, 104)}</div>
   <div class="card">
-    <div class="mseg" role="radiogroup" aria-label="Chart">${METRICS.map(k => `<button role="radio" data-act="metric" data-m="${k[0]}" aria-checked="${k[0] == m}">${I(k[1], 20)}${k[2]}</button>`).join("")}</div>
+    <h4>Temperature and chance of rain</h4>
     <div class="dread d" id="dread"></div>
     <div class="plot dplot${S.band ? " b" : ""}" id="dplot" tabindex="0" role="slider" aria-label="Hourly forecast" aria-valuemin="0" aria-valuemax="24">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0,72H100" stroke="var(--ol)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="M0,100H100" stroke="var(--ol)" stroke-width="1" vector-effect="non-scaling-stroke"/>
         ${H.map(x => `<rect x="${(X(x.h) + .5).toFixed(2)}" y="${100 - Math.max(1, x.ch * .28)}" width="3.17" height="${Math.max(1, x.ch * .28)}" rx="1" fill="var(--p)" opacity="${x.ch >= WETCH ? .9 : .4}"/>`).join("")}
-        ${m == "temp" ? `<polygon class="band" fill="currentColor" points="${Line(x => x.hi)} ${[...P].reverse().map(x => `${X(x.h)},${Y(x.lo)}`).join(" ")}"/>` : m == "wind" ? Dash("M" + Line(x => x.gust).replace(/ /g, " L"), 2) : ""}
-        <polyline fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${Line(V)}"/>
+        <polygon class="band" fill="currentColor" points="${P.map(x => `${X(x.h)},${Y(x.hi)}`).join(" ")} ${[...P].reverse().map(x => `${X(x.h)},${Y(x.lo)}`).join(" ")}"/>
+        <polyline fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${P.map(x => `${X(x.h)},${Y(x.t)}`).join(" ")}"/>
       </svg>
       <span class="gl mut" style="top:72%">100%</span><span class="gl mut" style="top:100%">0%</span><span class="gl mut" style="top:86%">rain</span>
-      <span class="pt" style="left:${X(iHi)}%;top:${Y(hi)}%">${Fmt(hi)}</span>${m == "temp" ? `<span class="pt low" style="left:${X(iLo)}%;top:${Y(lo)}%">${Deg(lo)}</span>` : ""}
+      <span class="pt" style="left:${X(iHi)}%;top:${Y(hi)}%">${Deg(hi)}</span><span class="pt low" style="left:${X(iLo)}%;top:${Y(lo)}%">${Deg(lo)}</span>
       <div class="cur"><i></i></div>
     </div>
     <div class="ax mut" style="margin-right:40px"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-    <div class="dfoot">${m == "temp" ? `<button class="fchip" data-act="band" aria-pressed="${S.band}">${I("check", 16)}Model range</button>` : `<span class="key">${m == "wind" ? "<i></i>Wind<i></i>Gusts" : "Protection needed from UV 3"}</span>`}</div>
+    <div style="margin-top:16px"><button class="fchip" data-act="band" aria-pressed="${S.band}">${I("check", 16)}Model range</button></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h4><span class="lab mut">${I("layers", 20)}Forecast confidence</span><span class="conf" role="img" aria-label="${lvl} of 3">${[1, 2, 3].map(i => `<i class="${i <= lvl ? "on" : ""}"></i>`).join("")}</span></h4>
+    <h4><span class="lab mut">${I("layers", 20)}Forecast confidence</span></h4>
     <div class="big d">${d.conf} confidence</div>
-    <p>High ${Deg(th - s)} to ${Deg(th + s)} · low ${Deg(tl - s)} to ${Deg(tl + s)}</p>
+    <p>High ${Deg(hi - s)} to ${Deg(hi + s)} · low ${Deg(lo - s)} to ${Deg(lo + s)}</p>
     <p class="mut">${d.ch}% of models show rain · 40 model runs</p>
   </div>
   <div class="card" style="margin-top:16px">
     <h4><span class="lab mut">${I("history", 20)}Compared to past years</span></h4>
     <div class="big d">${diff ? `${Deg(Math.abs(diff))} ${diff > 0 ? "warmer" : "colder"} than usual` : "As warm as usual"}</div>
     <p>Usually ${Deg(uh)} / ${Deg(ul)} around this date</p>
-    <div class="cmp"><span>This day</span>${Cmp(tl, th, "")}<span class="mut">Usual</span>${Cmp(ul, uh, "u")}</div>
+    <div class="cmp"><span>This day</span>${Cmp(lo, hi, "")}<span class="mut">Usual</span>${Cmp(ul, uh, "u")}</div>
     <p class="mut" style="margin-top:12px">Record high ${Deg(d.hi + 2)} in 2015 · record low ${Deg(p.dt - 17)} in 2002</p>
     <p class="mut" style="font-size:13px">Based on 30 years of ERA5 data</p>
   </div>
-  <div class="grid">${[["umbrella", "Chance of rain", rain.ch + "%", rain.ch >= 5 ? "Highest at " + At(rain) : "Dry all day"], ["droplet", "Precipitation", wet.length ? (wet.reduce((a, x) => a + x.ch, 0) / 54).toFixed(1) + " mm" : "0 mm", wet.length ? `Mostly ${At(wet[0])} to ${Pad(wet.at(-1).h + 1)}:00` : "None expected"], ["wind", "Strongest wind", gale.wind + " km/h", `${At(gale)} · gusts ${gale.gust}`], ["sun", "UV index", u ? `${u} · ${UvText(u)}` : "0", u ? "Highest at " + At(sun) : "No sun"]].map(t => `<div class="tile"><div class="lab">${I(t[0], 20)}${t[1]}</div><b>${t[2]}</b><small>${t[3]}</small></div>`).join("")}
-    <div class="tile wide"><div><div class="lab">${I("sunrise", 20)}Daylight</div><b>${Dur(p.set - p.rise)}</b><small>Sunrise ${HM(p.rise)} · Sunset ${HM(p.set)}</small></div><svg viewBox="0 0 100 56" width="112" height="63" fill="none" aria-hidden="true"><path d="M4,50H96" stroke="var(--olv)" stroke-width="2" stroke-linecap="round"/><path d="M10,50A40,40 0 0 1 90,50" stroke="var(--t)" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/>${f > 0 && f < 1 ? `<circle cx="${50 - 40 * Math.cos(Math.PI * f)}" cy="${50 - 40 * Math.sin(Math.PI * f)}" r="6" fill="var(--t)"/>` : ""}</svg></div>
-  </div>
-  </div>
+  <div class="grid">${[["umbrella", "Chance of rain", d.ch + "%"], ["droplet", "Precipitation", d.ch >= 50 ? "4.0 mm" : "0 mm"], ["wind", "Strongest wind", "20 km/h"], ["sun", "UV index", "2 · Low"], ["sunrise", "Sunrise", "08:06"], ["sunset", "Sunset", "15:54"]].map(t => `<div class="tile"><div class="lab">${I(t[0], 20)}${t[1]}</div><b>${t[2]}</b></div>`).join("")}</div>
   </section>`;
 }
 
 function DayRead(h) {
-  const { P, V, hi, lo, iHi, iLo, X, Y } = DayGeo(), m = S.metric, plot = $("#dplot"), at = h ?? iHi, x = P[at], cur = $(".cur", plot), T = i => Pad(i) + ":00";
+  const { P, hi, lo, iHi, iLo, X, Y } = DayGeo(), plot = $("#dplot"), at = h ?? iHi, x = P[at], cur = $(".cur", plot);
   plot.classList.toggle("on", h != null);
-  $("#dread").textContent = h == null
-    ? m == "temp" ? `High ${Deg(hi)} at ${T(iHi)} · low ${Deg(lo)} at ${T(iLo)}` : m == "wind" ? `Strongest ${Fmt(hi)} at ${T(iHi)} · gusts ${P[iHi].gust}` : hi >= .5 ? `Highest UV ${Math.round(hi)} at ${T(iHi)} · ${UvText(Math.round(hi))}` : "No UV on this day"
-    : T(h) + " · " + (m == "temp" ? Deg(x.t) + (S.band ? ` (${Deg(x.lo)} to ${Deg(x.hi)})` : "") + ` · ${x.ch}% rain` : m == "wind" ? `${Fmt(x.wind)} ${Compass(x.deg)}, gusts ${x.gust}` : `UV ${Math.round(x.uv)} · ${UvText(Math.round(x.uv))}`);
+  $("#dread").textContent = h == null ? `High ${Deg(hi)} at ${Pad(iHi)}:00 · low ${Deg(lo)} at ${Pad(iLo)}:00` : `${Pad(h)}:00 · ${Deg(x.t)}` + (S.band ? ` (${Deg(x.lo)} to ${Deg(x.hi)})` : "") + ` · ${x.ch}% rain`;
   plot.setAttribute("aria-valuenow", at);
   plot.setAttribute("aria-valuetext", $("#dread").textContent);
   cur.style.left = X(at) + "%";
-  cur.firstChild.style.top = Y(V(x)) + "%";
-}
-
-function Swipe(d) {
-  const k = S.day + d;
-  if (k < 0 || k > 6) return;
-  S.slide = d; S.day = k; Show();
+  cur.firstChild.style.top = Y(x.t) + "%";
 }
 
 const FRAME_RAIN = [.8, .3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.5, 5, 3, 0, 0];
-const WETF = FRAME_RAIN.findIndex((r, i) => i > 11 && r >= .1), ARRIVE = Array.from({ length: 61 }, (_, m) => PLACES[0].rain(m)).findIndex(r => r >= .1);
 const LEGEND = { rain: ["Light", "Heavy", "#8fe3f0,#1fa3d8,#0b5fa8,#143d7a,#3f8f3a,#f5e400,#ff9a00,#ff2a00,#e60000", "Rain"], clouds: ["Thin", "Thick", "#e6e7ee,#8e909b,#444650", "Cloud"], temp: ["−5°", "25°", "#2b4fb3,#49b7d6,#7cc96b,#f5e400,#ff9a00,#e02a1a", "Temperature"] };
 
 function RadarHtml() {
   const Pos = i => `calc(2px + (100% - 4px) * ${(i / 17).toFixed(4)})`;
   const lines = Array.from({ length: 16 }, (_, i) => `<path d="M${-200 + i * 62},-200V1100M-200,${-120 + i * 74}H700" stroke-width="${i % 4 == 1 ? 9 : 4}"/>`).join("");
   return `<section class="screen" data-s="radar" style="padding:0;overflow:hidden">
-  <svg class="map l-rain" id="map" data-act="full" viewBox="0 0 412 860" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Radar map around Kreuzberg">
+  <svg class="map l-rain" id="map" viewBox="0 0 412 860" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Radar map around Kreuzberg">
     <defs><filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#49b7d6"/><stop offset=".5" stop-color="#7cc96b"/><stop offset="1" stop-color="#f5e400"/></linearGradient></defs>
     <g stroke="var(--s)" fill="none" transform="rotate(-9 206 430)">${lines}</g>
     <path d="M-20,230C80,190 130,290 210,280S330,250 440,360" stroke="var(--pc)" stroke-width="24" fill="none"/>
@@ -684,19 +598,17 @@ function RadarHtml() {
     <text x="150" y="150">Mitte</text><text x="250" y="250">Friedrichshain</text><text x="228" y="452">Kreuzberg</text><text x="34" y="520">Schöneberg</text>
     <circle cx="206" cy="400" r="24" fill="var(--p)" opacity=".22"/><circle cx="206" cy="400" r="8" fill="var(--p)" stroke="var(--s)" stroke-width="3"/>
   </svg>
-  <button class="legp" data-act="legend" aria-expanded="false" aria-controls="lvals"><span class="lrow"><span id="l0"></span><i id="lg"></i><span id="l1"></span></span><span class="fold shut" id="lvals"><span><span class="lv">Light is under 2.5 mm/h.<br>Heavy is over 7.6 mm/h.</span></span></span></button>
+  <div class="legp"><span id="l0"></span><i id="lg"></i><span id="l1"></span></div>
   <div class="vtb" role="radiogroup" aria-label="Map layer">${[["rain", "umbrella", "Rain"], ["clouds", "cloud", "Clouds"], ["temp", "thermometer", "Temperature"]].map(l => `<button role="radio" data-act="layer" data-l="${l[0]}" aria-label="${l[2]}" title="${l[2]}">${I(l[1])}</button>`).join("")}</div>
   <div class="zoom"><button class="ib" aria-label="My location">${I("crosshair")}</button><button class="ib" aria-label="Zoom in">${I("plus")}</button><button class="ib" aria-label="Zoom out">${I("minus")}</button></div>
   <div class="tl">
-    <div class="hd"><div><div class="big d"><span id="ftime"></span> <span class="ftag" id="ftag">Forecast</span></div><div class="mut" id="fsub"></div></div><button class="fab" data-act="play" id="play" aria-label="Play"></button></div>
-    <div class="fold${S.full ? " shut" : ""}" id="tlmore"><div>
+    <div class="hd"><div><div class="big d" id="ftime"></div><div class="mut" id="fsub"></div></div><button class="fab" data-act="play" id="play" aria-label="Play"></button></div>
     <div class="trk">
       <div class="bars" id="fbars" aria-hidden="true">${FRAME_RAIN.map((r, i) => `<i class="${r >= .1 ? "w" : ""}" style="left:${Pos(i)};height:${Math.max(8, Level(r) * 150)}%"></i>`).join("")}</div>
       <input type="range" id="frame" min="0" max="17" step="1" aria-label="Radar time">
       <div class="dots" id="fdots" aria-hidden="true">${FRAME_RAIN.map((_, i) => `<i style="left:${Pos(i)}"></i>`).join("")}</div>
     </div>
     <div class="ax"><span>−2 h</span><button class="nowb" data-act="frame-now" style="left:${Pos(11)}">Now</button><span>+1 h</span></div>
-    </div></div>
   </div>
   </section>`;
 }
@@ -704,13 +616,10 @@ function RadarHtml() {
 function Radar() {
   const step = S.frame - 11, r = FRAME_RAIN[S.frame], L = LEGEND[S.layer];
   $("#ftime").textContent = (step ? step < 0 ? `${-step * 10} min ago` : `In ${step * 10} min` : "Now") + " · " + Clock(step * 10);
-  $("#ftag").hidden = step <= 0;
-  $("#fsub").innerHTML = S.layer != "rain" ? L[3] + (step > 0 ? " forecast" : " observed") : r >= .1 ? `${Intensity(r)} rain at your location` : step ? "Dry at your location" : `<button class="chip" data-act="arrive">${I("umbrella", 16)}Rain reaches you in ${ARRIVE} min</button>`;
-  $(".legp").disabled = S.layer != "rain";
-  if (S.layer != "rain") { $(".legp").setAttribute("aria-expanded", false); $("#lvals").classList.add("shut"); }
+  $("#fsub").textContent = S.layer == "rain" ? (r >= .1 ? `${Intensity(r)} rain at your location` : "Dry at your location") : L[3] + (step > 0 ? " forecast" : " observed");
   $("#frame").value = S.frame;
   $("#frame").style.setProperty("--v", S.frame / 17 * 100 + "%");
-  $("#frame").setAttribute("aria-valuetext", $("#ftime").textContent + (step > 0 ? ", forecast" : ""));
+  $("#frame").setAttribute("aria-valuetext", $("#ftime").textContent);
   $("#blobs").style.transform = `translate(${(step - 3) * 46}px,${(3 - step) * 38}px)`;
   $$("#fbars i").forEach((b, i) => b.classList.toggle("at", i == S.frame));
   $$("#fdots i").forEach((b, i) => { b.classList.toggle("at", i == S.frame); b.classList.toggle("f", i < S.frame); });
@@ -732,13 +641,11 @@ function Play(on) {
 }
 
 function AlertsHtml() {
-  const p = PLACES[S.place];
-  const Sw = (id, icon, title, text) => `<button class="row" role="switch" aria-checked="${S.sw[id]}" data-act="switch" data-id="${id}">${I(icon)}<span class="tx"><b>${title}</b><small>${text}</small></span><span class="sw"></span></button>`;
+  const Sw = (id, icon, title, text, on) => `<button class="row" role="switch" aria-checked="${on}" data-act="switch" data-id="${id}">${I(icon)}<span class="tx"><b>${title}</b><small>${text}</small></span><span class="sw"></span></button>`;
   const Past = (icon, title, text) => `<div class="row">${I(icon)}<span class="tx"><b>${title}</b><small>${text}</small></span></div>`;
   return `<section class="screen" data-s="alerts">
-  <div style="padding:8px 8px 20px"><div class="d" style="font-size:32px">Alerts</div><div class="mut">${p.name}, ${p.reg}</div></div>
-  ${S.blocked ? `<div class="acard nblock"><div class="hd">${I("bell", 28)}<div><b>Notifications are off</b>Light Sky cannot send alerts until you allow notifications.</div></div><div class="btns"><button class="btn" data-act="sim" data-k="blocked">Allow notifications</button></div></div>` : ""}
-  ${S.clear ? `<div class="acard calm"><div class="hd">${Blob("check", 8, 64, "dull")}<div><h3 class="d">No alerts right now</h3><div class="mut">Dry for the next hour. No warnings for ${p.reg}.</div></div></div><div class="btns"><button class="btn o" data-act="tab" data-t="radar">${I("radar", 20)}Open radar</button></div></div>` : `<div class="acard ralert">
+  <div style="padding:8px 8px 20px"><div class="d" style="font-size:32px">Alerts</div><div class="mut">${PLACES[S.place].name}, ${PLACES[S.place].reg}</div></div>
+  <div class="acard ralert">
     <div class="fold" id="rfull"><div>
       <div class="hd">${Blob("umbrella", 12, 72, "alert")}<div><div>Rain alert</div><h3 class="d">Rain starting in 12 min, stopping 35 min later.</h3></div></div>
       <div class="btns"><button class="btn" data-act="tab" data-t="radar">${I("radar", 20)}Open radar</button><button class="btn o" data-act="snooze">${I("alarm_clock", 20)}Snooze 1 h</button></div>
@@ -746,30 +653,23 @@ function AlertsHtml() {
     <div class="fold shut" id="rsnz"><div><div class="snz"><span style="display:flex;gap:12px;align-items:center">${I("alarm_clock")}Rain alerts snoozed until 15:20</span><button class="btn o" data-act="snooze">Undo</button></div></div></div>
   </div>
   <div class="acard warn">
-    <button class="hd" data-act="warn" aria-expanded="${S.wopen}" aria-controls="wmore">${I("warning")}<span><b>Thunderstorm warning</b>Moderate · Friday 17:00 to 22:00</span><span class="chev">${I("chevron_down")}</span></button>
-    <div class="fold${S.wopen ? "" : " shut"}" id="wmore"><div><dl><dt>Area</dt><dd>Berlin</dd><dt>Details</dt><dd>Thunderstorms with gusts up to 75 km/h and heavy rain. Secure loose objects outdoors.</dd><dt>Source</dt><dd>Official weather service</dd></dl></div></div>
-  </div>`}
-  <div class="h" style="margin-top:20px"><span>Recent</span></div>
+    <button class="hd" data-act="warn" aria-expanded="false" aria-controls="wmore">${I("warning")}<span><b>Thunderstorm warning</b>Moderate · Friday 17:00 to 22:00</span><span class="chev">${I("chevron_down")}</span></button>
+    <div class="fold shut" id="wmore"><div><dl><dt>Area</dt><dd>Berlin</dd><dt>Details</dt><dd>Thunderstorms with gusts up to 75 km/h and heavy rain. Secure loose objects outdoors.</dd><dt>Source</dt><dd>Official weather service</dd></dl></div></div>
+  </div>
+  <div class="h" style="margin-top:20px"><span>Notify me about</span></div>
+  <div class="list">
+    <div class="wrap" id="wstart">${Sw("start", "umbrella", "Rain starting soon", "Up to 60 min ahead, for your exact location", true)}
+      <div class="fold" id="sens"><div><div class="sens" role="group" aria-label="Alert me for">${["Any rain", "Moderate", "Heavy only"].map((t, i) => `<button data-act="sens" aria-pressed="${!i}">${I("drops_" + (i + 1), 20)}${t}</button>`).join("")}</div></div></div>
+    </div>
+    ${Sw("stop", "sun_cloud", "Rain stopping", "When it is dry enough to head out", false)}
+    ${Sw("severe", "warning", "Severe weather", "Official warnings for your area", true)}
+    ${Sw("daily", "clock", "Daily summary", "Every morning at 07:00", false)}
+  </div>
+  <div class="h"><span>Recent</span></div>
   <div class="sub" style="margin-top:0">Today</div>
   <div class="list">${Past("sun_cloud", "Rain stopped", "08:32 · lasted 20 min")}${Past("rain", "Rain started", "08:12 · light")}</div>
   <div class="sub">Yesterday</div>
   <div class="list">${Past("warning", "Thunderstorm warning ended", "22:40 · Berlin")}</div>
-  <div class="fold${S.older ? "" : " shut"}" id="older"><div>
-    <div class="sub">Saturday 5 December</div>
-    <div class="list">${Past("sun_cloud", "Rain stopped", "17:10 · lasted 1 h 5 min")}${Past("rain", "Rain started", "16:05 · moderate")}</div>
-  </div></div>
-  <button class="obtn" data-act="older" aria-expanded="${S.older}" aria-controls="older">${S.older ? "Hide older alerts" : "Show older alerts"}</button>
-  <div class="h"><span>Notify me about</span></div>
-  <div class="list">
-    <div class="wrap" id="wstart">${Sw("start", "umbrella", "Rain starting soon", "Up to 60 min ahead, for your exact location")}
-      <div class="fold${S.sw.start ? "" : " shut"}" id="sens"><div><div class="sens" role="group" aria-label="Alert me for">${["Any rain", "Moderate", "Heavy only"].map((t, i) => `<button data-act="sens" data-i="${i}" aria-pressed="${i == S.sens}">${I("drops_" + (i + 1), 20)}${t}</button>`).join("")}</div></div></div>
-    </div>
-    ${Sw("stop", "sun_cloud", "Rain stopping", "When it is dry enough to head out")}
-    ${Sw("severe", "warning", "Severe weather", "Official warnings for your area")}
-    <div class="wrap last">${Sw("daily", "clock", "Daily summary", "Every morning at " + HM(S.daily))}
-      <div class="fold${S.sw.daily ? "" : " shut"}" id="dtime"><div><div class="step" role="group" aria-label="Summary time"><span>Send at</span><button class="ib" data-act="dtime" data-d="-30" aria-label="30 minutes earlier">${I("minus")}</button><b id="dval">${HM(S.daily)}</b><button class="ib" data-act="dtime" data-d="30" aria-label="30 minutes later">${I("plus")}</button></div></div></div>
-    </div>
-  </div>
   </section>`;
 }
 
@@ -782,10 +682,10 @@ function SheetHtml() {
 }
 
 const NOTES = {
-  now: ["Now", [["Warning on Now", "An active official warning shows under the temperature. Tap it to open the warning on Alerts."], ["Compact header", "Scroll down. The place, temperature and condition stay on a small bar."], ["24-hour strip", "The strip is named “Next 24 hours”. A label marks the new day. Sunset and sunrise sit between their hours."], ["Wind direction", "The wind tile shows an arrow that points where the wind blows. Tap an hour and the arrow turns."]], "These four changes use data that the app already loads."],
-  day: ["Day", [["Chart metric", "Choose Temperature, Wind or UV. The rain bars stay. The dotted line shows gusts."], ["Swipe between days", "Swipe left or right outside the chart. The day chips follow."], ["Tiles say when", "Each tile adds the hour of its peak. Sunrise and sunset join in one Daylight tile with the day length."], ["Confidence meter", "Three bars show the confidence before you read the numbers."]], "Hourly wind and UV are already in the forecast request."],
-  radar: ["Radar", [["Rain arrival", "On the current frame, a chip says when rain reaches you. Tap it to go to that frame."], ["Forecast marked", "Stripes mark the forecast part of the timeline. A tag shows on forecast frames."], ["Full map", "Tap the map. The toolbars, legend and tabs hide, and the card gets small. Tap again to show them."], ["Legend values", "Tap the rain legend to read the rates in mm/h."]], "Play animates the frames. The map is a drawing, not MapLibre."],
-  alerts: ["Alerts", [["Notifications off", "If the system blocks notifications, a card says so and gives the fix."], ["All clear", "With no rain alert and no warning, a card says so."], ["Recent before switches", "Recent alerts move above the switches. One button shows the older alerts."], ["Summary time", "Turn on Daily summary. Then set its time in 30-minute steps."]], "The two buttons below show the states that the sample data does not have.", [["blocked", "Notifications blocked"], ["clear", "No active alerts"]]],
+  now: ["Now", [["Place sheet", "Tap the place name to change place. The search icon opens the same sheet on its search field."], ["Card for the moment", "The card opens on rain, UV, heat or daylight, by what matters now. The four icons change it, and the label names the state."], ["Chart scrub", "Each chart shows a handle. Tap or drag across it to read a value. The value stays until you tap elsewhere."], ["Hour details", "Tap an hour. The four tiles show that hour."], ["Air quality tile", "A wide tile shows the European index, its band and the main pollutant. Tap it for the four pollutants."], ["Rain chance per day", "Days with 50% or more show their rain chance under the icon."]], "Berlin opens on the rain chart, Paris on next rain, Luanda on UV, Copenhagen on daylight. UV, feels-like and hour details need more hourly variables in the same Open-Meteo request. Air quality needs one more request, to the free Open-Meteo air quality API."],
+  day: ["Day", [["Day chips", "Change the day without going back to Now."], ["24 h chart with values", "The chart labels high and low. Drag it to read each hour."], ["Model range chip", "The model range moves onto the main chart. The second chart goes away."], ["Usual range bars", "Two bars with values compare this day with the 30-year usual range."]], "Tap a day on Now to open this screen."],
+  radar: ["Radar", [["Rain at your location", "Bars over the timeline show when rain reaches you."], ["Now button", "The button sits on the current frame. One tap returns to it."], ["Layer toolbar", "The three layers are a vertical floating toolbar on the right edge, above the card, under the thumb."], ["Legend per layer", "The legend moves to the top and follows the layer."]], "Play animates the frames. The map is a drawing, not MapLibre."],
+  alerts: ["Alerts", [["Snooze state", "Snooze leaves a visible state with Undo."], ["Warning details", "Tap the warning to read severity, area and full text."], ["Sensitivity in context", "The rain level sits under “Rain starting soon” and hides when it is off."], ["Recent by day", "Day headers group the recent alerts."]], "All data here is the sample data of the screenshot tests."],
 };
 
 function Scrub(el, n, cb, at) {
@@ -820,17 +720,14 @@ function Show() {
   view.innerHTML = { now: NowHtml, day: DayHtml, radar: RadarHtml, alerts: AlertsHtml }[S.tab]();
   const scr = $(".screen", view);
   if (prev == S.tab) { scr.style.animation = "none"; scr.scrollTop = top; $$("[data-keep]", view).forEach(e => e.scrollLeft = keep[e.dataset.keep] || 0); }
-  if (S.tab != "radar") S.full = false;
   $("#phone").dataset.tab = S.tab;
-  $("#phone").classList.toggle("full", S.full);
-  $("#nav em").hidden = S.clear;
-  if (S.tab == "now") { Tiles(); Card(); const On = () => $(".mini").classList.toggle("on", scr.scrollTop > 150); scr.addEventListener("scroll", On); On(); }
-  if (S.tab == "day") { DayRead(null); Scrub($("#dplot"), 24, DayRead, DayGeo().iHi); const c = $(".chips"), el = $(".dchip[aria-pressed=true]"), left = el.offsetLeft - c.offsetLeft - (c.clientWidth - el.offsetWidth) / 2; if (prev == "day") c.scrollTo({ left, behavior: "smooth" }); else c.scrollLeft = left; S.slide = 0; }
+  if (S.tab == "now") { Tiles(); Card(); }
+  if (S.tab == "day") { DayRead(null); Scrub($("#dplot"), 24, DayRead, DayGeo().iHi); if (prev != "day") { const c = $(".chips"), el = $(".dchip[aria-pressed=true]"); c.scrollLeft = el.offsetLeft - c.offsetLeft - (c.clientWidth - el.offsetWidth) / 2; } }
   if (S.tab == "radar") { Radar(); $("#frame").addEventListener("input", e => { Play(false); S.frame = +e.target.value; Radar(); }); } else Play(false);
   $$("#nav button").forEach(b => b.dataset.t == S.tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $$("#jump button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t == S.tab));
   const N = NOTES[S.tab];
-  $("#notes").innerHTML = `<h2>Changes on ${N[0]}</h2><ol>${N[1].map(n => `<li><div><b>${n[0]}</b><span>${n[1]}</span></div></li>`).join("")}</ol><p>${N[2]}</p>` + (N[3] ? `<div class="sims" role="group" aria-label="States">${N[3].map(s => `<button data-act="sim" data-k="${s[0]}" aria-pressed="${S[s[0]]}">${s[1]}</button>`).join("")}</div>` : "");
+  $("#notes").innerHTML = `<h2>Changes on ${N[0]}</h2><ol>${N[1].map(n => `<li><div><b>${n[0]}</b><span>${n[1]}</span></div></li>`).join("")}</ol><p>${N[2]}</p>`;
 }
 
 function Sheet(open, search) { $("#over").innerHTML = open ? SheetHtml() : ""; if (open) $(search ? "#sq" : ".sheet").focus({ preventScroll: true }); }
@@ -838,15 +735,7 @@ function Theme(th) { $("#phone").classList.toggle("dark", th == "dark"); $$("#th
 
 const ACT = {
   tab: b => { S.tab = b.dataset.t; Show(); },
-  day: b => { const k = +b.dataset.i; S.slide = S.tab == "day" ? Math.sign(k - S.day) : 0; S.day = k; S.tab = "day"; Show(); },
-  metric: b => { S.metric = b.dataset.m; Show(); },
-  warnopen: () => { S.wopen = true; S.tab = "alerts"; Show(); },
-  full: () => { S.full = !S.full; $("#phone").classList.toggle("full", S.full); $("#tlmore").classList.toggle("shut", S.full); },
-  legend: b => { const open = b.getAttribute("aria-expanded") != "true"; b.setAttribute("aria-expanded", open); $("#lvals").classList.toggle("shut", !open); },
-  arrive: () => { Play(false); S.frame = WETF; Radar(); },
-  sim: b => { S[b.dataset.k] = !S[b.dataset.k]; Show(); },
-  older: b => { S.older = !S.older; b.setAttribute("aria-expanded", S.older); b.textContent = S.older ? "Hide older alerts" : "Show older alerts"; $("#older").classList.toggle("shut", !S.older); },
-  dtime: b => { S.daily = Math.max(300, Math.min(600, S.daily + +b.dataset.d)); $("#dval").textContent = HM(S.daily); $("[data-id=daily] small").textContent = "Every morning at " + HM(S.daily); },
+  day: b => { S.day = +b.dataset.i; S.tab = "day"; Show(); },
   back: () => { S.tab = "now"; Show(); },
   hour: b => { S.hour = +b.dataset.i; Tiles(); },
   sheet: b => Sheet(true, b.dataset.q != null),
@@ -859,14 +748,13 @@ const ACT = {
   aq: b => { S.aq = !S.aq; b.setAttribute("aria-expanded", S.aq); $("#aqmore").classList.toggle("shut", !S.aq); },
   "frame-now": () => { Play(false); S.frame = 11; Radar(); },
   snooze: () => { $("#rfull").classList.toggle("shut"); $("#rsnz").classList.toggle("shut"); },
-  warn: b => { const open = S.wopen = b.getAttribute("aria-expanded") != "true"; b.setAttribute("aria-expanded", open); $("#wmore").classList.toggle("shut", !open); },
+  warn: b => { const open = b.getAttribute("aria-expanded") != "true"; b.setAttribute("aria-expanded", open); $("#wmore").classList.toggle("shut", !open); },
   switch: b => {
-    const id = b.dataset.id, on = S.sw[id] = !S.sw[id];
+    const on = b.getAttribute("aria-checked") != "true";
     b.setAttribute("aria-checked", on);
-    if (id == "start") $("#sens").classList.toggle("shut", !on);
-    if (id == "daily") $("#dtime").classList.toggle("shut", !on);
+    if (b.dataset.id == "start") $("#sens").classList.toggle("shut", !on);
   },
-  sens: b => { S.sens = +b.dataset.i; $$(".sens button").forEach(x => x.setAttribute("aria-pressed", x == b)); },
+  sens: b => $$(".sens button").forEach(x => x.setAttribute("aria-pressed", x == b)),
 };
 
 $("#lsm").addEventListener("click", e => {
@@ -880,14 +768,6 @@ $("#lsm").addEventListener("pointerdown", e => {
   if ($("#nplot")) cardRead(null);
   if ($("#dplot")) DayRead(null);
 });
-let swipe = null;
-$("#view").addEventListener("pointerdown", e => { swipe = S.tab == "day" && !e.target.closest(".plot,.chips") ? e : null; });
-$("#view").addEventListener("pointerup", e => {
-  if (!swipe) return;
-  const dx = e.clientX - swipe.clientX, dy = e.clientY - swipe.clientY;
-  swipe = null;
-  if (Math.abs(dx) > 56 && Math.abs(dx) > 2 * Math.abs(dy)) Swipe(dx < 0 ? 1 : -1);
-});
 $("#lsm").addEventListener("input", e => {
   if (e.target.id != "sq") return;
   const q = e.target.value.trim().toLowerCase();
@@ -896,7 +776,7 @@ $("#lsm").addEventListener("input", e => {
 });
 
 window.LightSkyMockupCheck = () => {
-  const Tap = s => $(s).dispatchEvent(new MouseEvent("click", { bubbles: true })), Eq = (a, b, m) => { if (a !== b) throw Error(`${m}: ${a} != ${b}`); };
+  const Tap = s => $(s).click(), Eq = (a, b, m) => { if (a !== b) throw Error(`${m}: ${a} != ${b}`); };
   Eq(NextHour(Rain()), "Rain starting in 12 min, stopping 35 min later.", "next hour");
   Eq(Intensity(2.4) + Intensity(7.6), "LightHeavy", "intensity");
   cardRead(30); Eq($("#nread").textContent.startsWith("14:50"), true, "scrub time");
@@ -911,20 +791,11 @@ window.LightSkyMockupCheck = () => {
   Tap(".place"); Tap('.sheet [data-i="0"]');
   Tap(".place"); $("#sq").value = "par"; $("#sq").dispatchEvent(new Event("input", { bubbles: true }));
   Eq($$(".sheet .row").filter(r => !r.hidden).length, 1, "place search"); Tap(".scrim");
-  Eq($(".hsep").textContent + $$(".hsun").length, "Tue2", "hour strip");
-  Tap('.pill[data-i="8"]'); Eq($("#warrow").style.transform, "rotate(450deg)", "wind dial"); Tap("#hreset");
-  Tap(".wbar"); Eq($("#wmore").classList.contains("shut"), false, "warning from Now"); Tap("[data-act=warn]"); Tap("#nav [data-t=now]");
   Eq($(".aqv").textContent, "32Fair", "air quality"); Tap(".aqh"); Eq($("#aqmore").classList.contains("shut"), false, "air quality open"); Tap(".aqh");
   Tap('.row[data-act=day][data-i="4"]'); Eq($(".dchip[aria-pressed=true]").textContent, "Fri 11", "day");
   DayRead(19); Eq($("#dread").textContent, "19:00 · 20° · 60% rain", "day scrub");
-  Tap("[data-m=wind]"); DayRead(15); Eq($("#dread").textContent, "15:00 · 34 km/h West, gusts 61", "wind chart");
-  Swipe(1); Eq($(".dchip[aria-pressed=true]").textContent + $(".tile small").textContent, "Sat 12Highest at 10:00", "swipe"); Tap("[data-m=temp]");
   Tap("#nav [data-t=radar]"); Tap("[data-act=frame-now]"); Eq($("#ftime").textContent, "Now · 14:20", "frame");
-  Tap("[data-act=arrive]"); Eq($("#ftime").textContent + $("#ftag").hidden, "In 20 min · 14:40false", "arrival");
-  Tap("#map"); Eq($("#tlmore").classList.contains("shut") && $("#phone").classList.contains("full"), true, "full map"); Tap("#map");
-  Tap("#nav [data-t=alerts]"); Tap("[data-id=start]"); Eq($("#sens").classList.contains("shut"), true, "sens"); Tap("[data-id=start]");
-  Tap("[data-id=daily]"); Tap('[data-d="30"]'); Eq($("[data-id=daily] small").textContent + $("#dtime").classList.contains("shut"), "Every morning at 07:30false", "summary time"); Tap('[data-d="-30"]'); Tap("[data-id=daily]");
-  Tap("[data-k=blocked]"); Tap("[data-k=clear]"); Eq($$(".nblock,.calm").length + String($("#nav em").hidden), "2true", "alert states"); Tap("[data-k=blocked]"); Tap("[data-k=clear]");
+  Tap("#nav [data-t=alerts]"); Tap("[data-id=start]"); Eq($("#sens").classList.contains("shut"), true, "sens");
   S.frame = 13; S.day = 0; S.card = null; Tap("#nav [data-t=now]");
   return "ok";
 };

@@ -6,8 +6,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import app.lightsky.domain.SummaryMinutes
-import app.lightsky.domain.SummaryStepMinutes
 import app.lightsky.domain.alertSettings
 import java.time.Duration
 import java.time.LocalDateTime
@@ -16,10 +14,6 @@ import java.util.concurrent.TimeUnit
 
 private const val RainWork = "rain-alerts"
 private const val SummaryWork = "daily-summary"
-
-fun SummaryWorkName(minute: Int) = "$SummaryWork-$minute"
-
-private val SummaryWorkNames = listOf(SummaryWork) + (SummaryMinutes step SummaryStepMinutes).map(::SummaryWorkName)
 
 fun ScheduleAlerts(context: Context, settings: alertSettings) {
     val work = WorkManager.getInstance(context)
@@ -38,17 +32,16 @@ fun ScheduleAlerts(context: Context, settings: alertSettings) {
     }
     if (settings.dailySummary) {
         val request = PeriodicWorkRequestBuilder<dailySummaryWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(DelayUntilSummary(LocalDateTime.now(), settings.summaryMinute), TimeUnit.MILLISECONDS)
+            .setInitialDelay(DelayUntilSevenAm(), TimeUnit.MILLISECONDS)
             .build()
-        val keep = SummaryWorkName(settings.summaryMinute)
-        SummaryWorkNames.filter { it != keep }.forEach(work::cancelUniqueWork)
-        work.enqueueUniquePeriodicWork(keep, ExistingPeriodicWorkPolicy.KEEP, request)
+        work.enqueueUniquePeriodicWork(SummaryWork, ExistingPeriodicWorkPolicy.UPDATE, request)
     } else {
-        SummaryWorkNames.forEach(work::cancelUniqueWork)
+        work.cancelUniqueWork(SummaryWork)
     }
 }
 
-fun DelayUntilSummary(now: LocalDateTime, minute: Int): Long {
-    val next = now.toLocalDate().atTime(LocalTime.of(minute / 60, minute % 60)).let { if (it.isAfter(now)) it else it.plusDays(1) }
+private fun DelayUntilSevenAm(): Long {
+    val now = LocalDateTime.now()
+    val next = now.toLocalDate().atTime(LocalTime.of(7, 0)).let { if (it.isAfter(now)) it else it.plusDays(1) }
     return Duration.between(now, next).toMillis()
 }

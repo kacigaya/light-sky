@@ -119,12 +119,7 @@ data class alertSettings(
     val dailySummary: Boolean = false,
     val sensitivity: rainSensitivity = rainSensitivity.AnyRain,
     val snoozedUntil: Instant? = null,
-    val summaryMinute: Int = DefaultSummaryMinute,
 )
-
-const val DefaultSummaryMinute = 7 * 60
-val SummaryMinutes = 5 * 60..11 * 60
-const val SummaryStepMinutes = 30
 
 data class appSettings(
     val temperature: temperatureUnit = temperatureUnit.Celsius,

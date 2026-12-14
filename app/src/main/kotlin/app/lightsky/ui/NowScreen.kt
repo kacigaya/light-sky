@@ -14,7 +14,6 @@ import app.lightsky.domain.MainPollutant
 import app.lightsky.domain.AirQualityBand
 import app.lightsky.domain.AirQualityAt
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -94,25 +93,6 @@ import app.lightsky.domain.forecast
 import app.lightsky.domain.hourForecast
 import app.lightsky.domain.nowcast
 import app.lightsky.domain.place
-import app.lightsky.domain.alertSeverity
-import app.lightsky.domain.dayForecast
-import app.lightsky.domain.weatherAlert
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -145,12 +125,8 @@ fun NowScreen(
     needsLocation: Boolean = false,
     onHistory: () -> Unit = {},
     onChoose: (place?) -> Unit = {},
-    alerts: List<weatherAlert> = emptyList(),
-    onOpenAlert: (weatherAlert) -> Unit = {},
 ) {
     var placeSheet by rememberSaveable { mutableStateOf(false) }
-    val list = rememberLazyListState()
-    val compact by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
     if (placeSheet) PlaceSheet(state.settings, onChoose, onSearch, onDismiss = { placeSheet = false })
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Scaffold(
@@ -178,27 +154,6 @@ fun NowScreen(
                     Text(listOfNotNull(area, updated).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 actions = {
-                    val current = state.forecast?.current
-                    AnimatedVisibility(
-                        compact && current != null,
-                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                    ) {
-                        if (current != null) {
-                            Row(
-                                Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) {},
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    painterResource(ConditionIcon(current.condition, current.isDay)),
-                                    contentDescription = ConditionLabel(LocalResources.current, current.condition, current.isDay),
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Text(FormatTemperature(current.temperatureC, state.settings.temperature), style = MaterialTheme.typography.titleLargeEmphasized)
-                            }
-                        }
-                    }
                     IconButton(onClick = onSearch) {
                         Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.places))
                     }
@@ -225,7 +180,7 @@ fun NowScreen(
             },
         ) {
             when {
-                forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert)
+                forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory)
                 state.error != null && needsLocation -> ErrorState(stringResource(state.error), onAllowLocation, stringResource(R.string.allow_location), stringResource(R.string.choose_place), onSearch)
                 state.error != null -> ErrorState(stringResource(state.error), onRefresh, secondaryLabel = stringResource(R.string.choose_place), onSecondary = onSearch)
                 else -> NowSkeleton(padding.calculateBottomPadding())
@@ -263,36 +218,19 @@ fun HoursFromNow(forecast: forecast): List<hourForecast> {
 }
 
 @Composable
-private fun ForecastList(
-    state: nowState,
-    forecast: forecast,
-    is24Hour: Boolean,
-    bottom: Dp,
-    onOpenDay: (LocalDate) -> Unit,
-    onHistory: () -> Unit,
-    list: LazyListState,
-    alerts: List<weatherAlert>,
-    onOpenAlert: (weatherAlert) -> Unit,
-) {
+private fun ForecastList(state: nowState, forecast: forecast, is24Hour: Boolean, bottom: Dp, onOpenDay: (LocalDate) -> Unit, onHistory: () -> Unit) {
     val gutter = Modifier.padding(horizontal = 16.dp)
     val hours = remember(forecast) { HoursFromNow(forecast) }
     var picked by rememberSaveable(forecast.point.latitude, forecast.point.longitude) { mutableIntStateOf(0) }
     val hour = hours.getOrNull(picked)?.takeIf { picked > 0 }
     val air = state.air?.let { AirQualityAt(it, hour?.time ?: forecast.current.time) }
-    val warning = alerts.maxByOrNull { if (it.severity == alertSeverity.Unknown) -1 else it.severity.ordinal }
     LazyColumn(
-        state = list,
         contentPadding = PaddingValues(top = 8.dp, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                CurrentConditions(forecast, state.settings, gutter.padding(horizontal = 8.dp))
-                warning?.let { WarningBar(it, ZoneId.systemDefault(), is24Hour, { onOpenAlert(it) }, gutter) }
-            }
-        }
+        item { CurrentConditions(forecast, state.settings, gutter.padding(horizontal = 8.dp)) }
         item { MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter) }
-        if (hours.isNotEmpty()) item { HourlyStrip(hours, forecast, state.settings, is24Hour, picked, onSelect = { picked = it }) }
+        if (hours.isNotEmpty()) item { HourlyStrip(hours, forecast.zone, state.settings, is24Hour, picked, onSelect = { picked = it }) }
         item {
             Column(gutter, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DetailGrid(forecast, hour, state.settings)
@@ -340,59 +278,10 @@ private fun CurrentConditions(forecast: forecast, settings: appSettings, modifie
 }
 
 @Composable
-private fun WarningBar(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val res = LocalResources.current
-    val headline = listOfNotNull(AlertWindow(res, alert, zone, is24Hour), SeverityLabel(res, alert.severity)).joinToString(" · ")
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-    ) {
-        Row(
-            Modifier.heightIn(min = 56.dp).padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_warning), contentDescription = stringResource(R.string.warning))
-            Column(Modifier.weight(1f)) {
-                Text(alert.title, style = MaterialTheme.typography.titleMediumEmphasized)
-                if (headline.isNotEmpty()) Text(headline, style = MaterialTheme.typography.bodySmall)
-            }
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, Modifier.size(20.dp))
-        }
-    }
-}
-
-sealed interface stripItem {
-    data class hour(val index: Int) : stripItem
-    data class day(val date: LocalDate) : stripItem
-    data class sun(val time: Instant, val rise: Boolean) : stripItem
-}
-
-fun StripItems(hours: List<hourForecast>, days: List<dayForecast>, now: Instant, zone: ZoneId): List<stripItem> {
-    val events = days.flatMap { day -> listOfNotNull(day.sunrise?.let { stripItem.sun(it, true) }, day.sunset?.let { stripItem.sun(it, false) }) }
-        .filter { it.time.isAfter(now) }
-        .sortedBy { it.time }
-    return hours.flatMapIndexed { index, hour ->
-        val date = hour.time.atZone(zone).toLocalDate()
-        val newDay = index > 0 && date != hours[index - 1].time.atZone(zone).toLocalDate()
-        val end = hour.time.plusSeconds(3600)
-        listOfNotNull(stripItem.day(date).takeIf { newDay }, stripItem.hour(index)) +
-            events.filter { !it.time.isBefore(hour.time) && it.time.isBefore(end) }
-    }
-}
-
-@Composable
-private fun HourlyStrip(hours: List<hourForecast>, forecast: forecast, settings: appSettings, is24Hour: Boolean, selected: Int, onSelect: (Int) -> Unit) {
-    val zone = forecast.zone
-    val res = LocalResources.current
-    val items = remember(hours, forecast) { StripItems(hours, forecast.daily, forecast.current.time, zone) }
-    val today = forecast.current.time.atZone(zone).toLocalDate()
+private fun HourlyStrip(hours: List<hourForecast>, zone: ZoneId, settings: appSettings, is24Hour: Boolean, selected: Int, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.padding(horizontal = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(stringResource(R.string.next_24_hours), Modifier.weight(1f))
+            SectionTitle(stringResource(R.string.today), Modifier.weight(1f))
             hours.getOrNull(selected)?.takeIf { selected > 0 }?.let {
                 AssistChip(onClick = { onSelect(0) }, label = { Text(stringResource(R.string.back_to_now, ClockText(it.time, zone, is24Hour))) })
             }
@@ -402,44 +291,11 @@ private fun HourlyStrip(hours: List<hourForecast>, forecast: forecast, settings:
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            items(items) { item ->
-                when (item) {
-                    is stripItem.hour -> {
-                        val index = item.index
-                        HourChip(hours[index], if (index == 0) now else HourText(hours[index].time, zone, is24Hour), settings, index == selected, if (canPick) ({ onSelect(index) }) else null)
-                    }
-                    is stripItem.day -> DayMark(DayText(res, item.date, today))
-                    is stripItem.sun -> SunMark(item.rise, ClockText(item.time, zone, is24Hour))
-                }
+            itemsIndexed(hours) { index, hour ->
+                HourChip(hour, if (index == 0) now else HourText(hour.time, zone, is24Hour), settings, index == selected, if (canPick) ({ onSelect(index) }) else null)
             }
         }
-    }
-}
-
-@Composable
-private fun DayMark(label: String) {
-    Column(
-        Modifier.padding(vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(label, style = MaterialTheme.typography.labelMediumEmphasized, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.size(width = 2.dp, height = 96.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
-    }
-}
-
-@Composable
-private fun SunMark(rise: Boolean, time: String) {
-    val label = stringResource(if (rise) R.string.sunrise else R.string.sunset)
-    Column(
-        Modifier.widthIn(min = 44.dp).clearAndSetSemantics { contentDescription = "$label $time" },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(painterResource(if (rise) R.drawable.ic_sunrise else R.drawable.ic_sunset), contentDescription = null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.tertiary)
-        Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -479,7 +335,7 @@ private fun HourChip(hour: hourForecast, label: String, settings: appSettings, c
     }
 }
 
-private data class detail(val icon: Int, val label: String, val value: String, val note: String, val windFrom: Int? = null)
+private data class detail(val icon: Int, val label: String, val value: String, val note: String)
 
 @Composable
 private fun DetailGrid(forecast: forecast, hour: hourForecast?, settings: appSettings, modifier: Modifier = Modifier) {
@@ -499,7 +355,6 @@ private fun DetailGrid(forecast: forecast, hour: hourForecast?, settings: appSet
                 res.getString(R.string.wind),
                 FormatSpeed(windSpeed, settings.wind),
                 res.getString(R.string.wind_note, CompassLabel(res, windDirection), SpeedNumber(windGust, settings.wind)),
-                windFrom = windDirection,
             ),
             detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "$humidity%", res.getString(R.string.dew_point, FormatTemperature(dewPoint, settings.temperature))),
         ),
@@ -524,43 +379,13 @@ private fun DetailTile(detail: detail, modifier: Modifier = Modifier) {
         shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Box {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(painterResource(detail.icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(detail.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(detail.value, style = MaterialTheme.typography.titleLargeEmphasized)
-                Text(detail.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(detail.icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(detail.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            detail.windFrom?.let { WindDial(it, Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp)) }
-        }
-    }
-}
-
-fun TurnToward(from: Float, target: Float): Float = from + ((target - from) % 360f + 540f) % 360f - 180f
-
-@Composable
-private fun WindDial(windFrom: Int, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val heading = (windFrom + 180) % 360f
-    val turn = remember { Animatable(heading) }
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(heading) { turn.animateTo(TurnToward(turn.value, heading), spec) }
-    Canvas(modifier.clearAndSetSemantics {}) {
-        val ring = 2.dp.toPx()
-        drawCircle(scheme.outlineVariant, size.minDimension / 2 - ring / 2, style = Stroke(ring))
-        drawLine(scheme.onSurfaceVariant, Offset(center.x, 0f), Offset(center.x, 6.dp.toPx()), ring)
-        rotate(turn.value) {
-            val tip = 9.dp.toPx()
-            val arrow = Path().apply {
-                moveTo(center.x, center.y - tip)
-                lineTo(center.x + tip * 0.62f, center.y + tip * 0.85f)
-                lineTo(center.x, center.y + tip * 0.45f)
-                lineTo(center.x - tip * 0.62f, center.y + tip * 0.85f)
-                close()
-            }
-            drawPath(arrow, scheme.primary)
+            Text(detail.value, style = MaterialTheme.typography.titleLargeEmphasized)
+            Text(detail.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -64,6 +64,7 @@ import app.lightsky.domain.forecast
 import app.lightsky.domain.hourForecast
 import app.lightsky.domain.momentCard
 import app.lightsky.domain.nextRain
+import app.lightsky.domain.precipitationUnit
 import app.lightsky.domain.uvOutlook
 import java.time.Duration
 import java.time.Instant
@@ -116,7 +117,8 @@ private fun DrawScope.DrawCurve(levels: List<Float>, width: Float, accent: Color
     drawPath(AreaPath(levels, width, size.height, close = false), accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-private fun RateText(mmPerHour: Float, settings: appSettings): String = FormatRate(mmPerHour, settings.precipitation)
+private fun RateText(mmPerHour: Float, settings: appSettings): String =
+    if (settings.precipitation == precipitationUnit.Inches) "%.2f in/h".format(mmPerHour / 25.4f) else "%.1f mm/h".format(mmPerHour)
 
 private fun DayClock(res: Resources, time: Instant, forecast: forecast, is24Hour: Boolean): String {
     val today = forecast.current.time.atZone(forecast.zone).toLocalDate()

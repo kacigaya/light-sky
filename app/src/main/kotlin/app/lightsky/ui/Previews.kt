@@ -14,7 +14,7 @@ val SampleState = appState(
 )
 
 @Composable
-fun SampleHome(tab: Int, radarOffset: Float = 0f, state: appState = SampleState, notificationsBlocked: Boolean = false) {
+fun SampleHome(tab: Int, radarOffset: Float = 0f, state: appState = SampleState) {
     HomeScreen(
         state,
         onSearch = {},
@@ -22,7 +22,6 @@ fun SampleHome(tab: Int, radarOffset: Float = 0f, state: appState = SampleState,
         onRefresh = {},
         onOpenDay = {},
         onAllowLocation = {},
-        notificationsBlocked = notificationsBlocked,
         startTab = tab,
         radarOffset = radarOffset,
         clock = { SampleNow },

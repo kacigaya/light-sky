@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,7 +16,6 @@ import app.lightsky.domain.appSettings
 import app.lightsky.domain.geoPoint
 import app.lightsky.domain.place
 import app.lightsky.domain.precipitationUnit
-import app.lightsky.domain.SummaryMinutes
 import app.lightsky.domain.rainSensitivity
 import app.lightsky.domain.temperatureUnit
 import app.lightsky.domain.themeMode
@@ -45,7 +43,6 @@ internal val severeWeatherKey = booleanPreferencesKey("severeWeather")
 internal val dailySummaryKey = booleanPreferencesKey("dailySummary")
 internal val sensitivityKey = stringPreferencesKey("sensitivity")
 internal val snoozedUntilKey = longPreferencesKey("snoozedUntil")
-internal val summaryMinuteKey = intPreferencesKey("summaryMinute")
 internal val savedPlacesKey = stringPreferencesKey("savedPlaces")
 internal val selectedPlaceKey = stringPreferencesKey("selectedPlace")
 internal val lastDevicePointKey = stringPreferencesKey("lastDevicePoint")
@@ -69,7 +66,6 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
                 dailySummary = prefs[dailySummaryKey] ?: alertDefaults.dailySummary,
                 sensitivity = ReadEnum(prefs[sensitivityKey], alertDefaults.sensitivity),
                 snoozedUntil = prefs[snoozedUntilKey]?.let { Instant.ofEpochMilli(it) },
-                summaryMinute = prefs[summaryMinuteKey]?.takeIf { it in SummaryMinutes } ?: alertDefaults.summaryMinute,
             ),
             savedPlaces = ReadPlaces(prefs[savedPlacesKey]),
             selectedPlace = ReadPlace(prefs[selectedPlaceKey]),
@@ -98,7 +94,6 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
         it[severeWeatherKey] = alerts.severeWeather
         it[dailySummaryKey] = alerts.dailySummary
         it[sensitivityKey] = alerts.sensitivity.name
-        it[summaryMinuteKey] = alerts.summaryMinute.coerceIn(SummaryMinutes)
         val snoozed = alerts.snoozedUntil
         if (snoozed == null) it.remove(snoozedUntilKey) else it[snoozedUntilKey] = snoozed.toEpochMilli()
     }

@@ -152,6 +152,7 @@
     <string name="strongest_wind">Strongest wind</string>
     <string name="sunrise">Sunrise</string>
     <string name="sunset">Sunset</string>
+    <string name="temperature_and_rain">Temperature and chance of rain</string>
     <string name="model_range">Model range</string>
     <string name="day_high_low">High %1$s at %2$s · low %3$s at %4$s</string>
     <string name="hour_value">%1$s · %2$s · %3$d%% rain</string>
@@ -268,7 +269,7 @@
     <string name="alert_severe">Severe weather</string>
     <string name="alert_severe_summary">Official warnings for your area</string>
     <string name="alert_daily">Daily summary</string>
-    <string name="alert_daily_summary">Every morning at %1$s</string>
+    <string name="alert_daily_summary">Every morning at 07:00</string>
     <string name="sensitivity_any">Any rain</string>
     <string name="sensitivity_moderate">Moderate</string>
     <string name="sensitivity_heavy">Heavy only</string>
@@ -298,34 +299,4 @@
     <string name="notification_daily">Today: %1$s, high %2$s, low %3$s. %4$s</string>
 
     <string name="widget_choose_place">Open Light Sky to choose a place</string>
-    <string name="next_24_hours">Next 24 hours</string>
-    <string name="gusts">Gusts</string>
-    <string name="chart_metric">Chart</string>
-    <string name="uv_protection">Protection needed from UV 3</string>
-    <string name="day_wind_peak">Strongest %1$s at %2$s · gusts %3$d</string>
-    <string name="hour_wind_value">%1$s · %2$s %3$s, gusts %4$d</string>
-    <string name="day_uv_peak">Highest UV %1$d at %2$s · %3$s</string>
-    <string name="day_uv_none">No UV on this day</string>
-    <string name="day_wind_description">Wind up to %1$s, gusts up to %2$s</string>
-    <string name="day_uv_description">UV index up to %1$d</string>
-    <string name="highest_at">Highest at %1$s</string>
-    <string name="mostly_between">Mostly %1$s to %2$s</string>
-    <string name="none_expected">None expected</string>
-    <string name="wind_peak_note">%1$s · gusts %2$d</string>
-    <string name="sun_times">Sunrise %1$s · Sunset %2$s</string>
-    <string name="rain_reaches_you">Rain reaches you in %1$d min</string>
-    <string name="forecast_tag">Forecast</string>
-    <string name="full_map_show">Show the full map</string>
-    <string name="full_map_hide">Show the map controls</string>
-    <string name="legend_values">Light is under %1$s. Heavy is over %2$s.</string>
-    <string name="notifications_off">Notifications are off</string>
-    <string name="notifications_off_text">Light Sky can\'t send alerts until you allow notifications.</string>
-    <string name="allow_notifications">Allow notifications</string>
-    <string name="all_clear">No alerts right now</string>
-    <string name="all_clear_text">Dry for the next hour. No warnings for %1$s.</string>
-    <string name="show_older_alerts">Show older alerts</string>
-    <string name="hide_older_alerts">Hide older alerts</string>
-    <string name="send_at">Send at</string>
-    <string name="summary_earlier">30 minutes earlier</string>
-    <string name="summary_later">30 minutes later</string>
 </resources>
