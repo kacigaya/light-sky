@@ -100,5 +100,13 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Day: day chips, one hourly chart with a model range overlay, usual range bars.
 - Radar: vertical layer toolbar, legend on top, rain at your location over the timeline, a Now button.
 - Alerts: snooze state with undo, warnings that open, alert levels with icons, recent alerts by day.
-- `docs/mockups/interactive.html` is the prototype these changes came from.
+- An earlier version of `docs/mockups/interactive.html` is the prototype these changes came from.
 - Place sheet: the place name on Now opens a sheet with your places and a button to search; the search icon still opens the Places screen.
+
+### M13 Interface update 2 ✅ (P2)
+`docs/mockups/interactive.html` is the prototype these changes came from.
+- Now: an official warning under the temperature, a compact header on scroll, a 24-hour strip with a day label and sun times, a wind direction dial.
+- Day: a chart metric (temperature, wind, UV), swipe between days, tiles with the hour of each peak and one Daylight tile, a confidence meter.
+- Radar: a rain arrival chip, the forecast part marked on the timeline, a full map on tap, legend values.
+- Alerts: a card when notifications are blocked, an all-clear card, recent alerts above the switches, a time for the daily summary.
+- Radar map in a `TextureView`, so the Now to Radar slide no longer shows the map ahead of the page.

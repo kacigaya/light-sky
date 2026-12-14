@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Now: an official warning shows under the temperature; tap it to read it on Alerts. When you scroll, the temperature stays in the top bar. The hour strip says when a new day starts and shows sunrise and sunset. The wind tile has a direction arrow.
+- Day: the chart can show temperature, wind or UV. Swipe left or right to change the day. Tiles say when the rain, wind and UV peak, and one Daylight tile shows the day length.
+- Radar: on the current frame, a button says when rain reaches you. Stripes and a tag mark forecast frames. Tap the map to hide the controls. Tap the legend to read the rain rates.
+- Alerts: a card shows when notifications are blocked, and another when all is clear. Recent alerts come first. Choose the time of the daily summary.
+- The slide between Now and Radar no longer shows the map ahead of the page.
+
 ## 0.5.2 (2026-12-11)
 
 - Tapping the city search field now opens the keyboard.

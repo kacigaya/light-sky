@@ -3,6 +3,17 @@
 package app.lightsky.ui
 
 import androidx.compose.material3.IconToggleButtonShapes
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
 import kotlin.math.roundToInt
@@ -173,6 +184,42 @@ fun RangeCompare(low: Double, high: Double, usualLow: Double, usualHigh: Double,
                 Text(FormatTemperature(from, unit), Modifier.width(36.dp), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
                 TemperatureRangeBar(from, to, floor, ceiling, Modifier.weight(1f), plain = index == 1)
                 Text(FormatTemperature(to, unit), Modifier.width(36.dp), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+@Composable
+fun ChoiceGroup(
+    choices: List<Pair<Int, Int>>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    iconsWidth: Dp = 304.dp,
+) {
+    BoxWithConstraints(modifier.semantics { contentDescription = description }) {
+        val showIcons = maxWidth >= iconsWidth * LocalDensity.current.fontScale
+        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            choices.forEachIndexed { index, (label, icon) ->
+                ToggleButton(
+                    checked = selected == index,
+                    onCheckedChange = { onSelect(index) },
+                    shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        choices.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                    contentPadding = PaddingValues(horizontal = 6.dp),
+                    colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                ) {
+                    if (showIcons) {
+                        Icon(painterResource(icon), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.size(6.dp))
+                    }
+                    Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

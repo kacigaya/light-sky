@@ -64,7 +64,7 @@ fun PostAlert(context: Context, kind: alertKind, id: Int, title: String, text: S
     runCatching { NotificationManagerCompat.from(context).notify(id, built) }
 }
 
-private fun CanNotify(context: Context): Boolean {
+fun CanNotify(context: Context): Boolean {
     val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     return permitted && NotificationManagerCompat.from(context).areNotificationsEnabled()

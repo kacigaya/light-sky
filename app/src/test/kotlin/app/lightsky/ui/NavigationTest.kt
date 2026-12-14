@@ -1,7 +1,12 @@
 package app.lightsky.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -38,7 +43,7 @@ class navigationTest {
         compose.setContent {
             LightSkyTheme(darkTheme = false, dynamicColor = false) {
                 backStack = rememberNavBackStack(homeKey)
-                HomeScreen(SampleState, onSearch = {}, onSettings = {}, onRefresh = {}, onOpenDay = {}, onAllowLocation = {}, radarMap = { _, _, _, _ -> }, backStack = backStack) {
+                HomeScreen(SampleState, onSearch = {}, onSettings = {}, onRefresh = {}, onOpenDay = {}, onAllowLocation = {}, radarMap = { _, _, _, modifier -> Box(modifier) }, backStack = backStack) {
                     entry<settingsKey> { SettingsScreen(SampleSettings, onChange = {}, onBack = {}) }
                 }
             }
@@ -78,6 +83,35 @@ class navigationTest {
         val backStack = Show()
         compose.runOnIdle { backStack.add(settingsKey) }
         Tab("Now").assertIsSelected()
+    }
+
+    @Test
+    fun WarningOnNowOpensItOnAlerts() {
+        val backStack = Show()
+        compose.onNode(hasText("Thunderstorm warning") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<NavKey>(homeKey, alertsKey), backStack.toList())
+        val labels = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.label }
+        assertTrue(labels.toString(), "Hide details" in labels)
+    }
+
+    @Test
+    fun FullMapHidesTheTabsUntilTappedAgain() {
+        Show()
+        Tab("Radar").performClick()
+        compose.waitForIdle()
+        val map = compose.onNode(SemanticsMatcher("full map toggle") { node -> node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label.startsWith("Show the") } })
+        map.performCustomAction("Show the full map")
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(isTab).fetchSemanticsNodes().size)
+        map.performCustomAction("Show the map controls")
+        compose.waitForIdle()
+        assertEquals(3, compose.onAllNodes(isTab).fetchSemanticsNodes().size)
+    }
+
+    private fun SemanticsNodeInteraction.performCustomAction(label: String) {
+        val action = fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }
+        compose.runOnIdle { action.action() }
     }
 
     @Test

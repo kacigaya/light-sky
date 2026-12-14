@@ -48,8 +48,16 @@ class mockupScreenshotTest {
 
     private val LoadingState = appState(SampleState.now.copy(forecast = null, nowcast = null), recent = SampleRecent, radarLoading = true)
 
-    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState) =
-        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab) { SampleHome(tab, radarOffset, state) }
+    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState, notificationsBlocked: Boolean = false) =
+        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab) { SampleHome(tab, radarOffset, state, notificationsBlocked) }
+
+    private val ClearState = SampleState.copy(
+        now = SampleState.now.copy(
+            nowcast = SampleNowcast.copy(ratesMmPerHour = List(61) { 0f }),
+            settings = SampleSettings.copy(alerts = SampleSettings.alerts.copy(dailySummary = true)),
+        ),
+        alerts = emptyList(),
+    )
 
     private fun CaptureScreen(
         name: String,
@@ -157,6 +165,13 @@ class mockupScreenshotTest {
     fun AlertsLight() = Capture("alerts-light", AlertsTab)
 
     @Test
+    @Config(qualifiers = "+h1280dp")
+    fun AlertsClearLight() = Capture("alerts-clear-light", AlertsTab, state = ClearState, notificationsBlocked = true)
+
+    @Test
+    fun RadarNowLight() = Capture("radar-now-light", RadarTab)
+
+    @Test
     fun AlertsDark() = Capture("alerts-dark", AlertsTab, dark = true)
 
     @Test
@@ -164,13 +179,13 @@ class mockupScreenshotTest {
     fun AlertsFullPage() = Capture("alerts-full-light", AlertsTab)
 
     @Test
-    @Config(qualifiers = "+h1500dp")
+    @Config(qualifiers = "+h1640dp")
     fun DayLight() = CaptureScreen("day-light") {
         DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal)
     }
 
     @Test
-    @Config(qualifiers = "+h1500dp")
+    @Config(qualifiers = "+h1640dp")
     fun DayDark() = CaptureScreen("day-dark", dark = true) {
         DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal)
     }

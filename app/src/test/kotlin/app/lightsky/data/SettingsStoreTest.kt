@@ -47,6 +47,7 @@ class settingsStoreTest {
             dailySummary = true,
             sensitivity = rainSensitivity.HeavyOnly,
             snoozedUntil = Instant.ofEpochMilli(1_000),
+            summaryMinute = 9 * 60 + 30,
         )
         store.SetTemperatureUnit(temperatureUnit.Fahrenheit)
         store.SetWindUnit(windUnit.Knots)
