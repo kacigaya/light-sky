@@ -107,6 +107,12 @@ class navigationTest {
         map.performCustomAction("Show the map controls")
         compose.waitForIdle()
         assertEquals(3, compose.onAllNodes(isTab).fetchSemanticsNodes().size)
+        map.performCustomAction("Show the full map")
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        Tab("Radar").performClick()
+        compose.waitForIdle()
+        assertEquals(3, compose.onAllNodes(isTab).fetchSemanticsNodes().size)
     }
 
     private fun SemanticsNodeInteraction.performCustomAction(label: String) {

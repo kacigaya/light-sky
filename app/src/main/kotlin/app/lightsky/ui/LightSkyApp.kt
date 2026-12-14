@@ -177,26 +177,29 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val activity = LocalActivity.current
     val dayMetadata = remember { mutableMapOf<Long, Map<String, Any>>() }
     var notificationsBlocked by remember { mutableStateOf(false) }
+    var askedNotifications by rememberSaveable { mutableStateOf(false) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsBlocked = !CanNotify(context) }
     val openNotificationSettings = {
         runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
         Unit
     }
-    val allowAfterAsking = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        notificationsBlocked = !CanNotify(context)
-        val denied = !granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == false
-        if (denied) openNotificationSettings()
-    }
     val allowNotifications = {
-        val asked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (asked) allowAfterAsking.launch(Manifest.permission.POST_NOTIFICATIONS) else openNotificationSettings()
+        val rationale = activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+        if (needsPermission && (!askedNotifications || rationale)) {
+            askedNotifications = true
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            openNotificationSettings()
+        }
     }
     val changeAlerts = { alerts: alertSettings ->
         val wantsAny = alerts.rainStarting || alerts.rainStopping || alerts.severeWeather || alerts.dailySummary
         if (wantsAny && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
+            askedNotifications = true
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         viewModel.UpdateAlerts(alerts)
@@ -302,7 +305,7 @@ fun HomeScreen(
     val selected = backStack.lastOrNull { it in TopLevel }
     var openAlert by rememberSaveable { mutableStateOf<String?>(null) }
     var radarFull by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(selected) { if (selected != radarKey) radarFull = false }
+    LaunchedEffect(selected) { radarFull = false }
     val show = { key: NavKey ->
         if (key != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         SelectTab(backStack, key)

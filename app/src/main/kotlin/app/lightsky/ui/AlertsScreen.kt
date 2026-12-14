@@ -152,7 +152,7 @@ fun AlertsScreen(
                     nowcast?.let {
                         val next = NextHour(it.ratesMmPerHour)
                         val snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) }
-                        val dry = next == nextHour.dry || next == nextHour.noData
+                        val dry = next == nextHour.dry
                         when {
                             !dry || snoozedUntil != null -> RainAlertCard(
                                 summary = NextHourText(res, next),
