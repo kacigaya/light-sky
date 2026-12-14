@@ -254,6 +254,12 @@ class weatherViewModel(
         }
     }
 
+    val notificationsAsked: StateFlow<Boolean> = graph.settings.notificationsAsked.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun MarkNotificationsAsked() {
+        viewModelScope.launch { graph.settings.MarkNotificationsAsked() }
+    }
+
     fun UpdateAlerts(alerts: alertSettings) {
         viewModelScope.launch { graph.settings.SetAlerts(alerts) }
     }

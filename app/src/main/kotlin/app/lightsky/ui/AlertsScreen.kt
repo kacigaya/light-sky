@@ -60,6 +60,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
 import app.lightsky.domain.NextHour
+import app.lightsky.domain.SummaryMinutes
+import app.lightsky.domain.SummaryStepMinutes
+import app.lightsky.domain.nextHour
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.style.TextAlign
 import app.lightsky.domain.nowcast
 import app.lightsky.domain.alertKind
 import app.lightsky.domain.alertSettings
@@ -84,7 +93,6 @@ private val Sensitivities = listOf(
     R.string.sensitivity_moderate to R.drawable.ic_drops_2,
     R.string.sensitivity_heavy to R.drawable.ic_drops_3,
 )
-private val SensitivityIconsWidth = 304.dp
 
 private fun KindIcon(kind: alertKind) = when (kind) {
     alertKind.RainStarting -> R.drawable.ic_rain
@@ -92,6 +100,8 @@ private fun KindIcon(kind: alertKind) = when (kind) {
     alertKind.Severe -> R.drawable.ic_warning
     alertKind.DailySummary -> R.drawable.ic_clock
 }
+
+private const val RecentLimit = 3
 
 @Composable
 fun AlertsScreen(
@@ -106,6 +116,9 @@ fun AlertsScreen(
     now: Instant,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    notificationsBlocked: Boolean = false,
+    onAllowNotifications: () -> Unit = {},
+    openAlert: String? = null,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val enabled = listOf(settings.rainStarting, settings.rainStopping, settings.severeWeather, settings.dailySummary)
@@ -113,6 +126,7 @@ fun AlertsScreen(
     val zone = ZoneId.systemDefault()
     val res = LocalResources.current
     val scheme = MaterialTheme.colorScheme
+    var older by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -134,17 +148,56 @@ fun AlertsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (notificationsBlocked && enabled.any { it }) NotificationsOffCard(onAllowNotifications)
                     nowcast?.let {
-                        RainAlertCard(
-                            summary = NextHourText(res, NextHour(it.ratesMmPerHour)),
-                            snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) },
-                            onOpenRadar = onOpenRadar,
-                            onSnooze = onSnooze,
-                            onUndo = { onSettingsChange(settings.copy(snoozedUntil = null)) },
-                        )
+                        val next = NextHour(it.ratesMmPerHour)
+                        val snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) }
+                        if (next == nextHour.dry && snoozedUntil == null && alerts.isEmpty()) {
+                            AllClearCard(placeTitle, onOpenRadar)
+                        } else {
+                            RainAlertCard(
+                                summary = NextHourText(res, next),
+                                snoozedUntil = snoozedUntil,
+                                onOpenRadar = onOpenRadar,
+                                onSnooze = onSnooze,
+                                onUndo = { onSettingsChange(settings.copy(snoozedUntil = null)) },
+                            )
+                        }
                     }
                     if (nowcast == null && loading) RainCardSkeleton()
-                    alerts.forEach { WarningCard(it, zone, is24Hour) }
+                    alerts.forEach { WarningCard(it, zone, is24Hour, startOpen = it.uri == openAlert) }
+                }
+            }
+            if (recent.isNotEmpty()) item {
+                val today = now.atZone(zone).toLocalDate()
+                val shown = if (older) recent else recent.take(RecentLimit)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 8.dp))
+                    shown.groupBy { it.time.atZone(zone).toLocalDate() }.values.forEach { day ->
+                        Text(
+                            RelativeDay(res, day.first().time, zone, today),
+                            Modifier.padding(horizontal = 8.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = scheme.onSurfaceVariant,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                            day.forEachIndexed { index, sent ->
+                                SegmentedListItem(
+                                    shapes = ListItemDefaults.segmentedShapes(index = index, count = day.size),
+                                    colors = ListItemDefaults.segmentedColors(containerColor = scheme.surfaceContainer),
+                                    leadingContent = { Icon(painterResource(KindIcon(sent.kind)), contentDescription = null) },
+                                    supportingContent = { Text("${ClockText(sent.time, zone, is24Hour)} · ${sent.detail}") },
+                                ) {
+                                    Text(sent.title)
+                                }
+                            }
+                        }
+                    }
+                    if (recent.size > RecentLimit) {
+                        OutlinedButton(onClick = { older = !older }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(if (older) R.string.hide_older_alerts else R.string.show_older_alerts))
+                        }
+                    }
                 }
             }
             item {
@@ -153,7 +206,7 @@ fun AlertsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         AlertTypes.forEachIndexed { index, (icon, title, summary) ->
                             Column {
-                                val shapes = ListItemDefaults.segmentedShapes(index = index, count = AlertTypes.size)
+                                val shapes = ListItemDefaults.segmentedShapes(index = index, count = AlertTypes.size + if (settings.dailySummary) 1 else 0)
                                 SegmentedListItem(
                                     checked = enabled[index],
                                     onCheckedChange = { on ->
@@ -175,7 +228,9 @@ fun AlertsScreen(
                                         selectedSupportingContentColor = scheme.onSurfaceVariant,
                                     ),
                                     leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-                                    supportingContent = { Text(stringResource(summary)) },
+                                    supportingContent = {
+                                        Text(if (index == 3) stringResource(summary, MinuteText(settings.summaryMinute, is24Hour)) else stringResource(summary))
+                                    },
                                     trailingContent = { Switch(checked = enabled[index], onCheckedChange = null) },
                                 ) {
                                     Text(stringResource(title))
@@ -186,38 +241,23 @@ fun AlertsScreen(
                                         shape = ListItemDefaults.segmentedShapes(index = 1, count = AlertTypes.size).shape,
                                         color = scheme.surfaceContainer,
                                     ) {
-                                        SensitivityGroup(
-                                            selected = settings.sensitivity,
-                                            onSelect = { onSettingsChange(settings.copy(sensitivity = it)) },
+                                        ChoiceGroup(
+                                            Sensitivities,
+                                            selected = settings.sensitivity.ordinal,
+                                            onSelect = { onSettingsChange(settings.copy(sensitivity = rainSensitivity.entries[it])) },
+                                            description = stringResource(R.string.alert_me_for),
                                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
                                         )
                                     }
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-            if (recent.isNotEmpty()) item {
-                val today = now.atZone(zone).toLocalDate()
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 8.dp))
-                    recent.groupBy { it.time.atZone(zone).toLocalDate() }.values.forEach { day ->
-                        Text(
-                            RelativeDay(res, day.first().time, zone, today),
-                            Modifier.padding(horizontal = 8.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                            day.forEachIndexed { index, sent ->
-                                SegmentedListItem(
-                                    shapes = ListItemDefaults.segmentedShapes(index = index, count = day.size),
-                                    colors = ListItemDefaults.segmentedColors(containerColor = scheme.surfaceContainer),
-                                    leadingContent = { Icon(painterResource(KindIcon(sent.kind)), contentDescription = null) },
-                                    supportingContent = { Text("${ClockText(sent.time, zone, is24Hour)} · ${sent.detail}") },
-                                ) {
-                                    Text(sent.title)
+                                if (index == 3) AnimatedVisibility(settings.dailySummary) {
+                                    Surface(
+                                        modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
+                                        shape = ListItemDefaults.segmentedShapes(index = AlertTypes.size, count = AlertTypes.size + 1).shape,
+                                        color = scheme.surfaceContainer,
+                                    ) {
+                                        SummaryTime(settings.summaryMinute, is24Hour) { onSettingsChange(settings.copy(summaryMinute = it)) }
+                                    }
                                 }
                             }
                         }
@@ -229,30 +269,74 @@ fun AlertsScreen(
 }
 
 @Composable
-private fun SensitivityGroup(selected: rainSensitivity, onSelect: (rainSensitivity) -> Unit, modifier: Modifier = Modifier) {
-    val group = stringResource(R.string.alert_me_for)
-    BoxWithConstraints(modifier.semantics { contentDescription = group }) {
-        val showIcons = maxWidth >= SensitivityIconsWidth * LocalDensity.current.fontScale
-        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            Sensitivities.forEachIndexed { index, (label, icon) ->
-                ToggleButton(
-                    checked = selected.ordinal == index,
-                    onCheckedChange = { onSelect(rainSensitivity.entries[index]) },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        Sensitivities.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    contentPadding = PaddingValues(horizontal = 6.dp),
-                    colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                ) {
-                    if (showIcons) {
-                        Icon(painterResource(icon), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(Modifier.size(6.dp))
-                    }
-                    Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun SummaryTime(minute: Int, is24Hour: Boolean, onChange: (Int) -> Unit) {
+    val time = MinuteText(minute, is24Hour)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 56.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.send_at), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FilledTonalIconButton(onClick = { onChange(minute - SummaryStepMinutes) }, enabled = minute - SummaryStepMinutes in SummaryMinutes, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(R.drawable.ic_minus), contentDescription = stringResource(R.string.summary_earlier))
+        }
+        Text(
+            time,
+            Modifier.widthIn(min = 64.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            textAlign = TextAlign.Center,
+        )
+        FilledTonalIconButton(onClick = { onChange(minute + SummaryStepMinutes) }, enabled = minute + SummaryStepMinutes in SummaryMinutes, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.summary_later))
+        }
+    }
+}
+
+@Composable
+private fun NotificationsOffCard(onAllow: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.extraLargeIncreased, color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Icon(painterResource(R.drawable.ic_bell), contentDescription = null, Modifier.size(28.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.notifications_off), style = MaterialTheme.typography.titleMediumEmphasized)
+                    Text(stringResource(R.string.notifications_off_text), style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+            Button(
+                onClick = onAllow,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.tertiary, contentColor = scheme.onTertiary),
+                modifier = Modifier.padding(start = 44.dp),
+            ) {
+                Text(stringResource(R.string.allow_notifications))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllClearCard(placeTitle: String, onOpenRadar: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.extraLargeIncreased, color = scheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(
+                    Modifier.size(64.dp).background(scheme.secondaryContainer, MaterialShapes.Cookie9Sided.toShape()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(32.dp), tint = scheme.onSecondaryContainer)
+                }
+                Column {
+                    Text(stringResource(R.string.all_clear), style = MaterialTheme.typography.headlineSmallEmphasized)
+                    Text(stringResource(R.string.all_clear_text, placeTitle), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+            OutlinedButton(onClick = onOpenRadar, shapes = ButtonDefaults.shapes()) {
+                Icon(painterResource(R.drawable.ic_radar), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.open_radar))
             }
         }
     }
@@ -304,9 +388,9 @@ private fun RainAlertCard(summary: String, snoozedUntil: String?, onOpenRadar: (
 }
 
 @Composable
-private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean) {
+private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, startOpen: Boolean = false) {
     val res = LocalResources.current
-    var open by rememberSaveable(alert.uri) { mutableStateOf(false) }
+    var open by rememberSaveable(alert.uri) { mutableStateOf(startOpen) }
     val turn by animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
     val headline = listOfNotNull(SeverityLabel(res, alert.severity), AlertWindow(res, alert, zone, is24Hour)).joinToString(" · ")
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.errorContainer) {
@@ -336,7 +420,7 @@ private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean) {
     }
 }
 
-private fun SeverityLabel(res: Resources, severity: alertSeverity): String? = when (severity) {
+fun SeverityLabel(res: Resources, severity: alertSeverity): String? = when (severity) {
     alertSeverity.Minor -> res.getString(R.string.severity_minor)
     alertSeverity.Moderate -> res.getString(R.string.severity_moderate)
     alertSeverity.Severe -> res.getString(R.string.severity_severe)
@@ -344,7 +428,7 @@ private fun SeverityLabel(res: Resources, severity: alertSeverity): String? = wh
     alertSeverity.Unknown -> null
 }
 
-private fun AlertWindow(res: Resources, alert: weatherAlert, zone: ZoneId, is24Hour: Boolean): String? {
+fun AlertWindow(res: Resources, alert: weatherAlert, zone: ZoneId, is24Hour: Boolean): String? {
     val start = alert.start ?: return alert.end?.let { res.getString(R.string.until, ClockText(it, zone, is24Hour)) }
     val day = start.atZone(zone).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
     val from = ClockText(start, zone, is24Hour)

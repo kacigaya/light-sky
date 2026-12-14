@@ -47,6 +47,7 @@ class settingsStoreTest {
             dailySummary = true,
             sensitivity = rainSensitivity.HeavyOnly,
             snoozedUntil = Instant.ofEpochMilli(1_000),
+            summaryMinute = 9 * 60 + 30,
         )
         store.SetTemperatureUnit(temperatureUnit.Fahrenheit)
         store.SetWindUnit(windUnit.Knots)
@@ -106,5 +107,15 @@ class settingsStoreTest {
             dataStore.edit { it[lastDevicePointKey] = text }
             assertNull(store.lastDevicePoint.first())
         }
+    }
+
+    @Test
+    fun RemembersThatNotificationsWereAsked() = runTest {
+        val store = settingsStore(PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            folder.root.resolve("settings.preferences_pb")
+        })
+        assertEquals(false, store.notificationsAsked.first())
+        store.MarkNotificationsAsked()
+        assertEquals(true, store.notificationsAsked.first())
     }
 }

@@ -15,6 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -36,16 +39,22 @@ import app.lightsky.domain.temperatureUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-fun ConfidenceLabel(res: Resources, day: dayUncertainty): String {
+fun ConfidenceLevel(day: dayUncertainty): Int {
     val spread = day.highHighC - day.highLowC
-    return res.getString(
-        when {
-            spread <= 2.0 -> R.string.confidence_high
-            spread <= 5.0 -> R.string.confidence_medium
-            else -> R.string.confidence_low
-        },
-    )
+    return when {
+        spread <= 2.0 -> 3
+        spread <= 5.0 -> 2
+        else -> 1
+    }
 }
+
+fun ConfidenceLabel(res: Resources, day: dayUncertainty): String = res.getString(
+    when (ConfidenceLevel(day)) {
+        3 -> R.string.confidence_high
+        2 -> R.string.confidence_medium
+        else -> R.string.confidence_low
+    },
+)
 
 fun RainAgreement(res: Resources, day: dayUncertainty): String = when {
     day.wetChance >= 90 -> res.getString(R.string.models_almost_all_rain)
@@ -65,7 +74,23 @@ fun DifferenceText(res: Resources, forecastHighC: Double, usualHighC: Double): S
 @Composable
 fun ConfidenceCard(day: dayUncertainty, unit: temperatureUnit, modifier: Modifier = Modifier) {
     val res = LocalResources.current
-    InsightCard(R.drawable.ic_layers, stringResource(R.string.forecast_confidence), ConfidenceLabel(res, day), modifier) {
+    val level = ConfidenceLevel(day)
+    val scheme = MaterialTheme.colorScheme
+    val meter = @Composable {
+        Canvas(Modifier.size(width = 64.dp, height = 8.dp).clearAndSetSemantics {}) {
+            val gap = 3.dp.toPx()
+            val bar = (size.width - 2 * gap) / 3
+            repeat(3) {
+                drawRoundRect(
+                    if (it < level) scheme.primary else scheme.outlineVariant,
+                    topLeft = Offset(it * (bar + gap), 0f),
+                    size = Size(bar, size.height),
+                    cornerRadius = CornerRadius(size.height / 2),
+                )
+            }
+        }
+    }
+    InsightCard(R.drawable.ic_layers, stringResource(R.string.forecast_confidence), ConfidenceLabel(res, day), modifier, trailing = meter) {
         Text(
             stringResource(
                 R.string.confidence_range,
@@ -115,12 +140,13 @@ fun NormalCard(normal: climateNormal, forecastHighC: Double?, unit: temperatureU
 }
 
 @Composable
-fun InsightCard(icon: Int, label: String, headline: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun InsightCard(icon: Int, label: String, headline: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                trailing()
             }
             Text(headline, style = MaterialTheme.typography.titleLargeEmphasized)
             content()
