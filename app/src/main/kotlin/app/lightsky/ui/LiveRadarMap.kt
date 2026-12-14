@@ -35,7 +35,11 @@ import org.maplibre.compose.expressions.dsl.asNumber
 import org.maplibre.compose.expressions.dsl.exponential
 import org.maplibre.compose.expressions.dsl.interpolate
 import org.maplibre.compose.expressions.dsl.zoom
+import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.map.AndroidRenderMode
 import org.maplibre.compose.map.CameraConstraints
+import org.maplibre.compose.map.MapUiOptions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -95,6 +99,7 @@ class radarCamera {
     var endInset by mutableStateOf(0.dp)
     var request by mutableStateOf(0 to null as Double?)
         private set
+    var onTap: () -> Unit = {}
 
     val canZoomIn get() = zoom < MaxMapZoom - ZoomSlack
     val canZoomOut get() = zoom > MinMapZoom + ZoomSlack
@@ -238,6 +243,12 @@ fun LiveRadarMap(
             state = state,
             viewportInsets = PaddingValues(top = 72.dp, end = camera.endInset, bottom = camera.bottomInset),
             cameraConstraints = CameraConstraints { minZoom = MinMapZoom; maxZoom = MaxMapZoom },
+            interactions = remember(camera) {
+                MapInteractions(MapInteractions.Standard) {
+                    callbacks { click { onUnhandled { camera.onTap(); ClickResult.Consume } } }
+                }
+            },
+            uiOptions = TextureUi,
             overlay = {},
         )
         AnimatedVisibility(
@@ -259,6 +270,7 @@ fun LiveRadarMap(
 }
 
 private const val MinSpanC = 6.0
+private val TextureUi = MapUiOptions(MapUiOptions.Standard) { renderMode = AndroidRenderMode.Texture }
 
 private fun TemperatureFeatures(points: List<gridTemperature>, center: geoPoint?, scale: Pair<Color, Color>, unit: temperatureUnit) = TemperatureRange(points).let { range ->
     FeatureCollection(points.map { point ->

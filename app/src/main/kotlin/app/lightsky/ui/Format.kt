@@ -8,6 +8,7 @@ import app.lightsky.domain.temperatureUnit
 import app.lightsky.domain.windUnit
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -36,6 +37,9 @@ fun SpeedNumber(kmh: Double, unit: windUnit): Int = when (unit) {
 fun FormatPrecipitation(mm: Double, unit: precipitationUnit): String =
     if (unit == precipitationUnit.Inches) "%.2f in".format(mm / 25.4) else "%.1f mm".format(mm)
 
+fun FormatRate(mmPerHour: Float, unit: precipitationUnit): String =
+    if (unit == precipitationUnit.Inches) "%.2f in/h".format(mmPerHour / 25.4f) else "%.1f mm/h".format(mmPerHour)
+
 fun FormatDistance(meters: Double, settings: appSettings): String =
     if (settings.wind == windUnit.MilesPerHour) "${(meters / 1609.344).roundToInt()} mi" else "${(meters / 1000).roundToInt()} km"
 
@@ -63,6 +67,9 @@ fun VisibilityLabel(res: Resources, meters: Double): String = res.getStringArray
 
 fun ClockText(instant: Instant, zone: ZoneId, is24Hour: Boolean): String =
     instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.getDefault()))
+
+fun MinuteText(minuteOfDay: Int, is24Hour: Boolean): String =
+    LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.getDefault()))
 
 fun HourText(instant: Instant, zone: ZoneId, is24Hour: Boolean): String =
     instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH" else "h a", Locale.getDefault()))

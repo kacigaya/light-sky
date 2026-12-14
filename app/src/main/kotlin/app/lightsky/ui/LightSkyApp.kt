@@ -4,7 +4,13 @@ import app.lightsky.domain.place
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import app.lightsky.work.CanNotify
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -130,6 +136,7 @@ data object historyKey : NavKey
 
 val TopLevel = listOf<NavKey>(homeKey, radarKey, alertsKey)
 private const val TabMetadata = "app.lightsky.tab"
+private const val DayMetadata = "app.lightsky.day"
 private val TabEntryMetadata = TopLevel.indices.map { mapOf(TabMetadata to it) }
 
 val LocalBottomBarSpace = compositionLocalOf { 0.dp }
@@ -149,6 +156,14 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.TabSide(): Int? {
     return (to - from).sign.takeIf { it != 0 }
 }
 
+private fun Scene<NavKey>.Day(): Long? = entries.lastOrNull()?.metadata?.get(DayMetadata) as? Long
+
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.DaySide(): Int? {
+    val from = initialState.Day() ?: return null
+    val to = targetState.Day() ?: return null
+    return (to - from).sign.takeIf { it != 0 }
+}
+
 @Composable
 fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewModel.Factory)) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -159,7 +174,24 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.Refresh(force = false) }
     val askLocation = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
-    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val activity = LocalActivity.current
+    val dayMetadata = remember { mutableMapOf<Long, Map<String, Any>>() }
+    var notificationsBlocked by remember { mutableStateOf(false) }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsBlocked = !CanNotify(context) }
+    val openNotificationSettings = {
+        runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+        Unit
+    }
+    val allowAfterAsking = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsBlocked = !CanNotify(context)
+        val denied = !granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == false
+        if (denied) openNotificationSettings()
+    }
+    val allowNotifications = {
+        val asked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (asked) allowAfterAsking.launch(Manifest.permission.POST_NOTIFICATIONS) else openNotificationSettings()
+    }
     val changeAlerts = { alerts: alertSettings ->
         val wantsAny = alerts.rainStarting || alerts.rainStopping || alerts.severeWeather || alerts.dailySummary
         if (wantsAny && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -175,6 +207,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         if (!granted && viewModel.settings.value.selectedPlace == null) askLocation()
     }
     LifecycleResumeEffect(Unit) {
+        notificationsBlocked = !CanNotify(context)
         viewModel.Refresh(force = false)
         onPauseOrDispose {}
     }
@@ -190,6 +223,8 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         onAlertSettings = changeAlerts,
         onSnooze = viewModel::Snooze,
         onRadarShown = viewModel::LoadRadar,
+        notificationsBlocked = notificationsBlocked,
+        onAllowNotifications = allowNotifications,
         onHistory = {
             viewModel.LoadHistory(viewModel.history.value.date)
             backStack.add(historyKey)
@@ -213,7 +248,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         entry<settingsKey> {
             SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() })
         }
-        entry<dayKey> { key ->
+        entry<dayKey>(metadata = { dayMetadata.getOrPut(it.epochDay) { mapOf(DayMetadata to it.epochDay) } }) { key ->
             val date = LocalDate.ofEpochDay(key.epochDay)
             LaunchedEffect(date) { viewModel.LoadDay(date) }
             DayScreen(
@@ -253,6 +288,8 @@ fun HomeScreen(
     onRadarShown: () -> Unit = {},
     onHistory: () -> Unit = {},
     onChoose: (place?) -> Unit = {},
+    notificationsBlocked: Boolean = false,
+    onAllowNotifications: () -> Unit = {},
     startTab: Int = NowTab,
     radarOffset: Float = 0f,
     radarMap: (@Composable (radarView?, Int, radarCamera, Modifier) -> Unit)? = null,
@@ -263,9 +300,16 @@ fun HomeScreen(
     val forecast = state.now.forecast
     val haptics = LocalHapticFeedback.current
     val selected = backStack.lastOrNull { it in TopLevel }
-    val select = { key: NavKey ->
+    var openAlert by rememberSaveable { mutableStateOf<String?>(null) }
+    var radarFull by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selected) { if (selected != radarKey) radarFull = false }
+    val show = { key: NavKey ->
         if (key != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         SelectTab(backStack, key)
+    }
+    val select = { key: NavKey ->
+        openAlert = null
+        show(key)
     }
     val alertIcon = @Composable {
         if (state.alerts.isEmpty()) {
@@ -291,9 +335,9 @@ fun HomeScreen(
         val center = state.now.place?.point ?: forecast?.point
         val zone = forecast?.zone ?: ZoneId.systemDefault()
         if (radarMap == null) {
-            RadarScreen(state.now.nowcast, radarNow, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, temperaturesLoading = state.temperaturesLoading, unit = state.now.settings.temperature, layerState = radarLayer, loading = state.radarLoading)
+            RadarScreen(state.now.nowcast, radarNow, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, temperaturesLoading = state.temperaturesLoading, unit = state.now.settings.temperature, layerState = radarLayer, loading = state.radarLoading, precipitation = state.now.settings.precipitation, fullMap = radarFull, onFullMap = { radarFull = it })
         } else {
-            RadarScreen(state.now.nowcast, radarNow, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, temperaturesLoading = state.temperaturesLoading, unit = state.now.settings.temperature, layerState = radarLayer, map = radarMap, loading = state.radarLoading)
+            RadarScreen(state.now.nowcast, radarNow, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, temperaturesLoading = state.temperaturesLoading, unit = state.now.settings.temperature, layerState = radarLayer, map = radarMap, loading = state.radarLoading, precipitation = state.now.settings.precipitation, fullMap = radarFull, onFullMap = { radarFull = it })
         }
     }
     val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
@@ -337,13 +381,29 @@ fun HomeScreen(
                     modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier,
                     onBack = { backStack.removeLastOrNull() },
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
-                    transitionSpec = { pageSlide(TabSide() ?: 1) },
+                    transitionSpec = { pageSlide(TabSide() ?: DaySide() ?: 1) },
                     popTransitionSpec = { pageSlide(TabSide() ?: -1) },
                     predictivePopTransitionSpec = { BackCardTransform },
                     entryProvider = entryProvider {
                         entry<homeKey>(metadata = TabEntryMetadata[NowTab]) {
                             Row(Modifier.fillMaxSize()) {
-                                NowScreen(state.now, onSearch, onSettings, onRefresh, onOpenDay, Modifier.weight(1f), onAllowLocation = onAllowLocation, needsLocation = state.needsLocation, onHistory = onHistory, onChoose = onChoose)
+                                NowScreen(
+                                    state.now,
+                                    onSearch,
+                                    onSettings,
+                                    onRefresh,
+                                    onOpenDay,
+                                    Modifier.weight(1f),
+                                    onAllowLocation = onAllowLocation,
+                                    needsLocation = state.needsLocation,
+                                    onHistory = onHistory,
+                                    onChoose = onChoose,
+                                    alerts = state.alerts,
+                                    onOpenAlert = {
+                                        openAlert = it.uri
+                                        show(alertsKey)
+                                    },
+                                )
                                 if (twoPane) {
                                     Box(
                                         Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
@@ -365,18 +425,28 @@ fun HomeScreen(
                                 onOpenRadar = { select(radarKey) },
                                 now = forecast?.current?.time ?: Instant.now(),
                                 loading = forecast == null && state.now.error == null,
+                                notificationsBlocked = notificationsBlocked,
+                                onAllowNotifications = onAllowNotifications,
+                                openAlert = openAlert,
                             )
                         }
                         details()
                     },
                 )
                 if (floating) {
-                    FloatingNavBar(
-                        tabs,
-                        selected,
-                        select,
-                        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = FloatingToolbarDefaults.ScreenOffset),
-                    )
+                    AnimatedVisibility(
+                        !(radarFull && selected == radarKey),
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        enter = fadeIn(fade) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
+                        exit = fadeOut(fade) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
+                    ) {
+                        FloatingNavBar(
+                            tabs,
+                            selected,
+                            select,
+                            Modifier.navigationBarsPadding().padding(bottom = FloatingToolbarDefaults.ScreenOffset),
+                        )
+                    }
                 }
             }
         }

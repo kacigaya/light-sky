@@ -32,7 +32,7 @@ fun ScheduleAlerts(context: Context, settings: alertSettings) {
     }
     if (settings.dailySummary) {
         val request = PeriodicWorkRequestBuilder<dailySummaryWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(DelayUntilSevenAm(), TimeUnit.MILLISECONDS)
+            .setInitialDelay(DelayUntilSummary(LocalDateTime.now(), settings.summaryMinute), TimeUnit.MILLISECONDS)
             .build()
         work.enqueueUniquePeriodicWork(SummaryWork, ExistingPeriodicWorkPolicy.UPDATE, request)
     } else {
@@ -40,8 +40,7 @@ fun ScheduleAlerts(context: Context, settings: alertSettings) {
     }
 }
 
-private fun DelayUntilSevenAm(): Long {
-    val now = LocalDateTime.now()
-    val next = now.toLocalDate().atTime(LocalTime.of(7, 0)).let { if (it.isAfter(now)) it else it.plusDays(1) }
+fun DelayUntilSummary(now: LocalDateTime, minute: Int): Long {
+    val next = now.toLocalDate().atTime(LocalTime.of(minute / 60, minute % 60)).let { if (it.isAfter(now)) it else it.plusDays(1) }
     return Duration.between(now, next).toMillis()
 }
