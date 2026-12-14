@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-14)
 
 - Now: an official warning shows under the temperature; tap it to read it on Alerts. When you scroll, the temperature stays in the top bar. The hour strip says when a new day starts and shows sunrise and sunset. The wind tile has a direction arrow.
 - Day: the chart can show temperature, wind or UV. Swipe left or right to change the day. Tiles say when the rain, wind and UV peak, and one Daylight tile shows the day length.
