@@ -18,4 +18,10 @@ class alertSchedulerTest {
         assertEquals(Duration.ofHours(22).toMillis(), DelayUntilSummary(now, 7 * 60))
         assertEquals(Duration.ofHours(24).toMillis(), DelayUntilSummary(now, 9 * 60))
     }
+
+    @Test
+    fun EachSummaryTimeHasItsOwnWork() {
+        assertEquals("daily-summary-420", SummaryWorkName(7 * 60))
+        assertEquals("daily-summary-570", SummaryWorkName(9 * 60 + 30))
+    }
 }

@@ -6,6 +6,8 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import app.lightsky.domain.SummaryMinutes
+import app.lightsky.domain.SummaryStepMinutes
 import app.lightsky.domain.alertSettings
 import java.time.Duration
 import java.time.LocalDateTime
@@ -14,6 +16,10 @@ import java.util.concurrent.TimeUnit
 
 private const val RainWork = "rain-alerts"
 private const val SummaryWork = "daily-summary"
+
+fun SummaryWorkName(minute: Int) = "$SummaryWork-$minute"
+
+private val SummaryWorkNames = listOf(SummaryWork) + (SummaryMinutes step SummaryStepMinutes).map(::SummaryWorkName)
 
 fun ScheduleAlerts(context: Context, settings: alertSettings) {
     val work = WorkManager.getInstance(context)
@@ -34,9 +40,11 @@ fun ScheduleAlerts(context: Context, settings: alertSettings) {
         val request = PeriodicWorkRequestBuilder<dailySummaryWorker>(24, TimeUnit.HOURS)
             .setInitialDelay(DelayUntilSummary(LocalDateTime.now(), settings.summaryMinute), TimeUnit.MILLISECONDS)
             .build()
-        work.enqueueUniquePeriodicWork(SummaryWork, ExistingPeriodicWorkPolicy.UPDATE, request)
+        val keep = SummaryWorkName(settings.summaryMinute)
+        SummaryWorkNames.filter { it != keep }.forEach(work::cancelUniqueWork)
+        work.enqueueUniquePeriodicWork(keep, ExistingPeriodicWorkPolicy.KEEP, request)
     } else {
-        work.cancelUniqueWork(SummaryWork)
+        SummaryWorkNames.forEach(work::cancelUniqueWork)
     }
 }
 
