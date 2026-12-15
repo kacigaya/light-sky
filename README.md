@@ -53,10 +53,12 @@ The website, [kacigaya.github.io/light-sky](https://kacigaya.github.io/light-sky
 
 <h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
 
-Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties`.
+Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties`, and copy that file into `kit/`, or set `ANDROID_HOME` instead.
+
+The shared design system [kit](https://github.com/kacigaya/kit) is a Git submodule in `kit/`, so clone with `--recursive`. In an existing clone, run `git submodule update --init`.
 
 ```sh
-git clone https://github.com/kacigaya/light-sky.git
+git clone --recursive https://github.com/kacigaya/light-sky.git
 cd light-sky
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
