@@ -49,7 +49,7 @@ class accessibilityTest {
     fun DayIsLabelled() = AssertLabelled { DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal) }
 
     @Test
-    fun SettingsIsLabelled() = AssertLabelled { SettingsScreen(SampleSettings, onChange = {}, onBack = {}) }
+    fun SettingsIsLabelled() = AssertLabelled { SettingsScreen(SampleSettings, onChange = {}, onBack = {}, onAbout = {}) }
 
     @Test
     fun PlacesIsLabelled() = AssertLabelled {

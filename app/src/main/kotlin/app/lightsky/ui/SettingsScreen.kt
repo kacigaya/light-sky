@@ -48,7 +48,7 @@ private val Credits = listOf(
 )
 
 @Composable
-fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit, onAbout: () -> Unit) {
     val res = LocalResources.current
     val uriHandler = LocalUriHandler.current
     Scaffold(
@@ -129,6 +129,16 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            item {
+                SegmentedListItem(
+                    onClick = onAbout,
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    leadingContent = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
+                    supportingContent = { Text(stringResource(R.string.about_summary)) },
+                    trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                ) { Text(stringResource(R.string.about)) }
             }
         }
     }

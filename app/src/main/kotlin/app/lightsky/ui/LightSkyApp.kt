@@ -97,6 +97,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import app.lightsky.BuildConfig
 import app.lightsky.R
 import app.lightsky.domain.alertSettings
 import java.time.Instant
@@ -133,6 +134,15 @@ data class dayKey(val epochDay: Long) : NavKey
 
 @Serializable
 data object historyKey : NavKey
+
+@Serializable
+data object aboutKey : NavKey
+
+@Serializable
+data object licensesKey : NavKey
+
+@Serializable
+data class licenseKey(val title: String, val license: String) : NavKey
 
 val TopLevel = listOf<NavKey>(homeKey, radarKey, alertsKey)
 private const val TabMetadata = "app.lightsky.tab"
@@ -249,7 +259,21 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
             )
         }
         entry<settingsKey> {
-            SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() })
+            SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() }, onAbout = { backStack.add(aboutKey) })
+        }
+        entry<aboutKey> {
+            AboutPage(
+                version = BuildConfig.VERSION_NAME,
+                onBack = { backStack.removeLastOrNull() },
+                onLicenses = { backStack.add(licensesKey) },
+                onLicense = { title, license -> backStack.add(licenseKey(title, license)) },
+            )
+        }
+        entry<licensesKey> {
+            LicensesPage(onBack = { backStack.removeLastOrNull() }, onLicense = { title, license -> backStack.add(licenseKey(title, license)) })
+        }
+        entry<licenseKey> { key ->
+            LicenseTextPage(key.title, key.license, onBack = { backStack.removeLastOrNull() })
         }
         entry<dayKey>(metadata = { dayMetadata.getOrPut(it.epochDay) { mapOf(DayMetadata to it.epochDay) } }) { key ->
             val date = LocalDate.ofEpochDay(key.epochDay)

@@ -44,7 +44,7 @@ class navigationTest {
             LightSkyTheme(darkTheme = false, dynamicColor = false) {
                 backStack = rememberNavBackStack(homeKey)
                 HomeScreen(SampleState, onSearch = {}, onSettings = {}, onRefresh = {}, onOpenDay = {}, onAllowLocation = {}, radarMap = { _, _, _, modifier -> Box(modifier) }, backStack = backStack) {
-                    entry<settingsKey> { SettingsScreen(SampleSettings, onChange = {}, onBack = {}) }
+                    entry<settingsKey> { SettingsScreen(SampleSettings, onChange = {}, onBack = {}, onAbout = {}) }
                 }
             }
         }

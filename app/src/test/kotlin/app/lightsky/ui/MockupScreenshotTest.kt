@@ -203,7 +203,7 @@ class mockupScreenshotTest {
     }
 
     @Test
-    fun SettingsLight() = CaptureScreen("settings-light") { SettingsScreen(SampleSettings, onChange = {}, onBack = {}) }
+    fun SettingsLight() = CaptureScreen("settings-light") { SettingsScreen(SampleSettings, onChange = {}, onBack = {}, onAbout = {}) }
 
     @Test
     fun PlacesLight() = CaptureScreen("places-light") {
