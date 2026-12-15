@@ -206,6 +206,18 @@ class mockupScreenshotTest {
     fun SettingsLight() = CaptureScreen("settings-light") { SettingsScreen(SampleSettings, onChange = {}, onBack = {}, onAbout = {}) }
 
     @Test
+    fun AboutLight() = CaptureScreen("about-light") { AboutPage("0.6.0", onBack = {}, onLicenses = {}, onLicense = { _, _ -> }) }
+
+    @Test
+    fun AboutDark() = CaptureScreen("about-dark", dark = true) { AboutPage("0.6.0", onBack = {}, onLicenses = {}, onLicense = { _, _ -> }) }
+
+    @Test
+    fun LicensesLight() = CaptureScreen("licenses-light") { LicensesPage(onBack = {}, onLicense = { _, _ -> }) }
+
+    @Test
+    fun LicensesDark() = CaptureScreen("licenses-dark", dark = true) { LicensesPage(onBack = {}, onLicense = { _, _ -> }) }
+
+    @Test
     fun PlacesLight() = CaptureScreen("places-light") {
         PlacesScreen(
             SampleSettings.copy(savedPlaces = listOf(SamplePlace.copy(name = "Kreuzberg", region = "Berlin, Germany", isDeviceLocation = false))),
