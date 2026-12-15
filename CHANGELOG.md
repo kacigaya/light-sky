@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (2026-12-15)
+
+- New About screen, opened from the last row of Settings: the developer, the source code, the data sources and the license of every open-source library the app uses.
+
 ## 0.6.0 (2026-12-14)
 
 - Now: an official warning shows under the temperature; tap it to read it on Alerts. When you scroll, the temperature stays in the top bar. The hour strip says when a new day starts and shows sunrise and sunset. The wind tile has a direction arrow.
