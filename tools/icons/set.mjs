@@ -290,6 +290,23 @@ const interface_ = {
     const lowest = line(3.4, 16.6, 12, 21.4, 20.6, 16.6);
     return { ink: union(outline(top), outline(lower), outline(lowest)), tone: inside(top) };
   },
+  open() {
+    const box = svgPath("M11 4.6H8A3.4 3.4 0 0 0 4.6 8V16A3.4 3.4 0 0 0 8 19.4H16A3.4 3.4 0 0 0 19.4 16V13");
+    return { ink: ink(box, line(11.8, 12.2, 19.4, 4.6), line(14, 4.6, 19.4, 4.6, 19.4, 10)), tone: null };
+  },
+  code() {
+    return { ink: ink(line(8, 7, 3.4, 12, 8, 17), line(16, 7, 20.6, 12, 16, 17), line(13.6, 4.6, 10.4, 19.4)), tone: null };
+  },
+  document() {
+    const page = svgPath("M7.8 3H13.8L18.6 7.8V18.6A2.4 2.4 0 0 1 16.2 21H7.8A2.4 2.4 0 0 1 5.4 18.6V5.4A2.4 2.4 0 0 1 7.8 3Z");
+    const all = union(outline(page), outline(line(13.8, 3, 13.8, 7.8, 18.6, 7.8)), outline(line(8.8, 12.4, 15.2, 12.4)), outline(line(8.8, 16.6, 13, 16.6)));
+    return { ink: all, tone: minus(inside(page), all, poly(13.8, 3, 18.6, 3, 18.6, 7.8)) };
+  },
+  license() {
+    const seal = circle(12, 8.2, 5.2);
+    const tails = line(9.4, 12.4, 8.2, 21, 12, 18.8, 15.8, 21, 14.6, 12.4);
+    return { ink: union(outline(seal), minus(outline(tails), shield(seal))), tone: inside(seal) };
+  },
 };
 
 function Drops(...tips) {
