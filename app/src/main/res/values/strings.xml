@@ -328,4 +328,30 @@
     <string name="send_at">Send at</string>
     <string name="summary_earlier">30 minutes earlier</string>
     <string name="summary_later">30 minutes later</string>
+    <string name="about">About</string>
+    <string name="about_summary">Version, credits and licenses</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_developer">Developer</string>
+    <string name="developer_name" translatable="false">Gaya KACI</string>
+    <string name="developer_link" translatable="false">github.com/kacigaya</string>
+    <string name="about_credits">Credits</string>
+    <string name="source_code">Source code</string>
+    <string name="source_code_link" translatable="false">github.com/kacigaya/light-sky</string>
+    <string name="app_license">%1$s license</string>
+    <string name="app_license_name">GNU GPL 3.0 or later</string>
+    <string name="open_source_licenses">Open-source licenses</string>
+    <plurals name="open_source_summary">
+        <item quantity="one">%1$d component · %2$s</item>
+        <item quantity="other">%1$d components · %2$s</item>
+    </plurals>
+    <string name="licenses">Licenses</string>
+    <plurals name="licenses_subtitle">
+        <item quantity="one">%1$d open-source component</item>
+        <item quantity="other">%1$d open-source components</item>
+    </plurals>
+    <string name="about_data">Data</string>
+    <string name="data_open_meteo" translatable="false">Open-Meteo</string>
+    <string name="data_librewxr">LibreWXR public server</string>
+    <string name="data_met_norway" translatable="false">MET Norway</string>
+    <string name="data_license" translatable="false">CC BY 4.0</string>
 </resources>
