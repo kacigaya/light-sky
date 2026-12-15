@@ -6,8 +6,9 @@ Thank you for your help with Light Sky. `AGENTS.md` has the project rules, and `
 
 1. Install JDK 21 and the Android SDK. The Gradle wrapper and `gradle/libs.versions.toml` set all other versions.
 2. Install the SDK platform `android-37.2` and build-tools `36.0.0`.
-3. Set `sdk.dir` in `local.properties`. This file is not committed. In a git worktree, set `ANDROID_HOME` instead.
-4. For the website, install Node 24 or later. `site/README.md` has the commands.
+3. Clone with `git clone --recursive`, because kit is a submodule in `kit/`. In an existing clone, run `git submodule update --init`.
+4. Set `sdk.dir` in `local.properties`, and copy the file into `kit/`. This file is not committed. In a git worktree, set `ANDROID_HOME` instead.
+5. For the website, install Node 24 or later. `site/README.md` has the commands.
 
 ## Make a change
 

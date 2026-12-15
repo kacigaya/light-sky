@@ -318,4 +318,26 @@
     <string name="send_at">Envoyer à</string>
     <string name="summary_earlier">30 minutes plus tôt</string>
     <string name="summary_later">30 minutes plus tard</string>
+    <string name="about">À propos</string>
+    <string name="about_summary">Version, crédits et licences</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_developer">Développeur</string>
+    <string name="about_credits">Crédits</string>
+    <string name="source_code">Code source</string>
+    <string name="app_license">Licence de %1$s</string>
+    <string name="app_license_name">GNU GPL 3.0 ou ultérieure</string>
+    <string name="open_source_licenses">Licences open source</string>
+    <plurals name="open_source_summary">
+        <item quantity="one">%1$d composant · %2$s</item>
+        <item quantity="many">%1$d composants · %2$s</item>
+        <item quantity="other">%1$d composants · %2$s</item>
+    </plurals>
+    <string name="licenses">Licences</string>
+    <plurals name="licenses_subtitle">
+        <item quantity="one">%1$d composant open source</item>
+        <item quantity="many">%1$d composants open source</item>
+        <item quantity="other">%1$d composants open source</item>
+    </plurals>
+    <string name="about_data">Données</string>
+    <string name="data_librewxr">Serveur public LibreWXR</string>
 </resources>
