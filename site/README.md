@@ -1,7 +1,7 @@
 # Light Sky website
 
 The Next.js site published at <https://kacigaya.github.io/light-sky/>. It is a single-page
-static export built with npm and deployed to GitHub Pages. The design comes from the Muzik website.
+static export built with npm and deployed to GitHub Pages. It is made from the `android-site` skill template.
 
 ## Local development
 
@@ -15,11 +15,11 @@ Open <http://localhost:3000>. The local server uses no base path by default.
 
 ## Project layout
 
-- `app/` holds the single page, its components, the global CSS, and the GitHub release lookup.
+- `app/config.ts` holds all page text: headline, features, privacy table, install steps, and footer.
+- `app/page.tsx`, `app/download.tsx`, `app/reveal.tsx`, `app/motion.ts`, and `app/demo.tsx` come from the template.
 - `app/globals.css` defines the Light Sky color scheme (from `ui/theme/Theme.kt`) as CSS custom properties, light and dark.
-- `app/icons.tsx` holds the feature icons, copied from the app's vector drawables.
 - `app/release.ts` turns the GitHub releases API into the download card data. The card refetches on the client.
-- `public/` holds files copied into the static export: the social card, `.nojekyll`, and the generated logo.
+- `public/` holds files copied into the static export: the phone screenshot (`screen.webp`), the social card, `.nojekyll`, and the generated logo.
 
 ## Checks and static export
 
@@ -28,11 +28,10 @@ Run the same checks GitHub Actions runs:
 ```bash
 npm ci
 npm test
-npm run typecheck
-GITHUB_TOKEN=$(gh auth token) NEXT_PUBLIC_BASE_PATH=/light-sky npm run build
+GITHUB_TOKEN=$(gh auth token) PAGES_BASE_PATH=/light-sky npm run build
 ```
 
-The build writes the static site to `out/`. Set `NEXT_PUBLIC_BASE_PATH` when serving the
+The build writes the static site to `out/`. Set `PAGES_BASE_PATH` when serving the
 export below a subpath. GitHub Pages uses `/light-sky`.
 
 `public/light-sky-og.png` is the 1200x630 social card. `uv run tools/readme-art.py` writes

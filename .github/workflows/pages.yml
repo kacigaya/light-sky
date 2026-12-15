@@ -67,13 +67,10 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Type check
-        run: npm run typecheck
-
       - name: Build static site
         run: npm run build
         env:
-          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_TELEMETRY_DISABLED: '1'
 

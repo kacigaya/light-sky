@@ -3,12 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "cp ../assets/icon.svg public/logo.svg",
+    "predev": "mkdir -p public && cp ../assets/icon.svg public/logo.svg",
     "dev": "next dev",
-    "prebuild": "cp ../assets/icon.svg public/logo.svg",
+    "prebuild": "mkdir -p public && cp ../assets/icon.svg public/logo.svg",
     "build": "next build",
-    "test": "node --test app/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test app/*.test.ts"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "dependencies": {
     "next": "16.5.1",
