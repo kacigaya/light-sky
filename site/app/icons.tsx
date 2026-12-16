@@ -10,7 +10,7 @@ export function GitHubMark() {
   );
 }
 
-// The path of a filled Material Symbols Rounded icon, as its SVG download gives it (viewBox 0 -960 960 960).
+// The path of an outlined Material Symbols Rounded icon (FILL 0, weight 400), as its SVG gives it (viewBox 0 -960 960 960).
 export function Symbol({ d }: { d: string }) {
   return (
     <svg className="i" viewBox="0 -960 960 960" aria-hidden="true" focusable="false">

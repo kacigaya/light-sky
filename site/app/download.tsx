@@ -83,7 +83,7 @@ export function DownloadCard({ initial }: { initial: Downloads }) {
         Download APK
       </a>
       <p className="meta">
-        <Size bytes={d.universal.size} /> · {site.minAndroid} · Works on all devices
+        <Size bytes={d.universal.size} /> · {site.minAndroid}
       </p>
       {d.universal.url.split("/").pop()?.includes("debug") && (
         <p className="note">

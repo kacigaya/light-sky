@@ -109,18 +109,16 @@ export default async function Home() {
           <dl className="grid">
             {site.features.items.map((f, i) => (
               <div key={f.name} className={`card rv ${ACCENTS[i % 3]}`}>
-                {f.icon && (
-                  <span className="ico">
-                    <Symbol d={f.icon} />
-                  </span>
-                )}
+                <span className="ico" aria-hidden="true">
+                  <Symbol d={f.icon} />
+                </span>
                 <dt>{f.name}</dt>
                 <dd>{f.text}</dd>
               </div>
             ))}
           </dl>
           {site.features.aside && (
-            <p className="aside">
+            <p className="aside rv">
               <Text parts={site.features.aside} />
             </p>
           )}
@@ -128,10 +126,12 @@ export default async function Home() {
 
         {site.privacy && (
           <section className="privacy" aria-labelledby="privacy-title">
-            <div className="panel tonal rv">
-              <h2 id="privacy-title">{site.privacy.title}</h2>
-              <p>{site.privacy.intro}</p>
-              <div className="table-wrap">
+            <div className="panel tonal">
+              <h2 id="privacy-title" className="rv">
+                {site.privacy.title}
+              </h2>
+              <p className="rv">{site.privacy.intro}</p>
+              <div className="table-wrap rv">
                 <table>
                   <thead>
                     <tr>
@@ -153,7 +153,7 @@ export default async function Home() {
                   </tbody>
                 </table>
               </div>
-              <p>
+              <p className="rv">
                 <Text parts={site.privacy.outro} />
               </p>
             </div>
@@ -195,19 +195,22 @@ export default async function Home() {
             <p>
               <Text parts={site.footer.license} />
             </p>
-            {site.footer.credits.map((line, i) => (
-              <p key={i} className="credits">
-                <Text parts={line} />
-              </p>
-            ))}
+            <p className="credits">
+              {site.footer.credits.map((line, i) => (
+                <span key={i}>
+                  {i > 0 && " "}
+                  <Text parts={line} />
+                </span>
+              ))}
+            </p>
           </div>
-          <p className="links">
+          <ul className="links">
             {site.footer.links.map((l) => (
-              <a key={l.text} href={resolve(l.href)}>
-                {l.text}
-              </a>
+              <li key={l.text}>
+                <a href={resolve(l.href)}>{l.text}</a>
+              </li>
             ))}
-          </p>
+          </ul>
         </div>
       </footer>
     </>

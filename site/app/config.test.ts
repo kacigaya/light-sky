@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { site } from "./config.ts";
 import { motionStyle, spring } from "./motion.ts";
@@ -17,12 +17,21 @@ test("the repo has the owner/name form", () => {
 
 test("the headline is short enough for display type", () => {
   const h = site.headline.before + site.headline.mark + site.headline.after;
-  assert.ok(h.length <= 60, `The headline has ${h.length} characters; keep it at 60 or fewer`);
+  assert.ok(h.length <= 50, `The headline has ${h.length} characters; keep it at 50 or fewer`);
 });
 
 test("the underlined word fits on one line", () => {
   assert.ok(site.headline.mark.length <= 12, `headline.mark "${site.headline.mark}" is longer than 12 characters`);
   assert.doesNotMatch(site.headline.mark, /\s{2}|^\s|\s$/);
+});
+
+test("every feature has an outlined Material Symbols path", () => {
+  for (const f of site.features.items) assert.match(f.icon, /^M[\d.-]/, `${f.name}: icon must be an SVG path d`);
+});
+
+test("the social preview image is in public/", () => {
+  if (!site.ogImage) return;
+  assert.ok(existsSync(new URL(`../public/${site.ogImage}`, import.meta.url)), `public/${site.ogImage} is missing`);
 });
 
 test("the phone screenshot has alt text and a portrait size", () => {

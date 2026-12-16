@@ -10,16 +10,18 @@ const sans = localFont({
   variable: "--font-sans",
 });
 
+const base = process.env.BASE_PATH;
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://kacigaya.github.io/"),
+  metadataBase: new URL(`https://${site.repo.split("/")[0].toLowerCase()}.github.io/`),
   title: site.title,
   description: site.description,
-  icons: { icon: `${process.env.BASE_PATH}/logo.svg` },
+  icons: { icon: `${base}/logo.svg` },
   openGraph: {
     title: site.name,
     description: site.description,
     type: "website",
-    images: [{ url: `${process.env.BASE_PATH}/light-sky-og.png`, width: 1200, height: 630 }],
+    images: site.ogImage ? [{ url: `${base}/${site.ogImage}`, width: 1200, height: 630 }] : undefined,
   },
 };
 
