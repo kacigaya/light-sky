@@ -658,8 +658,8 @@ tbody th {
 }
 
 .a2 {
-  --ac: var(--md-sys-color-secondary-container);
-  --on-ac: var(--md-sys-color-on-secondary-container);
+  --ac: var(--panel-dark);
+  --on-ac: var(--on-panel-dark);
 }
 
 .a3 {
