@@ -426,7 +426,7 @@ private fun DayMark(label: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(label, style = MaterialTheme.typography.labelMediumEmphasized, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.size(width = 2.dp, height = 96.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
+        Box(Modifier.size(width = 2.dp, height = 72.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
     }
 }
 
