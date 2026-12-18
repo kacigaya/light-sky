@@ -233,6 +233,9 @@ const interface_ = {
     const loop = arc(12, 12, 8, 20, 300);
     return { ink: union(outline(loop), outline(ArrowHead(12, 12, 8, 300, 1))), tone: null };
   },
+  undo() {
+    return { ink: ink(line(9, 4, 4, 9, 9, 14), line(4.8, 9, 14, 9), arc(14, 14.5, 5.5, -90, 90), line(14, 20, 10.5, 20)), tone: null };
+  },
   chevron_right() {
     return { ink: ink(line(9, 5, 16, 12, 9, 19)), tone: null };
   },

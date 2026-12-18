@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,21 +54,29 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -384,6 +391,7 @@ fun StripItems(hours: List<hourForecast>, days: List<dayForecast>, now: Instant,
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HourlyStrip(hours: List<hourForecast>, forecast: forecast, settings: appSettings, is24Hour: Boolean, selected: Int, onSelect: (Int) -> Unit) {
     val zone = forecast.zone
@@ -393,8 +401,17 @@ private fun HourlyStrip(hours: List<hourForecast>, forecast: forecast, settings:
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.padding(horizontal = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.next_24_hours), Modifier.weight(1f))
-            hours.getOrNull(selected)?.takeIf { selected > 0 }?.let {
-                AssistChip(onClick = { onSelect(0) }, label = { Text(stringResource(R.string.back_to_now, ClockText(it.time, zone, is24Hour))) })
+            if (selected > 0) {
+                val label = stringResource(R.string.back_to_now)
+                TooltipBox(
+                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                    tooltip = { PlainTooltip { Text(label) } },
+                    state = rememberTooltipState(),
+                ) {
+                    FilledTonalIconButton(onClick = { onSelect(0) }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(painterResource(R.drawable.ic_undo), contentDescription = label)
+                    }
+                }
             }
         }
         val now = stringResource(R.string.now)

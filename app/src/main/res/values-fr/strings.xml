@@ -123,7 +123,7 @@
     <string name="sunset_in">Coucher du soleil dans %1$s.</string>
     <string name="sunrise_tomorrow">Lever du soleil demain à %1$s.</string>
     <string name="moment_sun_value">%1$s · soleil à %2$d° au-dessus de l\'horizon</string>
-    <string name="back_to_now">%1$s · Retour à maintenant</string>
+    <string name="back_to_now">Retour à maintenant</string>
     <string name="air_quality">Qualité de l\'air</string>
     <string name="main_pollutant">Polluant principal : %1$s</string>
     <string name="air_note">Indice européen de qualité de l\'air. Une barre pleine marque le début du niveau Mauvais.</string>

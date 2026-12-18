@@ -24,7 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
@@ -48,8 +53,8 @@ class mockupScreenshotTest {
 
     private val LoadingState = appState(SampleState.now.copy(forecast = null, nowcast = null), recent = SampleRecent, radarLoading = true)
 
-    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState, notificationsBlocked: Boolean = false) =
-        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab) { SampleHome(tab, radarOffset, state, notificationsBlocked) }
+    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState, notificationsBlocked: Boolean = false, before: () -> Unit = {}) =
+        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab, before = before) { SampleHome(tab, radarOffset, state, notificationsBlocked) }
 
     private val ClearState = SampleState.copy(
         now = SampleState.now.copy(
@@ -156,6 +161,12 @@ class mockupScreenshotTest {
     @Test
     @Config(qualifiers = "fr-rFR-w412dp-h1680dp-xxhdpi")
     fun NowFrench() = Capture("now-full-fr-light", NowTab)
+
+    @Test
+    @Config(qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
+    fun NowHourFrench() = Capture("now-hour-fr-dark", NowTab, dark = true, before = {
+        compose.onNode(hasText("16") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).performClick()
+    })
 
     @Test
     @Config(qualifiers = "fr-rFR-w412dp-h1280dp-xxhdpi")

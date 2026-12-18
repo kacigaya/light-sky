@@ -122,7 +122,7 @@
     <string name="sunset_in">Sunset in %1$s.</string>
     <string name="sunrise_tomorrow">Sunrise tomorrow at %1$s.</string>
     <string name="moment_sun_value">%1$s · sun %2$d° above the horizon</string>
-    <string name="back_to_now">%1$s · Back to now</string>
+    <string name="back_to_now">Back to now</string>
     <string name="air_quality">Air quality</string>
     <string name="main_pollutant">Main pollutant %1$s</string>
     <string name="air_note">European air quality index. A full bar is the start of the Poor band.</string>
