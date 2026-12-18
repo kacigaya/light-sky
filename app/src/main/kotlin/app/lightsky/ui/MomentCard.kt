@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -74,7 +75,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val MomentGutter = 54.dp
+private val MomentChartHeight = 64.dp
 private val MomentIcons = listOf(
     momentCard.Rain to (R.drawable.ic_umbrella to R.string.layer_rain),
     momentCard.Uv to (R.drawable.ic_sun to R.string.uv_index),
@@ -93,7 +94,7 @@ private class momentChart(
     val axis: List<String>,
     val lines: List<Float> = emptyList(),
     val marks: List<Pair<Float, String>> = emptyList(),
-    val gutter: Boolean = true,
+    val axisIcons: List<Pair<Int, String>?> = emptyList(),
     val place: (Int) -> Float = { it.toFloat() / steps.coerceAtLeast(1) },
     val draw: DrawScope.(width: Float, accent: Color, content: Color) -> Unit,
 )
@@ -255,7 +256,7 @@ private fun DaylightChart(res: Resources, forecast: forecast, is24Hour: Boolean)
     val set = day?.sunset
     val clock = { time: Instant -> ClockText(time, forecast.zone, is24Hour) }
     if (rise == null || set == null || !set.isAfter(rise)) {
-        return momentChart(res.getString(R.string.moment_daylight), res.getString(R.string.no_sun_times), 0, 0, "", { "" }, { 0f }, emptyList(), gutter = false, draw = { _, _, _ -> })
+        return momentChart(res.getString(R.string.moment_daylight), res.getString(R.string.no_sun_times), 0, 0, "", { "" }, { 0f }, emptyList(), draw = { _, _, _ -> })
     }
     val steps = 48
     val length = Duration.between(rise, set).seconds
@@ -276,8 +277,8 @@ private fun DaylightChart(res: Resources, forecast: forecast, is24Hour: Boolean)
         restText = value(now, res.getString(R.string.now)),
         read = { value(at(it), clock(at(it))) },
         level = { up(it.toFloat() / steps) },
-        axis = listOf("${res.getString(R.string.sunrise)} ${clock(rise)}", DurationText(res, length / 60), "${res.getString(R.string.sunset)} ${clock(set)}"),
-        gutter = false,
+        axis = listOf(clock(rise), DurationText(res, length / 60), clock(set)),
+        axisIcons = listOf(R.drawable.ic_sunrise to res.getString(R.string.sunrise), null, R.drawable.ic_sunset to res.getString(R.string.sunset)),
         place = { across(it.toFloat() / steps) },
         draw = { width, accent, content ->
             val arc = Path().apply { arcTo(Rect(0f, size.height * 0.08f, width, size.height * 1.92f), 180f, 180f, forceMoveTo = true) }
@@ -316,11 +317,17 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
     val at = (picked ?: chart.rest).coerceIn(0, chart.steps)
     val value = if (chart.steps == 0) chart.restText else picked?.let { chart.read(at) } ?: chart.restText
     val measurer = rememberTextMeasurer()
-    val markStyle = MaterialTheme.typography.labelSmall.copy(color = content)
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLargeIncreased, color = container, contentColor = content) {
-        Column(Modifier.padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 20.dp)) {
+    val type = MaterialTheme.typography
+    val markStyle = type.labelSmall.copy(color = content)
+    val titleLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2
+    val height = with(LocalDensity.current) {
+        maxOf(48.dp, type.labelLarge.lineHeight.toDp()) + type.headlineSmallEmphasized.lineHeight.toDp() * titleLines +
+            type.labelLarge.lineHeight.toDp() + 12.dp + MomentChartHeight + type.labelMedium.lineHeight.toDp() + 8.dp * 3 + 28.dp
+    }
+    Surface(modifier = modifier.fillMaxWidth().heightIn(min = height), shape = MaterialTheme.shapes.extraLargeIncreased, color = container, contentColor = content) {
+        Column(Modifier.padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(chart.label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(chart.label, Modifier.weight(1f), style = type.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 MomentIcons.forEach { (card, look) ->
                     FilledIconToggleButton(
                         checked = kind == card,
@@ -338,24 +345,22 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                     }
                 }
             }
-            Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(chart.title, style = MaterialTheme.typography.headlineSmallEmphasized, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(chart.title, style = type.headlineSmallEmphasized, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
                 if (chart.steps > 0) Readout(value, picked != null, onReset = { picked = null })
-                val inside = LocalDensity.current.fontScale > 1.3f
-                val gutter = if (chart.gutter && !inside) MomentGutter else 0.dp
                 Canvas(
                     Modifier
                         .fillMaxWidth()
-                        .height(if (chart.steps > 0) 120.dp else 168.dp)
+                        .weight(1f)
                         .then(
                             if (chart.steps > 0) {
-                                Modifier.Scrub(chart.steps, gutter) { picked = it }.ScrubSemantics(chart.label, value, at, chart.steps) { picked = it }
+                                Modifier.Scrub(chart.steps) { picked = it }.ScrubSemantics(chart.label, value, at, chart.steps) { picked = it }
                             } else {
                                 Modifier
                             },
                         ),
                 ) {
-                    val width = size.width - gutter.toPx()
+                    val width = size.width
                     val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
                     chart.lines.forEach { line ->
                         val y = size.height * (1f - line)
@@ -363,17 +368,27 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                     }
                     chart.draw(this, width, content, content)
                     drawLine(content, Offset(0f, size.height), Offset(width, size.height), 2.dp.toPx())
-                    chart.marks.forEach { (level, label) ->
-                        val text = measurer.measure(label, markStyle)
-                        val left = if (inside) width - text.size.width else width + 8.dp.toPx()
-                        drawText(text, topLeft = Offset(left, (size.height * (1f - level) - text.size.height / 2).coerceIn(0f, (size.height - text.size.height).coerceAtLeast(0f))))
+                    val marks = chart.marks.map { (level, label) -> level to measurer.measure(label, markStyle) }
+                    if (marks.sumOf { it.second.size.height } <= size.height) {
+                        val pad = 6.dp.toPx()
+                        marks.forEach { (level, text) ->
+                            val left = width - text.size.width - pad - 4.dp.toPx()
+                            val top = (size.height * (1f - level) - text.size.height / 2).coerceIn(0f, (size.height - text.size.height).coerceAtLeast(0f))
+                            drawRoundRect(container, Offset(left - pad, top), Size(text.size.width + pad * 2, text.size.height.toFloat()), CornerRadius(8.dp.toPx()))
+                            drawText(text, topLeft = Offset(left, top))
+                        }
                     }
                     if (chart.steps > 0) {
                         DrawCursor(width * chart.place(at), size.height * (1f - chart.level(at)), 0f, size.height, content, container, picked != null)
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(end = gutter), horizontalArrangement = Arrangement.SpaceBetween) {
-                    chart.axis.forEach { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    chart.axis.forEachIndexed { index, label ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            chart.axisIcons.getOrNull(index)?.let { (icon, name) -> Icon(painterResource(icon), contentDescription = name, Modifier.size(16.dp)) }
+                            Text(label, style = type.labelMedium, maxLines = 1)
+                        }
+                    }
                 }
             }
         }
