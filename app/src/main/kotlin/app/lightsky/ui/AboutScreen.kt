@@ -1,7 +1,9 @@
 package app.lightsky.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -38,6 +40,7 @@ fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLic
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
+        modifier = Modifier.padding(bottom = LocalBottomBarSpace.current),
     ) {
         item(key = "developer") {
             SettingsGroup(title = stringResource(R.string.about_developer)) {
@@ -108,6 +111,7 @@ fun LicensesPage(onBack: () -> Unit, onLicense: (title: String, license: String)
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
+        modifier = Modifier.padding(bottom = LocalBottomBarSpace.current),
         subtitle = pluralStringResource(R.plurals.licenses_subtitle, LicenseCount, LicenseCount),
     )
 }
@@ -123,6 +127,7 @@ fun LicenseTextPage(title: String, license: String, onBack: () -> Unit) {
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
+        modifier = Modifier.padding(bottom = LocalBottomBarSpace.current),
         subtitle = if (kind == AppLicense) stringResource(R.string.app_license_name) else kind.name,
     )
 }
