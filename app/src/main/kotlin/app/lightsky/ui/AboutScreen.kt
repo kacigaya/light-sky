@@ -1,14 +1,14 @@
 package app.lightsky.ui
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import app.kit.theme.Space
 import app.kit.ui.AboutDeveloperRow
 import app.kit.ui.AboutLinkRow
 import app.kit.ui.AboutScreen
@@ -28,6 +28,9 @@ private val DataCredits = listOf(
 val LicenseCount = OpenSourceLicenses.sumOf { it.entries.size }
 
 @Composable
+private fun KitListPadding() = PaddingValues(start = Space.ScreenMargin, top = Space.S8, end = Space.ScreenMargin, bottom = Space.S8 + LocalBottomBarSpace.current)
+
+@Composable
 fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLicense: (title: String, license: String) -> Unit) {
     val uriHandler = LocalUriHandler.current
     val open = painterResource(R.drawable.ic_open)
@@ -40,7 +43,7 @@ fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLic
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
-        modifier = Modifier.padding(bottom = LocalBottomBarSpace.current),
+        contentPadding = KitListPadding(),
     ) {
         item(key = "developer") {
             SettingsGroup(title = stringResource(R.string.about_developer)) {
@@ -111,7 +114,7 @@ fun LicensesPage(onBack: () -> Unit, onLicense: (title: String, license: String)
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
-        modifier = Modifier.padding(bottom = LocalBottomBarSpace.current),
+        contentPadding = KitListPadding(),
         subtitle = pluralStringResource(R.plurals.licenses_subtitle, LicenseCount, LicenseCount),
     )
 }
@@ -127,7 +130,7 @@ fun LicenseTextPage(title: String, license: String, onBack: () -> Unit) {
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
-        modifier = Modifier.padding(bottom = LocalBottomBarSpace.current),
+        contentPadding = KitListPadding(),
         subtitle = if (kind == AppLicense) stringResource(R.string.app_license_name) else kind.name,
     )
 }
