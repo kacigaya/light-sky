@@ -12,7 +12,7 @@ export type SiteConfig = {
   minAndroid: string;
   themeColor: { light: string; dark: string };
   ogImage: string | null;
-  screen: { src: string; alt: string; width: number; height: number } | null;
+  screen: { src: string; dark: string | null; alt: string; width: number; height: number } | null;
   demo: { title: string; caption: string; video: string; poster: string; width: number; height: number } | null;
   features: { title: string; items: { name: string; text: string; icon: string }[]; aside: Part[] | null };
   privacy: {
@@ -39,6 +39,7 @@ export const site: SiteConfig = {
   ogImage: "light-sky-og.png",
   screen: {
     src: "screen.webp",
+    dark: "screen-dark.webp",
     alt: "The Light Sky Now screen: 14° and cloudy in Kreuzberg, a thunderstorm warning, a chart of rain starting in 12 minutes, and the next 24 hours.",
     width: 564,
     height: 1252,

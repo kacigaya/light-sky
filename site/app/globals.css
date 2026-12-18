@@ -421,6 +421,10 @@ html.js .rv.in .squiggle {
   height: 88px;
 }
 
+.phone picture {
+  display: block;
+}
+
 .phone img {
   display: block;
   width: 100%;

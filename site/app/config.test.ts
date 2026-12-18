@@ -38,6 +38,9 @@ test("the phone screenshot has alt text and a portrait size", () => {
   if (!site.screen) return;
   assert.ok(site.screen.alt.trim().length > 0, "screen.alt is empty");
   assert.ok(site.screen.height > site.screen.width, "screen must be a portrait screenshot");
+  for (const file of [site.screen.src, site.screen.dark].filter(Boolean)) {
+    assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `public/${file} is missing`);
+  }
 });
 
 test("globals.css has the app color scheme", () => {

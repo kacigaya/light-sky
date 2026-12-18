@@ -73,12 +73,15 @@ export default async function Home() {
 
             {site.screen && (
               <div className="phone">
-                <img
-                  src={`${base}/${site.screen.src}`}
-                  alt={site.screen.alt}
-                  width={site.screen.width}
-                  height={site.screen.height}
-                />
+                <picture>
+                  {site.screen.dark && <source srcSet={`${base}/${site.screen.dark}`} media="(prefers-color-scheme: dark)" />}
+                  <img
+                    src={`${base}/${site.screen.src}`}
+                    alt={site.screen.alt}
+                    width={site.screen.width}
+                    height={site.screen.height}
+                  />
+                </picture>
               </div>
             )}
           </div>
