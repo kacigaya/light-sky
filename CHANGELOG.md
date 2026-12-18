@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 (2026-12-18)
+
+- Now: the card at the top is smaller and keeps the same height, so the page no longer moves when you change its view. Its chart uses the free space.
+- Now: when you select an hour, a round button takes you back to now, so the "Next 24 hours" title stays on one line. The hour strip keeps its height when a new day starts.
+- About and licenses: the last row is no longer hidden behind the navigation bar.
+
 ## 0.7.0 (2026-12-15)
 
 - New About screen, opened from the last row of Settings: the developer, the source code, the data sources and the license of every open-source library the app uses.
