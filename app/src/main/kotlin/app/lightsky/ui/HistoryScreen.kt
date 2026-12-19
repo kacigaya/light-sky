@@ -30,7 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -69,6 +71,7 @@ fun HistoryScreen(
     onBack: () -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
     val dateText = state.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
     Scaffold(
@@ -130,7 +133,10 @@ fun HistoryScreen(
             onDismissRequest = { picking = false },
             confirmButton = {
                 TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    pickerState.selectedDateMillis?.let {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                    }
                     picking = false
                 }) { Text(stringResource(R.string.show)) }
             },

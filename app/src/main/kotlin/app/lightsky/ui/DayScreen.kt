@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import app.lightsky.domain.LikelyRainPercent
 import app.lightsky.domain.temperatureBand
 import androidx.compose.ui.graphics.PathEffect
@@ -300,6 +302,7 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
     val pointStyle = MaterialTheme.typography.labelMediumEmphasized.copy(color = scheme.onSurface)
     var picked by rememberSaveable(hours.first().time.epochSecond) { mutableStateOf<Int?>(null) }
     var showRange by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     var metric by rememberSaveable { mutableIntStateOf(TemperatureChart) }
     val range = remember(hours, bands) { hours.mapNotNull { hour -> bands.firstOrNull { it.time == hour.time } } }
     val hasRange = range.size == hours.size
@@ -353,7 +356,10 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
                 Modifier
                     .fillMaxWidth()
                     .height(190.dp)
-                    .Scrub(hours.lastIndex, ChartGutter) { picked = it }
+                    .Scrub(hours.lastIndex, ChartGutter) {
+                        if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        picked = it
+                    }
                     .ScrubSemantics(description, value, at, hours.lastIndex) { picked = it },
             ) {
                 val plot = size.width - ChartGutter.toPx()
@@ -424,7 +430,10 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
                     metric == UvChart -> Text(stringResource(R.string.uv_protection), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                     hasRange -> FilterChip(
                         selected = showRange,
-                        onClick = { showRange = !showRange },
+                        onClick = {
+                            showRange = !showRange
+                            haptics.Toggle(showRange)
+                        },
                         label = { Text(stringResource(R.string.model_range)) },
                         leadingIcon = if (showRange) {
                             { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }

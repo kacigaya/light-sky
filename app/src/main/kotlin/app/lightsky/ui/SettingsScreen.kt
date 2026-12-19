@@ -20,6 +20,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -51,6 +52,7 @@ private val Credits = listOf(
 fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit, onAbout: () -> Unit) {
     val res = LocalResources.current
     val uriHandler = LocalUriHandler.current
+    val haptics = LocalHapticFeedback.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -100,7 +102,10 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
                 item {
                     SegmentedListItem(
                         checked = settings.dynamicColor,
-                        onCheckedChange = { enabled -> onChange { it.SetDynamicColor(enabled) } },
+                        onCheckedChange = { enabled ->
+                            haptics.Toggle(enabled)
+                            onChange { it.SetDynamicColor(enabled) }
+                        },
                         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                         leadingContent = { Icon(painterResource(R.drawable.ic_sun), contentDescription = null) },
@@ -146,13 +151,17 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
 
 @Composable
 private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    val haptics = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle(title, Modifier.padding(horizontal = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             options.forEachIndexed { index, option ->
                 ToggleButton(
                     checked = option == selected,
-                    onCheckedChange = { onSelect(option) },
+                    onCheckedChange = {
+                        if (option != selected) haptics.Tick()
+                        onSelect(option)
+                    },
                     shapes = when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

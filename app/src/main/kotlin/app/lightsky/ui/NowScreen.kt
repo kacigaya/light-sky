@@ -2,6 +2,8 @@
 
 package app.lightsky.ui
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import app.lightsky.domain.LikelyRainPercent
 import kotlin.math.roundToInt
 import app.lightsky.domain.airQualityHour
@@ -156,6 +158,7 @@ fun NowScreen(
     onOpenAlert: (weatherAlert) -> Unit = {},
 ) {
     var placeSheet by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val list = rememberLazyListState()
     val compact by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
     if (placeSheet) PlaceSheet(state.settings, onChoose, onSearch, onDismiss = { placeSheet = false })
@@ -220,7 +223,10 @@ fun NowScreen(
         val refresh = rememberPullToRefreshState()
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
-            onRefresh = onRefresh,
+            onRefresh = {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onRefresh()
+            },
             state = refresh,
             modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
             indicator = {
@@ -282,6 +288,7 @@ private fun ForecastList(
     onOpenAlert: (weatherAlert) -> Unit,
 ) {
     val gutter = Modifier.padding(horizontal = 16.dp)
+    val haptics = LocalHapticFeedback.current
     val hours = remember(forecast) { HoursFromNow(forecast) }
     var picked by rememberSaveable(forecast.point.latitude, forecast.point.longitude) { mutableIntStateOf(0) }
     val hour = hours.getOrNull(picked)?.takeIf { picked > 0 }
@@ -299,7 +306,10 @@ private fun ForecastList(
             }
         }
         item { MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter) }
-        if (hours.isNotEmpty()) item { HourlyStrip(hours, forecast, state.settings, is24Hour, picked, onSelect = { picked = it }) }
+        if (hours.isNotEmpty()) item { HourlyStrip(hours, forecast, state.settings, is24Hour, picked, onSelect = {
+                if (it != picked) haptics.Tick()
+                picked = it
+            }) }
         item {
             Column(gutter, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DetailGrid(forecast, hour, state.settings)
@@ -641,6 +651,7 @@ private fun AirQualityTile(hour: airQualityHour, modifier: Modifier = Modifier) 
     val scheme = MaterialTheme.colorScheme
     val res = LocalResources.current
     var open by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val turn by animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
     val band = AirQualityBand(hour.europeanAqi)
     val bands = res.getStringArray(R.array.air_bands)
@@ -653,7 +664,10 @@ private fun AirQualityTile(hour: airQualityHour, modifier: Modifier = Modifier) 
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
         Column(
             Modifier
-                .clickable(onClickLabel = stringResource(if (open) R.string.hide_details else R.string.show_details), role = Role.Button) { open = !open }
+                .clickable(onClickLabel = stringResource(if (open) R.string.hide_details else R.string.show_details), role = Role.Button) {
+                    open = !open
+                    haptics.Toggle(open)
+                }
                 .padding(16.dp)
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
             verticalArrangement = Arrangement.spacedBy(4.dp),

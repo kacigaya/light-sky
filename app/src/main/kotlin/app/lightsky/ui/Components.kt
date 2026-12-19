@@ -10,7 +10,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,11 +121,15 @@ fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Do
     }
 }
 
+fun HapticFeedback.Tick() = performHapticFeedback(HapticFeedbackType.SegmentTick)
+
+fun HapticFeedback.Toggle(on: Boolean) = performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+
 fun StepAt(x: Float, width: Float, steps: Int): Int = (x / width.coerceAtLeast(1f) * steps).roundToInt().coerceIn(0, steps)
 
 fun Modifier.Scrub(steps: Int, gutter: Dp = 0.dp, onPick: (Int) -> Unit): Modifier = this
-    .pointerInput(steps) { detectTapGestures { onPick(StepAt(it.x, size.width - gutter.toPx(), steps)) } }
-    .pointerInput(steps) {
+    .pointerInput(steps, gutter, onPick) { detectTapGestures { onPick(StepAt(it.x, size.width - gutter.toPx(), steps)) } }
+    .pointerInput(steps, gutter, onPick) {
         detectHorizontalDragGestures(onDragStart = { onPick(StepAt(it.x, size.width - gutter.toPx(), steps)) }) { change, _ ->
             onPick(StepAt(change.position.x, size.width - gutter.toPx(), steps))
         }
@@ -154,8 +161,12 @@ fun Modifier.Bleed(side: Dp): Modifier = layout { measurable, constraints ->
 @Composable
 fun Readout(text: String, picked: Boolean, onReset: () -> Unit, modifier: Modifier = Modifier) {
     val reset = stringResource(R.string.clear_reading)
+    val haptics = LocalHapticFeedback.current
     Surface(
-        onClick = onReset,
+        onClick = {
+            haptics.Tick()
+            onReset()
+        },
         enabled = picked,
         modifier = modifier,
         shape = CircleShape,
@@ -198,13 +209,17 @@ fun ChoiceGroup(
     modifier: Modifier = Modifier,
     iconsWidth: Dp = 304.dp,
 ) {
+    val haptics = LocalHapticFeedback.current
     BoxWithConstraints(modifier.semantics { contentDescription = description }) {
         val showIcons = maxWidth >= iconsWidth * LocalDensity.current.fontScale
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             choices.forEachIndexed { index, (label, icon) ->
                 ToggleButton(
                     checked = selected == index,
-                    onCheckedChange = { onSelect(index) },
+                    onCheckedChange = {
+                        if (selected != index) haptics.Tick()
+                        onSelect(index)
+                    },
                     shapes = when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         choices.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
