@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -67,6 +68,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import android.content.res.Resources
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -200,9 +202,15 @@ fun RadarScreen(
     val density = LocalDensity.current
     var layer by layerState
     var playing by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val camera = remember { radarCamera() }
     val toggleFull by rememberUpdatedState { onFullMap(!fullMap) }
-    SideEffect { camera.onTap = { toggleFull() } }
+    SideEffect {
+        camera.onTap = {
+            haptics.Toggle(!fullMap)
+            toggleFull()
+        }
+    }
     LaunchedEffect(fullMap) { if (fullMap) camera.endInset = 0.dp }
     val bottomSpace by animateDpAsState(if (fullMap) 0.dp else LocalBottomBarSpace.current, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "bottom space")
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
@@ -215,7 +223,8 @@ fun RadarScreen(
     var picked by rememberSaveable(layer) { mutableStateOf<Long?>(null) }
     val startIndex = remember(frames) { StartFrame(frames, picked?.let(Instant::ofEpochSecond) ?: now.plusSeconds((startOffset * 60).toLong())) }
     val timeline = key(frames) { rememberSliderState(startIndex.toFloat(), (frames.size - 2).coerceAtLeast(0), 0f..(frames.size - 1).coerceAtLeast(1).toFloat()) }
-    val index = timeline.value.roundToInt().coerceIn(0, (frames.size - 1).coerceAtLeast(0))
+    fun FrameAt(value: Float) = value.roundToInt().coerceIn(0, (frames.size - 1).coerceAtLeast(0))
+    val index = FrameAt(timeline.value)
     val frame = frames.getOrNull(index)
 
     LaunchedEffect(frame) {
@@ -247,18 +256,31 @@ fun RadarScreen(
         ) {
             val zoom = @Composable {
                 MapToolbar {
-                    IconButton(onClick = camera::Center, enabled = center != null) {
+                    IconButton(onClick = {
+                        haptics.Tick()
+                        camera.Center()
+                    }, enabled = center != null) {
                         Icon(painterResource(R.drawable.ic_crosshair), contentDescription = stringResource(R.string.center_on_location))
                     }
-                    IconButton(onClick = { camera.ZoomBy(1.0) }, enabled = camera.canZoomIn) {
+                    IconButton(onClick = {
+                        haptics.Tick()
+                        camera.ZoomBy(1.0)
+                    }, enabled = camera.canZoomIn) {
                         Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.zoom_in))
                     }
-                    IconButton(onClick = { camera.ZoomBy(-1.0) }, enabled = camera.canZoomOut) {
+                    IconButton(onClick = {
+                        haptics.Tick()
+                        camera.ZoomBy(-1.0)
+                    }, enabled = camera.canZoomOut) {
                         Icon(painterResource(R.drawable.ic_minus), contentDescription = stringResource(R.string.zoom_out))
                     }
                 }
             }
-            val layers = @Composable { LayerToolbar(layer, onSelect = { layer = it; playing = false }) }
+            val layers = @Composable { LayerToolbar(layer, onSelect = {
+                if (playing || it != layer) haptics.Tick()
+                layer = it
+                playing = false
+            }) }
             val toolbars = Modifier.onGloballyPositioned { bar ->
                 val bounds = mapBounds?.takeIf { it.isAttached } ?: return@onGloballyPositioned
                 camera.endInset = with(density) { (bounds.size.width - bounds.localPositionOf(bar, Offset.Zero).x).toDp() }
@@ -316,13 +338,17 @@ fun RadarScreen(
                             badge = if (frame.isForecast) stringResource(R.string.forecast_tag) else null,
                             onClick = arrival?.let {
                                 {
+                                    if (playing || it.frame != index) haptics.Tick()
                                     playing = false
                                     timeline.value = it.frame.toFloat()
                                 }
                             },
                         ) {
                             FilledIconButton(
-                                onClick = { playing = !playing },
+                                onClick = {
+                                    playing = !playing
+                                    haptics.Toggle(playing)
+                                },
                                 shapes = IconButtonDefaults.shapes(),
                                 modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
                             ) {
@@ -348,7 +374,10 @@ fun RadarScreen(
                                 }
                                 Slider(
                                     state = timeline,
-                                    onValueChange = { timeline.value = it },
+                                    onValueChange = {
+                                        if (FrameAt(it) != FrameAt(timeline.value)) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                        timeline.value = it
+                                    },
                                     track = { state ->
                                         val marked = Modifier.drawWithContent {
                                             drawContent()
@@ -375,6 +404,7 @@ fun RadarScreen(
                                     FilterChip(
                                         selected = index == nowIndex,
                                         onClick = {
+                                            if (playing || index != nowIndex) haptics.Tick()
                                             playing = false
                                             timeline.value = nowIndex.toFloat()
                                         },
@@ -632,8 +662,12 @@ private val RadarLegendColors = listOf(
 private fun IntensityLegend(unit: precipitationUnit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     var open by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     Surface(
-        onClick = { open = !open },
+        onClick = {
+            open = !open
+            haptics.Toggle(open)
+        },
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = scheme.surfaceContainerLow,

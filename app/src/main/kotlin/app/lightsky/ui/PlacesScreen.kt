@@ -1,6 +1,8 @@
 package app.lightsky.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.rememberCoroutineScope
@@ -208,6 +210,7 @@ private fun PlaceRow(
     onRemove: (() -> Unit)? = null,
     container: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
+    val haptics = LocalHapticFeedback.current
     SegmentedListItem(
         selected = selected,
         onClick = onClick,
@@ -217,7 +220,10 @@ private fun PlaceRow(
         supportingContent = place.region?.let { { Text(it) } },
         trailingContent = onRemove?.let {
             {
-                IconButton(onClick = it) {
+                IconButton(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    it()
+                }) {
                     Icon(painterResource(R.drawable.ic_trash), contentDescription = stringResource(R.string.remove_place, place.name))
                 }
             }

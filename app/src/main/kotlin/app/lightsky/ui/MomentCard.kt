@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import app.lightsky.domain.LikelyRainPercent
 import androidx.compose.ui.platform.LocalDensity
 import android.content.res.Resources
@@ -297,6 +299,7 @@ private fun DaylightChart(res: Resources, forecast: forecast, is24Hour: Boolean)
 @Composable
 fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings, is24Hour: Boolean, modifier: Modifier = Modifier) {
     val res = LocalResources.current
+    val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val hours = remember(forecast) { CurrentHours(forecast.hourly, forecast.current.time) }
     val today = remember(hours) { SameDay(hours, forecast.zone) }
@@ -331,7 +334,10 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                 MomentIcons.forEach { (card, look) ->
                     FilledIconToggleButton(
                         checked = kind == card,
-                        onCheckedChange = { chosen = card },
+                        onCheckedChange = {
+                            if (kind != card) haptics.Tick()
+                            chosen = card
+                        },
                         shapes = PickShapes,
                         colors = IconButtonDefaults.filledIconToggleButtonColors(
                             containerColor = container,
@@ -354,7 +360,10 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                         .weight(1f)
                         .then(
                             if (chart.steps > 0) {
-                                Modifier.Scrub(chart.steps) { picked = it }.ScrubSemantics(chart.label, value, at, chart.steps) { picked = it }
+                                Modifier.Scrub(chart.steps) {
+                                    if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                    picked = it
+                                }.ScrubSemantics(chart.label, value, at, chart.steps) { picked = it }
                             } else {
                                 Modifier
                             },

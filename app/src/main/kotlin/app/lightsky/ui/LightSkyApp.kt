@@ -186,6 +186,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val askLocation = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
     val activity = LocalActivity.current
     val dayMetadata = remember { mutableMapOf<Long, Map<String, Any>>() }
+    val haptics = LocalHapticFeedback.current
     var notificationsBlocked by remember { mutableStateOf(false) }
     val askedNotifications by viewModel.notificationsAsked.collectAsStateWithLifecycle()
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsBlocked = !CanNotify(context) }
@@ -284,7 +285,10 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                 onBack = { backStack.removeLastOrNull() },
                 uncertainty = state.uncertainty,
                 normal = state.normals[date],
-                onDay = { backStack[backStack.lastIndex] = dayKey(it.toEpochDay()) },
+                onDay = {
+                    if (it != date) haptics.Tick()
+                    backStack[backStack.lastIndex] = dayKey(it.toEpochDay())
+                },
             )
         }
         entry<historyKey> {
@@ -331,7 +335,7 @@ fun HomeScreen(
     var radarFull by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selected) { radarFull = false }
     val show = { key: NavKey ->
-        if (key != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        if (key != selected) haptics.Tick()
         SelectTab(backStack, key)
     }
     val select = { key: NavKey ->
@@ -406,7 +410,12 @@ fun HomeScreen(
                 NavDisplay(
                     backStack = backStack,
                     modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier,
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = {
+                        val tab = backStack.lastOrNull { it in TopLevel }
+                        val gesture = backCard.dragging
+                        backStack.removeLastOrNull()
+                        if (!gesture && backStack.lastOrNull { it in TopLevel } != tab) haptics.Tick()
+                    },
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
                     transitionSpec = { pageSlide(TabSide() ?: DaySide() ?: 1) },
                     popTransitionSpec = { pageSlide(TabSide() ?: -1) },

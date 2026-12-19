@@ -46,9 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -127,6 +129,7 @@ fun AlertsScreen(
     val res = LocalResources.current
     val scheme = MaterialTheme.colorScheme
     var older by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -194,7 +197,10 @@ fun AlertsScreen(
                         }
                     }
                     if (recent.size > RecentLimit) {
-                        OutlinedButton(onClick = { older = !older }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = {
+                            older = !older
+                            haptics.Toggle(older)
+                        }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(if (older) R.string.hide_older_alerts else R.string.show_older_alerts))
                         }
                     }
@@ -210,6 +216,7 @@ fun AlertsScreen(
                                 SegmentedListItem(
                                     checked = enabled[index],
                                     onCheckedChange = { on ->
+                                        haptics.Toggle(on)
                                         onSettingsChange(
                                             when (index) {
                                                 0 -> settings.copy(rainStarting = on)
@@ -256,7 +263,10 @@ fun AlertsScreen(
                                         shape = ListItemDefaults.segmentedShapes(index = AlertTypes.size, count = AlertTypes.size + 1).shape,
                                         color = scheme.surfaceContainer,
                                     ) {
-                                        SummaryTime(settings.summaryMinute, is24Hour) { onSettingsChange(settings.copy(summaryMinute = it)) }
+                                        SummaryTime(settings.summaryMinute, is24Hour) {
+                                            haptics.Tick()
+                                            onSettingsChange(settings.copy(summaryMinute = it))
+                                        }
                                     }
                                 }
                             }
@@ -345,6 +355,7 @@ private fun AllClearCard(placeTitle: String, onOpenRadar: () -> Unit) {
 @Composable
 private fun RainAlertCard(summary: String, snoozedUntil: String?, onOpenRadar: () -> Unit, onSnooze: () -> Unit, onUndo: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     Surface(shape = MaterialTheme.shapes.extraLargeIncreased, color = scheme.primaryContainer) {
         if (snoozedUntil != null) {
             Row(
@@ -354,7 +365,10 @@ private fun RainAlertCard(summary: String, snoozedUntil: String?, onOpenRadar: (
             ) {
                 Icon(painterResource(R.drawable.ic_alarm_clock), contentDescription = null)
                 Text(stringResource(R.string.snoozed_until, snoozedUntil), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                OutlinedButton(onClick = onUndo, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.undo)) }
+                OutlinedButton(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onUndo()
+                }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.undo)) }
             }
             return@Surface
         }
@@ -377,7 +391,10 @@ private fun RainAlertCard(summary: String, snoozedUntil: String?, onOpenRadar: (
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.open_radar))
                 }
-                OutlinedButton(onClick = onSnooze, shapes = ButtonDefaults.shapes()) {
+                OutlinedButton(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onSnooze()
+                }, shapes = ButtonDefaults.shapes()) {
                     Icon(painterResource(R.drawable.ic_alarm_clock), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.snooze_hour))
@@ -391,13 +408,17 @@ private fun RainAlertCard(summary: String, snoozedUntil: String?, onOpenRadar: (
 private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, startOpen: Boolean = false) {
     val res = LocalResources.current
     var open by rememberSaveable(alert.uri) { mutableStateOf(startOpen) }
+    val haptics = LocalHapticFeedback.current
     val turn by animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
     val headline = listOfNotNull(SeverityLabel(res, alert.severity), AlertWindow(res, alert, zone, is24Hour)).joinToString(" · ")
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.errorContainer) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(if (open) R.string.hide_details else R.string.show_details), role = Role.Button) { open = !open }
+                .clickable(onClickLabel = stringResource(if (open) R.string.hide_details else R.string.show_details), role = Role.Button) {
+                    open = !open
+                    haptics.Toggle(open)
+                }
                 .padding(horizontal = 24.dp, vertical = 20.dp)
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
