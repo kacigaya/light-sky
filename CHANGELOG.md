@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 (2026-12-19)
+
+- The phone now gives a light vibration when you choose an hour, a day or a radar layer, scrub a chart or the radar timeline, turn a switch on or off, open a card, snooze an alert or remove a place. It follows your system touch feedback setting.
+
 ## 0.8.0 (2026-12-18)
 
 - Now: the card at the top is smaller and keeps the same height, so the page no longer moves when you change its view. Its chart uses the free space.
