@@ -2,6 +2,11 @@
 
 package app.lightsky.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -215,15 +220,12 @@ private fun MoonDisk(age: Double, south: Boolean, modifier: Modifier = Modifier)
     }
 }
 
-private val Activities = outsideActivity.entries.map { ActivityLabel(it) to ActivityIcon(it) }
-
 private fun ActivityIcon(activity: outsideActivity) = when (activity) {
     outsideActivity.Walk -> R.drawable.ic_walk
     outsideActivity.Run -> R.drawable.ic_run
     outsideActivity.Ride -> R.drawable.ic_ride
 }
 
-private val ActivityIconsWidth = 400.dp
 
 @Composable
 private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings: appSettings, onActivity: (outsideActivity) -> Unit, is24Hour: Boolean, modifier: Modifier = Modifier) {
@@ -248,19 +250,32 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
     }
     Surface(modifier = modifier, shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val activityLabel = stringResource(R.string.activity)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_clock), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
-                Text(stringResource(R.string.outside_title), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.outside_title), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                Row(Modifier.semantics { contentDescription = activityLabel }) {
+                    outsideActivity.entries.forEach { activity ->
+                        FilledIconToggleButton(
+                            checked = settings.activity == activity,
+                            onCheckedChange = {
+                                if (settings.activity != activity) haptics.Tick()
+                                onActivity(activity)
+                            },
+                            shapes = PickShapes,
+                            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                                containerColor = scheme.surfaceContainer,
+                                contentColor = scheme.onSurfaceVariant,
+                                checkedContainerColor = scheme.primary,
+                                checkedContentColor = scheme.onPrimary,
+                            ),
+                            modifier = Modifier.semantics { role = Role.RadioButton },
+                        ) {
+                            Icon(painterResource(ActivityIcon(activity)), contentDescription = stringResource(ActivityLabel(activity)))
+                        }
+                    }
+                }
             }
-            ChoiceGroup(
-                Activities,
-                selected = settings.activity.ordinal,
-                onSelect = { onActivity(outsideActivity.entries[it]) },
-                description = stringResource(R.string.activity),
-                modifier = Modifier.fillMaxWidth(),
-                iconsWidth = ActivityIconsWidth,
-                labelSelectedOnly = true,
-            )
             Text(OutsideTitle(res, window, hours.size, timeAt), style = MaterialTheme.typography.titleLargeEmphasized)
             Readout(readout, picked >= 0, onReset = { picked = -1 })
             val steps = hours.lastIndex
