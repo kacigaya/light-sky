@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 (2026-12-20)
+
+- Smoother animations: opening the air quality card, switching tabs and zooming the radar do less work on each frame.
+- Coming back to the app no longer restarts an update that is already running, and the app and widget no longer download the same rain forecast twice.
+- License texts open without a pause, and settings changes and alert scheduling no longer run on the main thread.
+
 ## 0.10.0 (2026-12-20)
 
 - Now opens faster: the last forecast shows at once while the app gets new data, and alerts and air quality load at the same time as the forecast.
