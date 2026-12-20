@@ -214,7 +214,15 @@ private fun MoonDisk(age: Double, south: Boolean, modifier: Modifier = Modifier)
     }
 }
 
-private val Activities = outsideActivity.entries.map { ActivityLabel(it) to R.drawable.ic_clock }
+private val Activities = outsideActivity.entries.map { ActivityLabel(it) to ActivityIcon(it) }
+
+private fun ActivityIcon(activity: outsideActivity) = when (activity) {
+    outsideActivity.Walk -> R.drawable.ic_walk
+    outsideActivity.Run -> R.drawable.ic_run
+    outsideActivity.Ride -> R.drawable.ic_ride
+}
+
+private val ActivityIconsWidth = 400.dp
 
 @Composable
 private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings: appSettings, onActivity: (outsideActivity) -> Unit, is24Hour: Boolean, modifier: Modifier = Modifier) {
@@ -249,7 +257,8 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
                 onSelect = { onActivity(outsideActivity.entries[it]) },
                 description = stringResource(R.string.activity),
                 modifier = Modifier.fillMaxWidth(),
-                iconsWidth = androidx.compose.ui.unit.Dp.Infinity,
+                iconsWidth = ActivityIconsWidth,
+                labelSelectedOnly = true,
             )
             Text(OutsideTitle(res, window, hours.size, timeAt), style = MaterialTheme.typography.titleLargeEmphasized)
             Readout(readout, picked >= 0, onReset = { picked = -1 })

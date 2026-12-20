@@ -164,6 +164,18 @@ const interface_ = {
   plus() {
     return { ink: ink(line(12, 5, 12, 19), line(5, 12, 19, 12)), tone: null };
   },
+  walk() {
+    const head = circle(13.4, 4.4, Wu * 1.05);
+    return { ink: union(head, ink(line(12.6, 8.2, 11.2, 13.6), line(11.2, 13.6, 8.6, 20), line(11.2, 13.6, 13.8, 16.4, 14.4, 20), line(12.4, 9, 9, 11.4), line(12.4, 9, 15.6, 11.8))), tone: null };
+  },
+  run() {
+    const head = circle(15.6, 4.4, Wu * 1.05);
+    return { ink: union(head, ink(line(14.4, 8.2, 11.6, 13.4), line(11.6, 13.4, 8.4, 15, 4.8, 14.4), line(11.6, 13.4, 14.6, 16, 13.2, 20.2), line(13.8, 9.2, 9.8, 9.6, 7.4, 12), line(13.8, 9.2, 16.6, 12, 19.4, 11.4))), tone: null };
+  },
+  ride() {
+    const frame = ink(line(6.8, 16, 11.8, 16, 15.2, 9.4), line(9.6, 9.4, 11.8, 16), line(15.2, 9.4, 17.2, 16), line(8.2, 9.4, 11, 9.4), line(13.8, 6.4, 16.2, 6.4, 15.2, 9.4));
+    return { ink: union(outline(circle(6.8, 16, 3.8)), outline(circle(17.2, 16, 3.8)), frame), tone: null };
+  },
   grip() {
     return { ink: union(...[6, 12, 18].flatMap((y) => [circle(9, y, Wu * 0.75), circle(15, y, Wu * 0.75)])), tone: null };
   },
