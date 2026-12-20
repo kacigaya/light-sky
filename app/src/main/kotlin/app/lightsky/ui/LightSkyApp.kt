@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import app.lightsky.work.NeedsDailyWork
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.State
@@ -218,7 +219,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         }
     }
     val changeAlerts = { alerts: alertSettings ->
-        val wantsAny = alerts.rainStarting || alerts.rainStopping || alerts.severeWeather || alerts.dailySummary
+        val wantsAny = alerts.rainStarting || alerts.rainStopping || alerts.severeWeather || NeedsDailyWork(alerts)
         if (wantsAny && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -299,7 +300,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         }
         entry<dayKey>(metadata = { dayMetadata.getOrPut(it.epochDay) { mapOf(DayMetadata to it.epochDay) } }) { key ->
             val date = LocalDate.ofEpochDay(key.epochDay)
-            LaunchedEffect(date) { viewModel.LoadDay(date) }
+            LaunchedEffect(date, state.now.forecast?.point) { viewModel.LoadDay(date) }
             DayScreen(
                 state = state.now,
                 date = date,

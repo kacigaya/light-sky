@@ -99,7 +99,6 @@ class weatherViewModel(
     private var searchJob: Job? = null
     private var radarJob: Job? = null
     private var historyJob: Job? = null
-    private var placesJob: Job? = null
     private val placesFlow = MutableStateFlow<Map<geoPoint, forecast>>(emptyMap())
 
     val placeForecasts: StateFlow<Map<geoPoint, forecast>> = placesFlow.asStateFlow()
@@ -232,10 +231,10 @@ class weatherViewModel(
     fun LoadDay(date: LocalDate) {
         val point = Point() ?: return
         if (load.value.uncertainty == null) viewModelScope.launch {
-            graph.insights.Uncertainty(point)?.let { u -> load.update { it.copy(uncertainty = u) } }
+            graph.insights.Uncertainty(point)?.let { u -> load.update { if (Point() == point) it.copy(uncertainty = u) else it } }
         }
         if (date !in load.value.normals) viewModelScope.launch {
-            graph.insights.Normal(point, date)?.let { n -> load.update { it.copy(normals = it.normals + (date to n)) } }
+            graph.insights.Normal(point, date)?.let { n -> load.update { if (Point() == point) it.copy(normals = it.normals + (date to n)) else it } }
         }
     }
 
@@ -253,19 +252,16 @@ class weatherViewModel(
 
     val devicePoint: StateFlow<geoPoint?> = graph.settings.lastDevicePoint.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun LoadPlaces() {
-        placesJob?.cancel()
-        placesJob = viewModelScope.launch {
-            val points = listOfNotNull(graph.settings.lastDevicePoint.first()) + storedSettings.first().savedPlaces.map { it.point }
-            points.distinct().forEach { point ->
-                graph.forecasts.Cached(point)?.let { cached -> placesFlow.update { it + (point to cached.value) } }
-                try {
-                    val fresh = graph.forecasts.Forecast(point).value
-                    placesFlow.update { it + (point to fresh) }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                }
+    suspend fun LoadPlaces() {
+        val points = listOfNotNull(graph.settings.lastDevicePoint.first()) + storedSettings.first().savedPlaces.map { it.point }
+        points.distinct().forEach { point ->
+            graph.forecasts.Cached(point)?.let { cached -> placesFlow.update { it + (point to cached.value) } }
+            try {
+                val fresh = graph.forecasts.Forecast(point).value
+                placesFlow.update { it + (point to fresh) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
             }
         }
     }

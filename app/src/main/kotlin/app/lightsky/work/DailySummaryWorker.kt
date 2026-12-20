@@ -10,6 +10,7 @@ import app.lightsky.R
 import app.lightsky.data.BackgroundPoint
 import app.lightsky.data.appGraph
 import app.lightsky.domain.ConditionsAhead
+import app.lightsky.domain.HoursLeftToday
 import app.lightsky.domain.DaySummary
 import app.lightsky.domain.alertKind
 import app.lightsky.domain.appSettings
@@ -72,7 +73,7 @@ class dailySummaryWorker(context: Context, params: WorkerParameters) : Coroutine
     private suspend fun Conditions(graph: appGraph, settings: appSettings, forecast: forecast, today: LocalDate, res: Resources, title: String) {
         val store = graph.alerts
         if (store.Memory().lastConditionDate == today) return
-        val hours = forecast.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == today }
+        val hours = HoursLeftToday(forecast.hourly, Instant.now(), forecast.zone)
         val hits = ConditionsAhead(settings.alerts.conditions, hours)
         if (hits.isEmpty()) return
         val is24Hour = DateFormat.is24HourFormat(applicationContext)

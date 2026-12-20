@@ -1,5 +1,7 @@
 package app.lightsky.domain
 
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.roundToInt
 
 enum class conditionKind { Cold, HighUv, StrongWind }
@@ -28,3 +30,8 @@ fun StepLimit(kind: conditionKind, limit: Int, steps: Int): Int = RuleOf(kind).l
 
 fun ConditionsAhead(conditions: Map<conditionKind, conditionAlert>, hours: List<hourForecast>): List<Pair<conditionKind, hourForecast>> =
     conditions.entries.filter { it.value.on }.mapNotNull { (kind, alert) -> NextCondition(kind, alert.limit, hours)?.let { kind to it } }
+
+fun HoursLeftToday(hourly: List<hourForecast>, now: Instant, zone: ZoneId): List<hourForecast> {
+    val today = now.atZone(zone).toLocalDate()
+    return hourly.filter { it.time.plusSeconds(3600).isAfter(now) && it.time.atZone(zone).toLocalDate() == today }
+}

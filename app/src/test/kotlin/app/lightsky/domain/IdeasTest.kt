@@ -79,6 +79,15 @@ class ideasTest {
     }
 
     @Test
+    fun ConditionAlertsSkipHoursThatHavePassed() {
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        val start = java.time.LocalDate.of(2026, 12, 7).atStartOfDay(zone).toInstant()
+        val hours = (0..30).map { Hour().copy(time = start.plusSeconds(it * 3600L)) }
+        val left = HoursLeftToday(hours, start.plusSeconds(14 * 3600L + 1200), zone)
+        assertEquals((14..23).map { start.plusSeconds(it * 3600L) }, left.map { it.time })
+    }
+
+    @Test
     fun TilesMoveAndNormalize() {
         val moved = MoveTile(DefaultTiles, 0, 2)
         assertEquals(listOf(tileKind.Wind, tileKind.Humidity, tileKind.Outside), moved.take(3).map { it.kind })

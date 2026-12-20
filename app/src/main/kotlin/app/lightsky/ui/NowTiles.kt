@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -359,7 +360,7 @@ fun TileEditor(tiles: List<tileSetting>, onChange: (List<tileSetting>) -> Unit, 
                 Text(stringResource(R.string.tiles_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                tiles.forEachIndexed { index, tile ->
+                tiles.forEachIndexed { index, tile -> key(tile.kind) {
                     val label = res.getString(TileLabel(tile.kind))
                     val lifted = dragging == tile.kind
                     val scale by animateFloatAsState(if (lifted) 1.02f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "lift")
@@ -425,7 +426,7 @@ fun TileEditor(tiles: List<tileSetting>, onChange: (List<tileSetting>) -> Unit, 
                         },
                         trailingContent = { Switch(checked = tile.shown, onCheckedChange = null) },
                     ) { Text(label) }
-                }
+                } }
             }
             Row {
                 Spacer(Modifier.weight(1f))

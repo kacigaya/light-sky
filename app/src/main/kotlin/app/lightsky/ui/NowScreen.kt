@@ -706,11 +706,13 @@ private fun PlaceSwipe(settings: appSettings, selected: place?, onChoose: (place
             .fillMaxSize()
             .pointerInput(places, index) {
                 if (places.size < 2) return@pointerInput
+                var dragged = 0f
                 detectHorizontalDragGestures(
+                    onDragStart = { dragged = 0f },
                     onDragEnd = {
                         val step = when {
-                            shift.value <= -threshold && index < places.lastIndex -> 1
-                            shift.value >= threshold && index > 0 -> -1
+                            dragged <= -threshold && index < places.lastIndex -> 1
+                            dragged >= threshold && index > 0 -> -1
                             else -> 0
                         }
                         if (step != 0) go(step)
@@ -719,12 +721,13 @@ private fun PlaceSwipe(settings: appSettings, selected: place?, onChoose: (place
                     onDragCancel = { scope.launch { shift.animateTo(0f, spec) } },
                 ) { change, amount ->
                     change.consume()
-                    scope.launch { shift.snapTo(shift.value + amount * 0.5f) }
+                    dragged += amount
+                    scope.launch { shift.snapTo(dragged * 0.5f) }
                 }
             }
             .graphicsLayer {
                 translationX = shift.value
-                alpha = 1f - (abs(shift.value) / (threshold * 4)).coerceIn(0f, 0.4f)
+                alpha = 1f - (abs(shift.value) / (threshold * 2)).coerceIn(0f, 0.4f)
             },
     ) { content(places.size, index, go) }
 }
