@@ -40,7 +40,7 @@ export const site: SiteConfig = {
   screen: {
     src: "screen.webp",
     dark: "screen-dark.webp",
-    alt: "The Light Sky Now screen: 14° and cloudy in Kreuzberg, a thunderstorm warning, a chart of rain starting in 12 minutes, and the next 24 hours.",
+    alt: "The Light Sky Now screen: 14° and cloudy in Kreuzberg, 3° warmer than yesterday, a thunderstorm warning, a chart of rain starting in 12 minutes, and the next 24 hours.",
     width: 564,
     height: 1252,
   },
