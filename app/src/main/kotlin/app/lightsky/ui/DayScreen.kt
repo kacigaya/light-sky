@@ -350,7 +350,7 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
     }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceGroup(Metrics, metric, onSelect = { metric = it; picked = null }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth)
+            ChoiceGroup(Metrics, metric, onSelect = { metric = it; picked = null }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth, labelSelectedOnly = true)
             Readout(value, picked != null, onReset = { picked = null })
             Canvas(
                 Modifier

@@ -22,6 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import kotlin.math.roundToInt
 import app.lightsky.domain.temperatureUnit
 import androidx.compose.ui.unit.Dp
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -208,14 +211,19 @@ fun ChoiceGroup(
     description: String,
     modifier: Modifier = Modifier,
     iconsWidth: Dp = 304.dp,
+    labelSelectedOnly: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     BoxWithConstraints(modifier.semantics { contentDescription = description }) {
-        val showIcons = maxWidth >= iconsWidth * LocalDensity.current.fontScale
+        val wide = maxWidth >= iconsWidth * LocalDensity.current.fontScale
+        val showIcons = wide || labelSelectedOnly
+        val collapse = labelSelectedOnly && !wide
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             choices.forEachIndexed { index, (label, icon) ->
+                val checked = selected == index
+                val weight by animateFloatAsState(if (collapse && checked) SelectedWeight else 1f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "choice")
                 ToggleButton(
-                    checked = selected == index,
+                    checked = checked,
                     onCheckedChange = {
                         if (selected != index) haptics.Tick()
                         onSelect(index)
@@ -227,18 +235,23 @@ fun ChoiceGroup(
                     },
                     contentPadding = PaddingValues(horizontal = 6.dp),
                     colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                    modifier = Modifier.weight(weight).semantics { role = Role.RadioButton },
                 ) {
-                    if (showIcons) {
-                        Icon(painterResource(icon), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(Modifier.size(6.dp))
+                    val text = stringResource(label)
+                    if (showIcons) Icon(painterResource(icon), contentDescription = if (collapse && !checked) text else null, Modifier.size(ButtonDefaults.IconSize))
+                    AnimatedVisibility(!collapse || checked) {
+                        Row {
+                            if (showIcons) Spacer(Modifier.size(6.dp))
+                            Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     }
 }
+
+private const val SelectedWeight = 4f
 
 val PickShapes = IconToggleButtonShapes(
     shape = RoundedCornerShape(percent = 33),
