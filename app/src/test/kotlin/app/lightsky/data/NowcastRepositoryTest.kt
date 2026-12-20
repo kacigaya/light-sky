@@ -13,6 +13,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -39,6 +42,7 @@ class nowcastRepositoryTest {
 
         override suspend fun GetBytes(url: String): ByteArray {
             urls += url
+            yield()
             return url.toByteArray()
         }
     }
@@ -134,6 +138,16 @@ class nowcastRepositoryTest {
         subject.Nowcast(berlin, steps)
         assertEquals(2, server.urls.size)
         assertEquals(14, binary.urls.size)
+    }
+
+    @Test
+    fun ConcurrentCallsForOnePointSampleOnce() = runBlocking {
+        val server = http()
+        val binary = fakeBinary()
+        val subject = repository(server, binary)
+        listOf(async { subject.Nowcast(berlin, steps) }, async { subject.Nowcast(berlin, steps) }).awaitAll()
+        assertEquals(1, server.urls.size)
+        assertEquals(7, binary.urls.size)
     }
 
     @Test

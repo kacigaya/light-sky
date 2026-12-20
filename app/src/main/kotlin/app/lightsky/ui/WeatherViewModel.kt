@@ -35,6 +35,7 @@ import app.lightsky.ui.widget.lightSkyWidget
 import androidx.glance.appwidget.updateAll
 import java.io.IOException
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -47,9 +48,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class appState(
     val now: nowState,
@@ -98,9 +101,11 @@ class weatherViewModel(
     val searchResults: StateFlow<List<place>> = results.asStateFlow()
     val searching: StateFlow<Boolean> = searchingFlow.asStateFlow()
 
-    val settings: StateFlow<appSettings> = graph.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, appSettings())
+    private val storedSettings = graph.settings.settings.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
-    val state: StateFlow<appState> = combine(graph.settings.settings, load, graph.recentAlerts) { settings, l, recent ->
+    val settings: StateFlow<appSettings> = storedSettings.stateIn(viewModelScope, SharingStarted.Eagerly, appSettings())
+
+    val state: StateFlow<appState> = combine(storedSettings, load, graph.recentAlerts) { settings, l, recent ->
         appState(
             now = nowState(
                 place = l.place,
@@ -126,18 +131,22 @@ class weatherViewModel(
 
     init {
         viewModelScope.launch {
-            graph.settings.settings.map { it.alerts.copy(snoozedUntil = null) }.distinctUntilChanged().collect { scheduleAlerts(it) }
+            storedSettings.map { it.alerts.copy(snoozedUntil = null) }.distinctUntilChanged().collect { withContext(Dispatchers.Default) { scheduleAlerts(it) } }
         }
         viewModelScope.launch {
-            graph.settings.settings.map { it.selectedPlace }.distinctUntilChanged().drop(1).collect { Refresh(force = false) }
+            storedSettings.map { it.selectedPlace }.distinctUntilChanged().drop(1).collect { Refresh(force = false) }
         }
+    }
+
+    fun Resume() {
+        if (refreshJob?.isActive != true) Refresh(force = false)
     }
 
     fun Refresh(force: Boolean = true) {
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             load.update { it.copy(refreshing = true, error = null) }
-            val selected = graph.settings.settings.first().selectedPlace
+            val selected = storedSettings.first().selectedPlace
             val point = selected?.point
                 ?: graph.location.Current()?.also { graph.settings.SaveDevicePoint(it) }
                 ?: graph.settings.lastDevicePoint.first()
@@ -264,7 +273,7 @@ class weatherViewModel(
     fun Remove(place: place) {
         viewModelScope.launch {
             graph.settings.RemovePlace(place)
-            if (graph.settings.settings.first().selectedPlace == place) graph.settings.SelectPlace(null)
+            if (storedSettings.first().selectedPlace == place) graph.settings.SelectPlace(null)
         }
     }
 
@@ -280,7 +289,7 @@ class weatherViewModel(
 
     fun Snooze() {
         viewModelScope.launch {
-            val current = graph.settings.settings.first().alerts
+            val current = storedSettings.first().alerts
             graph.settings.SetAlerts(current.copy(snoozedUntil = Instant.now().plus(1, ChronoUnit.HOURS)))
         }
     }

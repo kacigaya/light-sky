@@ -24,7 +24,6 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -68,6 +67,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -81,7 +84,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -222,7 +224,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     }
     LifecycleResumeEffect(Unit) {
         notificationsBlocked = !CanNotify(context)
-        viewModel.Refresh(force = false)
+        viewModel.Resume()
         onPauseOrDispose {}
     }
 
@@ -502,37 +504,42 @@ private fun FloatingNavBar(
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
         expandedShadowElevation = 3.dp,
     ) {
-        val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-        val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-        val scheme = MaterialTheme.colorScheme
-        for ((key, label, icon) in tabs) {
-            val on = selected == key
-            val padding by animateDpAsState(if (on) 20.dp else 12.dp, spatial, label = "tab padding")
-            val container by animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
-            val content by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab content")
-            Row(
-                Modifier.height(48.dp).clip(CircleShape).background(container)
-                    .selectable(on, role = Role.Tab) { onSelect(key) }
-                    .semantics { contentDescription = label }
-                    .padding(horizontal = padding)
-                    .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CompositionLocalProvider(LocalContentColor provides content) { icon() }
-                AnimatedVisibility(
-                    on,
-                    enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                    exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        color = content,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {},
-                    )
-                }
+        for ((key, label, icon) in tabs) TabChip(selected == key, label, icon) { onSelect(key) }
+    }
+}
+
+@Composable
+private fun TabChip(on: Boolean, label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val scheme = MaterialTheme.colorScheme
+    val padding = animateDpAsState(if (on) 20.dp else 12.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tab padding")
+    val container = animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
+    val content by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab content")
+    Row(
+        Modifier.height(48.dp).clip(CircleShape).drawBehind { drawRect(container.value) }
+            .selectable(on, role = Role.Tab, onClick = onClick)
+            .semantics { contentDescription = label }
+            .layout { measurable, constraints ->
+                val side = padding.value.roundToPx()
+                val placeable = measurable.measure(constraints.offset(horizontal = -2 * side))
+                layout(constraints.constrainWidth(placeable.width + 2 * side), placeable.height) { placeable.place(side, 0) }
             }
+            .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides content) { icon() }
+        AnimatedVisibility(
+            on,
+            enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+            exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = content,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {},
+            )
         }
     }
 }

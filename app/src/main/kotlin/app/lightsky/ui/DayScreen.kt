@@ -307,15 +307,17 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
     val range = remember(hours, bands) { hours.mapNotNull { hour -> bands.firstOrNull { it.time == hour.time } } }
     val hasRange = range.size == hours.size
     val band = metric == TemperatureChart && showRange && hasRange
-    val values = hours.map {
-        when (metric) {
-            TemperatureChart -> it.temperatureC
-            WindChart -> it.windSpeedKmh
-            else -> it.uvIndex
+    val values = remember(hours, metric) {
+        hours.map {
+            when (metric) {
+                TemperatureChart -> it.temperatureC
+                WindChart -> it.windSpeedKmh
+                else -> it.uvIndex
+            }
         }
     }
-    val highAt = values.indices.maxBy { values[it] }
-    val lowAt = values.indices.minBy { values[it] }
+    val highAt = remember(values) { values.indices.maxBy { values[it] } }
+    val lowAt = remember(values) { values.indices.minBy { values[it] } }
     val floor = if (metric == TemperatureChart) minOf(values[lowAt], range.minOfOrNull { it.lowC } ?: Double.MAX_VALUE) else 0.0
     val ceiling = when (metric) {
         TemperatureChart -> maxOf(values[highAt], range.maxOfOrNull { it.highC } ?: -Double.MAX_VALUE)

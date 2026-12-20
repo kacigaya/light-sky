@@ -23,6 +23,8 @@ import app.lightsky.domain.temperatureUnit
 import app.lightsky.domain.themeMode
 import app.lightsky.domain.windUnit
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -75,7 +77,7 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
             savedPlaces = ReadPlaces(prefs[savedPlacesKey]),
             selectedPlace = ReadPlace(prefs[selectedPlaceKey]),
         )
-    }
+    }.flowOn(Dispatchers.Default)
 
     val lastDevicePoint: Flow<geoPoint?> = dataStore.data.map { ReadDevicePoint(it[lastDevicePointKey]) }
 

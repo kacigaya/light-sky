@@ -20,6 +20,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -61,6 +63,7 @@ class nowcastRepository(
     private val clock: Clock,
 ) {
     private val samples = ConcurrentHashMap<String, cached<pointSample>>()
+    private val sampleMutex = Mutex()
     @Volatile private var mapsCache: cached<radarMaps>? = null
     private val freshFor = Duration.ofMinutes(5)
 
@@ -74,8 +77,9 @@ class nowcastRepository(
     suspend fun Nowcast(point: geoPoint, minutely15: List<precipitationStep>): nowcast? {
         val now = clock.instant().truncatedTo(ChronoUnit.MINUTES)
         val key = "${RoundedCoordinate(point.latitude)}_${RoundedCoordinate(point.longitude)}"
-        val sample = samples[key]?.takeIf { Fresh(it.fetchedAt) }
-            ?: Sample(point).also { samples[key] = it }
+        val sample = sampleMutex.withLock {
+            samples[key]?.takeIf { Fresh(it.fetchedAt) } ?: Sample(point).also { samples[key] = it }
+        }
         sample.value.source?.let { return nowcast(now, MinuteSeries(sample.value.points, now), it) }
         val fallback = MinutelyFallback(minutely15, now) ?: return null
         return nowcast(now, fallback, nowcastSource.OpenMeteo)
