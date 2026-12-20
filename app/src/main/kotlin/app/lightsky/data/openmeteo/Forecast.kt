@@ -35,7 +35,8 @@ fun ForecastUrl(point: geoPoint): String = "https://api.open-meteo.com/v1/foreca
     "minutely_15=precipitation",
     "forecast_minutely_15=8",
     "hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility",
-    "forecast_hours=48",
+    "past_hours=24",
+    "forecast_hours=168",
     "daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max",
 ).joinToString("&")
 
@@ -59,36 +60,40 @@ fun ParseForecast(point: geoPoint, body: String, fetchedAt: Instant): forecast {
         .getOrElse { ZoneOffset.ofTotalSeconds(dto.utcOffsetSeconds) }
     val hourly = dto.hourly
     val daily = dto.daily
+    val current = dto.current.toDomain()
+    val hours = hourly.time.mapIndexedNotNull { index, time ->
+        val temperature = hourly.temperature.getOrNull(index)
+        if (time == null || temperature == null) null
+        else hourForecast(
+            time = Instant.ofEpochSecond(time),
+            temperatureC = temperature,
+            condition = ConditionFromWmo(hourly.weatherCode.getOrNull(index) ?: 0),
+            isDay = hourly.isDay.getOrNull(index) == 1,
+            precipitationProbability = hourly.precipitationProbability.getOrNull(index) ?: 0,
+            precipitationMm = hourly.precipitation.getOrNull(index) ?: 0.0,
+            feelsLikeC = hourly.apparentTemperature.getOrNull(index) ?: temperature,
+            humidityPercent = hourly.humidity.getOrNull(index) ?: 0,
+            dewPointC = hourly.dewPoint.getOrNull(index) ?: 0.0,
+            windSpeedKmh = hourly.windSpeed.getOrNull(index) ?: 0.0,
+            windGustKmh = hourly.windGusts.getOrNull(index) ?: 0.0,
+            windDirectionDegrees = hourly.windDirection.getOrNull(index) ?: 0,
+            uvIndex = hourly.uvIndex.getOrNull(index) ?: 0.0,
+            visibilityMeters = hourly.visibility.getOrNull(index) ?: 0.0,
+        )
+    }
+    val upcoming = hours.filter { it.time.plusSeconds(3600).isAfter(current.time) }
+    val yesterday = upcoming.firstOrNull()?.let { first -> hours.firstOrNull { it.time == first.time.minusSeconds(86_400) } }
     return forecast(
         point = point,
         zone = zone,
         fetchedAt = fetchedAt,
-        current = dto.current.toDomain(),
+        current = current,
         minutely15 = dto.minutely15.time.mapIndexedNotNull { index, time ->
             time?.let {
                 precipitationStep(Instant.ofEpochSecond(it), dto.minutely15.precipitation.getOrNull(index) ?: 0.0)
             }
         },
-        hourly = hourly.time.mapIndexedNotNull { index, time ->
-            val temperature = hourly.temperature.getOrNull(index)
-            if (time == null || temperature == null) null
-            else hourForecast(
-                time = Instant.ofEpochSecond(time),
-                temperatureC = temperature,
-                condition = ConditionFromWmo(hourly.weatherCode.getOrNull(index) ?: 0),
-                isDay = hourly.isDay.getOrNull(index) == 1,
-                precipitationProbability = hourly.precipitationProbability.getOrNull(index) ?: 0,
-                precipitationMm = hourly.precipitation.getOrNull(index) ?: 0.0,
-                feelsLikeC = hourly.apparentTemperature.getOrNull(index) ?: temperature,
-                humidityPercent = hourly.humidity.getOrNull(index) ?: 0,
-                dewPointC = hourly.dewPoint.getOrNull(index) ?: 0.0,
-                windSpeedKmh = hourly.windSpeed.getOrNull(index) ?: 0.0,
-                windGustKmh = hourly.windGusts.getOrNull(index) ?: 0.0,
-                windDirectionDegrees = hourly.windDirection.getOrNull(index) ?: 0,
-                uvIndex = hourly.uvIndex.getOrNull(index) ?: 0.0,
-                visibilityMeters = hourly.visibility.getOrNull(index) ?: 0.0,
-            )
-        },
+        hourly = upcoming,
         daily = daily.time.mapIndexedNotNull { index, time ->
             time?.let {
                 dayForecast(
@@ -105,6 +110,7 @@ fun ParseForecast(point: geoPoint, body: String, fetchedAt: Instant): forecast {
                 )
             }
         },
+        yesterdayC = yesterday?.temperatureC,
     )
 }
 

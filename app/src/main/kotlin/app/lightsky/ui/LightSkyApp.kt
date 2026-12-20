@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.outsideActivity
+import app.lightsky.domain.tileSetting
 import app.lightsky.domain.place
 import android.Manifest
 import android.content.pm.PackageManager
@@ -182,6 +184,8 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     val searching by viewModel.searching.collectAsStateWithLifecycle()
+    val placeForecasts by viewModel.placeForecasts.collectAsStateWithLifecycle()
+    val devicePoint by viewModel.devicePoint.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(homeKey)
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.Refresh(force = false) }
@@ -236,6 +240,9 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         onOpenDay = { backStack.add(dayKey(it.toEpochDay())) },
         onAllowLocation = askLocation,
         onChoose = viewModel::Choose,
+        onTiles = { tiles -> viewModel.UpdateSettings { it.SetTiles(tiles) } },
+        onActivity = { activity -> viewModel.UpdateSettings { it.SetActivity(activity) } },
+        onWeekHourly = { hourly -> viewModel.UpdateSettings { it.SetWeekHourly(hourly) } },
         onAlertSettings = changeAlerts,
         onSnooze = viewModel::Snooze,
         onRadarShown = viewModel::LoadRadar,
@@ -259,7 +266,13 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                 onRemove = viewModel::Remove,
                 onBack = { backStack.removeLastOrNull() },
                 searching = searching,
+                forecastFor = { place -> placeForecasts[place?.point ?: devicePoint] },
+                onOpenDay = { place, date ->
+                    viewModel.Choose(place)
+                    backStack[backStack.lastIndex] = dayKey(date.toEpochDay())
+                },
             )
+            LaunchedEffect(settings.savedPlaces) { viewModel.LoadPlaces() }
         }
         entry<settingsKey> {
             SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() }, onAbout = { backStack.add(aboutKey) })
@@ -321,6 +334,9 @@ fun HomeScreen(
     onRadarShown: () -> Unit = {},
     onHistory: () -> Unit = {},
     onChoose: (place?) -> Unit = {},
+    onTiles: (List<tileSetting>) -> Unit = {},
+    onActivity: (outsideActivity) -> Unit = {},
+    onWeekHourly: (Boolean) -> Unit = {},
     notificationsBlocked: Boolean = false,
     onAllowNotifications: () -> Unit = {},
     startTab: Int = NowTab,
@@ -441,6 +457,9 @@ fun HomeScreen(
                                         openAlert = it.uri
                                         show(alertsKey)
                                     },
+                                    onTiles = onTiles,
+                                    onActivity = onActivity,
+                                    onWeekHourly = onWeekHourly,
                                 )
                                 if (twoPane) {
                                     Box(
@@ -466,6 +485,9 @@ fun HomeScreen(
                                 notificationsBlocked = notificationsBlocked,
                                 onAllowNotifications = onAllowNotifications,
                                 openAlert = openAlert,
+                                units = state.now.settings,
+                                hours = forecast?.hourly.orEmpty(),
+                                hoursZone = forecast?.zone ?: ZoneId.systemDefault(),
                             )
                         }
                         details()

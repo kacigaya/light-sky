@@ -1,5 +1,9 @@
 package app.lightsky.work
 
+import app.lightsky.domain.DefaultConditions
+import app.lightsky.domain.alertSettings
+import app.lightsky.domain.conditionAlert
+import app.lightsky.domain.conditionKind
 import java.time.Duration
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -17,6 +21,13 @@ class alertSchedulerTest {
         val now = LocalDateTime.of(2026, 12, 7, 9, 0)
         assertEquals(Duration.ofHours(22).toMillis(), DelayUntilSummary(now, 7 * 60))
         assertEquals(Duration.ofHours(24).toMillis(), DelayUntilSummary(now, 9 * 60))
+    }
+
+    @Test
+    fun DailyWorkRunsForTheSummaryOrAnyConditionAlert() {
+        assertEquals(false, NeedsDailyWork(alertSettings(dailySummary = false)))
+        assertEquals(true, NeedsDailyWork(alertSettings(dailySummary = true)))
+        assertEquals(true, NeedsDailyWork(alertSettings(conditions = DefaultConditions + (conditionKind.Cold to conditionAlert(true, 0)))))
     }
 
     @Test

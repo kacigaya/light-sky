@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import kotlinx.coroutines.CancellationException
+import app.lightsky.domain.geoPoint
 import app.lightsky.domain.airQuality
 import androidx.annotation.StringRes
 import app.lightsky.R
@@ -97,6 +99,10 @@ class weatherViewModel(
     private var searchJob: Job? = null
     private var radarJob: Job? = null
     private var historyJob: Job? = null
+    private var placesJob: Job? = null
+    private val placesFlow = MutableStateFlow<Map<geoPoint, forecast>>(emptyMap())
+
+    val placeForecasts: StateFlow<Map<geoPoint, forecast>> = placesFlow.asStateFlow()
 
     val searchResults: StateFlow<List<place>> = results.asStateFlow()
     val searching: StateFlow<Boolean> = searchingFlow.asStateFlow()
@@ -242,6 +248,25 @@ class weatherViewModel(
             historyFlow.value = historyState(date, day, loading = false, failed = day == null)
             val normal = graph.insights.Normal(point, date)
             historyFlow.update { it.copy(normal = normal) }
+        }
+    }
+
+    val devicePoint: StateFlow<geoPoint?> = graph.settings.lastDevicePoint.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun LoadPlaces() {
+        placesJob?.cancel()
+        placesJob = viewModelScope.launch {
+            val points = listOfNotNull(graph.settings.lastDevicePoint.first()) + storedSettings.first().savedPlaces.map { it.point }
+            points.distinct().forEach { point ->
+                graph.forecasts.Cached(point)?.let { cached -> placesFlow.update { it + (point to cached.value) } }
+                try {
+                    val fresh = graph.forecasts.Forecast(point).value
+                    placesFlow.update { it + (point to fresh) }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                }
+            }
         }
     }
 

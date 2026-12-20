@@ -113,3 +113,11 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Radar: a rain arrival chip, the forecast part marked on the timeline, a full map on tap, legend values.
 - Alerts: a card when notifications are blocked, an all-clear card, recent alerts above the switches, a time for the daily summary.
 - Radar map in a `TextureView`, so the Now to Radar slide no longer shows the map ahead of the page.
+
+### M14 Ideas from other weather apps ✅ (P2)
+`docs/mockups/ideas.html` is the prototype these changes came from.
+- Now: swipe between places with page dots, a line that compares the temperature with yesterday (`past_hours=24`).
+- Tiles: "Good time outside" for walk, run or ride (best window in the next 24 hours, scrub for the reason), moon phase computed on the device, pollen from the air quality request (Europe only), and a tile editor to order and hide tiles.
+- Next 7 days: a List or Hourly view; the hourly chart shows temperature, rain chance, nights and warnings (`forecast_hours=168`). The list marks the temperature now on today's bar.
+- Places: each saved place shows its next 5 days; a day opens that place's Day screen. One forecast request per place, only while the screen is open.
+- Alerts: condition alerts for cold, high UV and strong wind with a limit each, checked by the daily worker once a day.

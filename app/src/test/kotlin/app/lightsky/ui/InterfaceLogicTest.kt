@@ -14,10 +14,11 @@ class interfaceLogicTest {
 
     @Test
     fun StripPutsSunsetAfterItsHourAndSkipsPastSunrise() {
-        val items = StripItems(SampleForecast.hourly, SampleForecast.daily.take(1), SampleNow, SampleForecast.zone)
+        val today = SampleForecast.hourly.take(8)
+        val items = StripItems(today, SampleForecast.daily.take(1), SampleNow, SampleForecast.zone)
         val sunset = SampleForecast.daily.first().sunset!!
         assertEquals(listOf(stripItem.hour(0), stripItem.hour(1), stripItem.sun(sunset, rise = false), stripItem.hour(2)), items.take(4))
-        assertEquals(SampleForecast.hourly.size + 1, items.size)
+        assertEquals(today.size + 1, items.size)
     }
 
     @Test

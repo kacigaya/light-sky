@@ -2,6 +2,17 @@
 
 package app.lightsky.ui
 
+import kotlin.math.abs
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.animateDpAsState
+import app.lightsky.domain.outsideActivity
+import app.lightsky.domain.tileSetting
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import app.lightsky.domain.LikelyRainPercent
@@ -156,6 +167,9 @@ fun NowScreen(
     onChoose: (place?) -> Unit = {},
     alerts: List<weatherAlert> = emptyList(),
     onOpenAlert: (weatherAlert) -> Unit = {},
+    onTiles: (List<tileSetting>) -> Unit = {},
+    onActivity: (outsideActivity) -> Unit = {},
+    onWeekHourly: (Boolean) -> Unit = {},
 ) {
     var placeSheet by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -238,7 +252,9 @@ fun NowScreen(
             },
         ) {
             when {
-                forecast != null -> ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert)
+                forecast != null -> PlaceSwipe(state.settings, state.place, onChoose) { places, index, step ->
+                    ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert, places, index, step, onTiles, onActivity, onWeekHourly)
+                }
                 state.error != null && needsLocation -> ErrorState(stringResource(state.error), onAllowLocation, stringResource(R.string.allow_location), stringResource(R.string.choose_place), onSearch)
                 state.error != null -> ErrorState(stringResource(state.error), onRefresh, secondaryLabel = stringResource(R.string.choose_place), onSecondary = onSearch)
                 else -> NowSkeleton(padding.calculateBottomPadding())
@@ -286,7 +302,15 @@ private fun ForecastList(
     list: LazyListState,
     alerts: List<weatherAlert>,
     onOpenAlert: (weatherAlert) -> Unit,
+    places: Int,
+    placeIndex: Int,
+    onStep: (Int) -> Unit,
+    onTiles: (List<tileSetting>) -> Unit,
+    onActivity: (outsideActivity) -> Unit,
+    onWeekHourly: (Boolean) -> Unit,
 ) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (editing) TileEditor(state.settings.tiles, onTiles, onDismiss = { editing = false })
     val gutter = Modifier.padding(horizontal = 16.dp)
     val haptics = LocalHapticFeedback.current
     val hours = remember(forecast) { HoursFromNow(forecast) }
@@ -301,6 +325,7 @@ private fun ForecastList(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (places > 1) PlaceDots(places, placeIndex, onStep, gutter.padding(horizontal = 8.dp))
                 CurrentConditions(forecast, state.settings, gutter.padding(horizontal = 8.dp))
                 warning?.let { WarningBar(it, ZoneId.systemDefault(), is24Hour, { onOpenAlert(it) }, gutter) }
             }
@@ -312,11 +337,11 @@ private fun ForecastList(
             }) }
         item {
             Column(gutter, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DetailGrid(forecast, hour, state.settings)
-                air?.let { AirQualityTile(it) }
+                TileGrid(forecast, hour, hours, state.settings, air, onActivity, is24Hour)
+                EditTilesButton(onClick = { editing = true })
             }
         }
-        if (forecast.daily.isNotEmpty()) item { WeekList(forecast, state.settings, onOpenDay, gutter) }
+        if (forecast.daily.isNotEmpty()) item { WeekList(forecast, state.settings, onOpenDay, alerts, onWeekHourly, is24Hour, gutter) }
         item {
             OutlinedButton(onClick = onHistory, shapes = ButtonDefaults.shapes(), modifier = gutter.fillMaxWidth()) {
                 Icon(painterResource(R.drawable.ic_history), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
@@ -351,6 +376,16 @@ private fun CurrentConditions(forecast: forecast, settings: appSettings, modifie
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            forecast.yesterdayC?.let {
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(painterResource(R.drawable.ic_history), contentDescription = null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        YesterdayText(res, current.temperatureC, it, unit),
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
         HeroIcon(current.condition, current.isDay, Modifier.size(120.dp))
     }
@@ -506,46 +541,10 @@ private fun HourChip(hour: hourForecast, label: String, settings: appSettings, c
     }
 }
 
-private data class detail(val icon: Int, val label: String, val value: String, val note: String, val windFrom: Int? = null)
+data class detail(val icon: Int, val label: String, val value: String, val note: String, val windFrom: Int? = null, val extra: (@Composable (Modifier) -> Unit)? = null, val footer: (@Composable () -> Unit)? = null)
 
 @Composable
-private fun DetailGrid(forecast: forecast, hour: hourForecast?, settings: appSettings, modifier: Modifier = Modifier) {
-    val c = forecast.current
-    val windSpeed = hour?.windSpeedKmh ?: c.windSpeedKmh
-    val windGust = hour?.windGustKmh ?: c.windGustKmh
-    val windDirection = hour?.windDirectionDegrees ?: c.windDirectionDegrees
-    val humidity = hour?.humidityPercent ?: c.humidityPercent
-    val dewPoint = hour?.dewPointC ?: c.dewPointC
-    val uv = hour?.uvIndex ?: c.uvIndex
-    val visibility = hour?.visibilityMeters ?: c.visibilityMeters
-    val res = LocalResources.current
-    val rows = listOf(
-        listOf(
-            detail(
-                R.drawable.ic_wind,
-                res.getString(R.string.wind),
-                FormatSpeed(windSpeed, settings.wind),
-                res.getString(R.string.wind_note, CompassLabel(res, windDirection), SpeedNumber(windGust, settings.wind)),
-                windFrom = windDirection,
-            ),
-            detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "$humidity%", res.getString(R.string.dew_point, FormatTemperature(dewPoint, settings.temperature))),
-        ),
-        listOf(
-            detail(R.drawable.ic_sun, res.getString(R.string.uv_index), "${uv.roundToInt()}", UvLabel(res, uv)),
-            detail(R.drawable.ic_eye, res.getString(R.string.visibility), FormatDistance(visibility, settings), VisibilityLabel(res, visibility)),
-        ),
-    )
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        rows.forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { DetailTile(it, Modifier.weight(1f).fillMaxHeight()) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailTile(detail: detail, modifier: Modifier = Modifier) {
+fun DetailTile(detail: detail, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.largeIncreased,
@@ -559,8 +558,10 @@ private fun DetailTile(detail: detail, modifier: Modifier = Modifier) {
                 }
                 Text(detail.value, style = MaterialTheme.typography.titleLargeEmphasized)
                 Text(detail.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                detail.footer?.invoke()
             }
             detail.windFrom?.let { WindDial(it, Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp)) }
+            detail.extra?.invoke(Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp))
         }
     }
 }
@@ -593,15 +594,36 @@ private fun WindDial(windFrom: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WeekList(forecast: forecast, settings: appSettings, onOpenDay: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+private fun WeekList(
+    forecast: forecast,
+    settings: appSettings,
+    onOpenDay: (LocalDate) -> Unit,
+    alerts: List<weatherAlert>,
+    onWeekHourly: (Boolean) -> Unit,
+    is24Hour: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val days = forecast.daily
     val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
     val weekLow = days.minOf { it.minC }
     val weekHigh = days.maxOf { it.maxC }
     val res = LocalResources.current
+    val hourly = settings.weekHourly && forecast.hourly.size > 24
+    val count = if (hourly) WeekDays.coerceAtMost(days.size) else days.size
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(pluralStringResource(R.plurals.next_days, days.size, days.size), Modifier.padding(horizontal = 8.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(pluralStringResource(R.plurals.next_days, count, count), Modifier.weight(1f))
+            if (forecast.hourly.size > 24) ChoiceGroup(
+                WeekViews,
+                selected = if (hourly) 1 else 0,
+                onSelect = { onWeekHourly(it == 1) },
+                description = stringResource(R.string.forecast_view),
+                modifier = Modifier.width(WeekToggleWidth),
+                iconsWidth = Dp.Infinity,
+            )
+        }
+        if (hourly) WeekChart(forecast, settings, alerts, is24Hour, onOpenDay)
+        else Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             days.forEachIndexed { index, day ->
                 SegmentedListItem(
                     onClick = { onOpenDay(day.date) },
@@ -625,7 +647,7 @@ private fun WeekList(forecast: forecast, settings: appSettings, onOpenDay: (Loca
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.End,
                             )
-                            TemperatureRangeBar(day.minC, day.maxC, weekLow, weekHigh, Modifier.width(72.dp))
+                            TemperatureRangeBar(day.minC, day.maxC, weekLow, weekHigh, Modifier.width(72.dp), now = forecast.current.temperatureC.takeIf { day.date == today })
                             Text(
                                 FormatTemperature(day.maxC, settings.temperature),
                                 modifier = Modifier.widthIn(min = 28.dp),
@@ -642,12 +664,79 @@ private fun WeekList(forecast: forecast, settings: appSettings, onOpenDay: (Loca
     }
 }
 
-private fun HasDetails(hour: hourForecast) = hour.humidityPercent > 0 || hour.windSpeedKmh > 0.0 || hour.visibilityMeters > 0.0
+private val WeekViews = listOf(R.string.view_list to R.drawable.ic_layers, R.string.view_hourly to R.drawable.ic_clock)
+private val WeekToggleWidth = 196.dp
+
+@Composable
+private fun PlaceDots(count: Int, index: Int, onStep: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val res = LocalResources.current
+    val description = stringResource(R.string.place_position, index + 1, count)
+    Row(modifier.clearAndSetSemantics {
+        contentDescription = description
+        customActions = listOfNotNull(
+            CustomAccessibilityAction(res.getString(R.string.next_place)) { onStep(1); true }.takeIf { index < count - 1 },
+            CustomAccessibilityAction(res.getString(R.string.previous_place)) { onStep(-1); true }.takeIf { index > 0 },
+        )
+    }, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { dot ->
+            val width by animateDpAsState(if (dot == index) 18.dp else 6.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "dot")
+            Box(Modifier.size(width, 6.dp).background(if (dot == index) scheme.primary else scheme.outline, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun PlaceSwipe(settings: appSettings, selected: place?, onChoose: (place?) -> Unit, content: @Composable (Int, Int, (Int) -> Unit) -> Unit) {
+    val places = remember(settings.savedPlaces) { listOf<place?>(null) + settings.savedPlaces.filter { !it.isDeviceLocation } }
+    val index = places.indexOf(selected).coerceAtLeast(0)
+    val haptics = LocalHapticFeedback.current
+    val shift = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val threshold = with(LocalDensity.current) { SwipeThreshold.toPx() }
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val go = { step: Int ->
+        if (index + step in places.indices) {
+            haptics.Tick()
+            onChoose(places[index + step])
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(places, index) {
+                if (places.size < 2) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        val step = when {
+                            shift.value <= -threshold && index < places.lastIndex -> 1
+                            shift.value >= threshold && index > 0 -> -1
+                            else -> 0
+                        }
+                        if (step != 0) go(step)
+                        scope.launch { shift.animateTo(0f, spec) }
+                    },
+                    onDragCancel = { scope.launch { shift.animateTo(0f, spec) } },
+                ) { change, amount ->
+                    change.consume()
+                    scope.launch { shift.snapTo(shift.value + amount * 0.5f) }
+                }
+            }
+            .graphicsLayer {
+                translationX = shift.value
+                alpha = 1f - (abs(shift.value) / (threshold * 4)).coerceIn(0f, 0.4f)
+            },
+    ) { content(places.size, index, go) }
+}
+
+private val SwipeThreshold = 56.dp
+
+fun HasDetails(hour: hourForecast) = hour.humidityPercent > 0 || hour.windSpeedKmh > 0.0 || hour.visibilityMeters > 0.0
 
 private val Pollutants = airPollutant.entries
 
 @Composable
-private fun AirQualityTile(hour: airQualityHour, modifier: Modifier = Modifier) {
+fun AirQualityTile(hour: airQualityHour, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val res = LocalResources.current
     var open by rememberSaveable { mutableStateOf(false) }

@@ -164,6 +164,15 @@ const interface_ = {
   plus() {
     return { ink: ink(line(12, 5, 12, 19), line(5, 12, 19, 12)), tone: null };
   },
+  grip() {
+    return { ink: union(...[6, 12, 18].flatMap((y) => [circle(9, y, Wu * 0.75), circle(15, y, Wu * 0.75)])), tone: null };
+  },
+  flower() {
+    const petals = union(circle(12, 12, 4.5), ...[0, 72, 144, 216, 288].map((a) => { const c = polar(12, 12, 5, a - 90); return circle(c.x, c.y, 3.4); }));
+    const heart = circle(12, 12, Wu * 0.9);
+    const all = union(outline(petals), heart);
+    return { ink: all, tone: minus(inside(petals), grow(heart, Gu)) };
+  },
   minus() {
     return { ink: ink(line(5, 12, 19, 12)), tone: null };
   },

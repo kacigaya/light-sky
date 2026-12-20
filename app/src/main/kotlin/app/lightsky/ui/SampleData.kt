@@ -26,7 +26,16 @@ import app.lightsky.domain.radarMaps
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import app.lightsky.domain.DefaultConditions
+import app.lightsky.domain.alertSettings
+import app.lightsky.domain.conditionAlert
+import app.lightsky.domain.conditionKind
+import app.lightsky.domain.pollenKind
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val SampleZone = ZoneId.of("Europe/Berlin")
@@ -35,8 +44,8 @@ private val SampleToday = LocalDate.of(2026, 12, 7)
 
 val SamplePlace = place("Kreuzberg", "Berlin", geoPoint(52.499, 13.403), isDeviceLocation = true)
 
-private fun Hour(hourOfDay: Int, temperature: Double, condition: skyCondition, chance: Int, isDay: Boolean = true) = hourForecast(
-    SampleToday.atTime(hourOfDay, 0).atZone(SampleZone).toInstant(), temperature, condition, isDay, chance, if (chance >= 50) 0.8 else 0.0,
+private fun Hour(hourOfDay: Int, temperature: Double, condition: skyCondition, chance: Int, isDay: Boolean = true, day: Long = 0) = hourForecast(
+    SampleToday.plusDays(day).atTime(hourOfDay, 0).atZone(SampleZone).toInstant(), temperature, condition, isDay, chance, if (chance >= 50) 0.8 else 0.0,
     feelsLikeC = temperature - 2,
     humidityPercent = 82 + (14 - temperature.toInt()) * 2,
     dewPointC = temperature - 3,
@@ -54,6 +63,32 @@ private fun Day(offset: Long, condition: skyCondition, low: Double, high: Double
         SampleToday.plusDays(offset).atTime(15, 54).atZone(SampleZone).toInstant(),
         2.0, 20.0,
     )
+
+private val SampleDays = listOf(
+    Day(0, skyCondition.Drizzle, 9.0, 16.0, 85),
+    Day(1, skyCondition.PartlyCloudy, 8.0, 18.0, 10),
+    Day(2, skyCondition.Clear, 10.0, 21.0, 0),
+    Day(3, skyCondition.Clear, 12.0, 23.0, 0),
+    Day(4, skyCondition.Storm, 13.0, 22.0, 60),
+    Day(5, skyCondition.Rain, 9.0, 15.0, 80),
+    Day(6, skyCondition.Cloudy, 7.0, 14.0, 20),
+)
+
+private val WetConditions = setOf(skyCondition.Drizzle, skyCondition.Rain, skyCondition.HeavyRain, skyCondition.Storm, skyCondition.Snow, skyCondition.Sleet)
+
+private fun LaterHours() = SampleDays.indices.flatMap { k ->
+    val d = SampleDays[k]
+    (if (k == 0) 22..23 else 0..23).map { h ->
+        val chance = (d.precipitationProbability * exp(-((h - 14) / 5.0).pow(2)) / 5).roundToInt() * 5
+        val condition = when {
+            chance >= 50 -> d.condition
+            d.condition in WetConditions -> skyCondition.Cloudy
+            else -> d.condition
+        }
+        val temperature = d.minC + (d.maxC - d.minC) * (1 - cos(2 * PI * (h - 3) / 24)) / 2
+        Hour(h, (temperature * 10).roundToInt() / 10.0, condition, chance, isDay = h in 8..15, day = k.toLong())
+    }
+}
 
 val SampleForecast = forecast(
     point = SamplePlace.point,
@@ -84,16 +119,9 @@ val SampleForecast = forecast(
         Hour(19, 14.0, skyCondition.PartlyCloudy, 5, isDay = false),
         Hour(20, 12.0, skyCondition.Clear, 0, isDay = false),
         Hour(21, 11.0, skyCondition.Clear, 0, isDay = false),
-    ),
-    daily = listOf(
-        Day(0, skyCondition.Drizzle, 9.0, 16.0, 85),
-        Day(1, skyCondition.PartlyCloudy, 8.0, 18.0, 10),
-        Day(2, skyCondition.Clear, 10.0, 21.0, 0),
-        Day(3, skyCondition.Clear, 12.0, 23.0, 0),
-        Day(4, skyCondition.Storm, 13.0, 22.0, 60),
-        Day(5, skyCondition.Rain, 9.0, 15.0, 80),
-        Day(6, skyCondition.Cloudy, 7.0, 14.0, 20),
-    ),
+    ) + LaterHours(),
+    daily = SampleDays,
+    yesterdayC = 11.0,
 )
 
 val SampleNowcast = nowcast(
@@ -118,10 +146,10 @@ val SampleAlerts = listOf(
 
 val SampleAir = airQuality(
     SamplePlace.point,
-    (14..21).map { airQualityHour(SampleToday.atTime(it, 0).atZone(SampleZone).toInstant(), 32 + (it - 14), 9.0, 16.0, 48.0, 22.0) },
+    (14..21).map { airQualityHour(SampleToday.atTime(it, 0).atZone(SampleZone).toInstant(), 32 + (it - 14), 9.0, 16.0, 48.0, 22.0, mapOf(pollenKind.Alder to 14.0, pollenKind.Birch to 2.0)) },
 )
 
-val SampleSettings = appSettings()
+val SampleSettings = appSettings(alerts = alertSettings(conditions = DefaultConditions + (conditionKind.StrongWind to conditionAlert(true, 60))))
 
 val SampleUncertainty = forecastUncertainty(
     hourly = (0..23).map { hour ->

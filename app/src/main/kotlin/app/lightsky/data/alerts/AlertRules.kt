@@ -43,6 +43,7 @@ data class alertMemory(
     val notifiedStopAt: Instant? = null,
     val notifiedUris: Set<String> = emptySet(),
     val lastSummaryDate: LocalDate? = null,
+    val lastConditionDate: LocalDate? = null,
 )
 
 sealed interface notice {

@@ -2,7 +2,19 @@ package app.lightsky.ui
 
 import android.content.res.Resources
 import app.lightsky.R
+import app.lightsky.domain.appSettings
+import app.lightsky.domain.conditionKind
 import app.lightsky.domain.daySummary
+import app.lightsky.domain.hourForecast
+import app.lightsky.domain.moon
+import app.lightsky.domain.outsideActivity
+import app.lightsky.domain.outsideLevel
+import app.lightsky.domain.outsideRating
+import app.lightsky.domain.outsideReason
+import app.lightsky.domain.outsideWindow
+import app.lightsky.domain.temperatureUnit
+import java.time.ZoneId
+import kotlin.math.roundToInt
 import app.lightsky.domain.nextHour
 import app.lightsky.domain.precipitationKind
 import app.lightsky.domain.rainIntensity
@@ -71,4 +83,85 @@ fun NextHourText(res: Resources, next: nextHour): String = when (next) {
     is nextHour.starting -> next.lastsMinutes
         ?.let { res.getString(R.string.next_hour_starting_stopping, RainIntensityLabel(res, next.intensity), next.minutes, it) }
         ?: res.getString(R.string.next_hour_starting, RainIntensityLabel(res, next.intensity), next.minutes)
+}
+
+fun YesterdayText(res: Resources, nowC: Double, yesterdayC: Double, unit: temperatureUnit): String {
+    val scale = if (unit == temperatureUnit.Fahrenheit) 1.8 else 1.0
+    val difference = ((nowC - yesterdayC) * scale).roundToInt()
+    return when {
+        difference == 0 -> res.getString(R.string.yesterday_same)
+        difference > 0 -> res.getString(R.string.yesterday_warmer, "$difference°")
+        else -> res.getString(R.string.yesterday_colder, "${-difference}°")
+    }
+}
+
+fun ActivityLabel(activity: outsideActivity): Int = when (activity) {
+    outsideActivity.Walk -> R.string.activity_walk
+    outsideActivity.Run -> R.string.activity_run
+    outsideActivity.Ride -> R.string.activity_ride
+}
+
+fun OutsideTitle(res: Resources, window: outsideWindow?, count: Int, timeAt: (index: Int, dayFrom: Int) -> String): String {
+    if (window == null) return res.getString(R.string.outside_none)
+    val good = window.level == outsideLevel.Good
+    return when {
+        window.start == 0 && window.end >= count -> res.getString(if (good) R.string.outside_good_all else R.string.outside_fair_all)
+        window.start == 0 -> res.getString(if (good) R.string.outside_good_now else R.string.outside_fair_now, timeAt(window.end, 0))
+        else -> res.getString(
+            if (good) R.string.outside_good_from else R.string.outside_fair_from,
+            timeAt(window.start, 0),
+            timeAt(window.end, window.start),
+        )
+    }
+}
+
+fun OutsideReadout(res: Resources, rating: outsideRating, settings: appSettings): String {
+    val level = res.getStringArray(R.array.outside_levels)[rating.level.ordinal]
+    val reason = when (val r = rating.reason) {
+        null -> null
+        is outsideReason.rain -> res.getString(R.string.outside_reason_rain, r.percent)
+        is outsideReason.wind -> res.getString(R.string.outside_reason_wind, FormatSpeed(r.kmh, settings.wind))
+        is outsideReason.feels -> res.getString(R.string.outside_reason_feels, FormatTemperature(r.celsius, settings.temperature))
+        outsideReason.dark -> res.getString(R.string.outside_reason_dark)
+    }
+    return listOfNotNull(level, reason).joinToString(" · ")
+}
+
+fun MoonNextText(res: Resources, moon: moon): String = when (moon.daysToNext) {
+    0 -> res.getString(if (moon.nextIsFull) R.string.moon_full_today else R.string.moon_new_today)
+    1 -> res.getString(if (moon.nextIsFull) R.string.moon_full_tomorrow else R.string.moon_new_tomorrow)
+    else -> res.getQuantityString(if (moon.nextIsFull) R.plurals.moon_full_in else R.plurals.moon_new_in, moon.daysToNext, moon.daysToNext)
+}
+
+fun ConditionName(kind: conditionKind): Int = when (kind) {
+    conditionKind.Cold -> R.string.condition_cold
+    conditionKind.HighUv -> R.string.condition_high_uv
+    conditionKind.StrongWind -> R.string.condition_strong_wind
+}
+
+fun ConditionLimitValue(kind: conditionKind, limit: Int, settings: appSettings): String = when (kind) {
+    conditionKind.Cold -> FormatTemperature(limit.toDouble(), settings.temperature)
+    conditionKind.HighUv -> "$limit"
+    conditionKind.StrongWind -> FormatSpeed(limit.toDouble(), settings.wind)
+}
+
+fun ConditionLimitText(res: Resources, kind: conditionKind, limit: Int, settings: appSettings): String = when (kind) {
+    conditionKind.Cold -> res.getString(R.string.condition_cold_limit, ConditionLimitValue(kind, limit, settings))
+    conditionKind.HighUv -> res.getString(R.string.condition_uv_limit, limit)
+    conditionKind.StrongWind -> res.getString(R.string.condition_wind_limit, ConditionLimitValue(kind, limit, settings))
+}
+
+fun ConditionReading(res: Resources, kind: conditionKind, hour: hourForecast, settings: appSettings): String = when (kind) {
+    conditionKind.Cold -> FormatTemperature(hour.temperatureC, settings.temperature)
+    conditionKind.HighUv -> res.getString(R.string.uv_value, hour.uvIndex.roundToInt())
+    conditionKind.StrongWind -> res.getString(R.string.gusts_value, FormatSpeed(hour.windGustKmh, settings.wind))
+}
+
+fun ConditionNoticeLine(res: Resources, kind: conditionKind, hour: hourForecast, zone: ZoneId, settings: appSettings, is24Hour: Boolean): String {
+    val time = ClockText(hour.time, zone, is24Hour)
+    return when (kind) {
+        conditionKind.Cold -> res.getString(R.string.condition_line_cold, FormatTemperature(hour.temperatureC, settings.temperature), time)
+        conditionKind.HighUv -> res.getString(R.string.condition_line_uv, hour.uvIndex.roundToInt(), time)
+        conditionKind.StrongWind -> res.getString(R.string.condition_line_wind, FormatSpeed(hour.windGustKmh, settings.wind), time)
+    }
 }

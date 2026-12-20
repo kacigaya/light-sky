@@ -2,6 +2,15 @@
 
 package app.lightsky.ui
 
+import java.util.Locale
+import java.time.format.TextStyle
+import app.lightsky.domain.StepLimit
+import app.lightsky.domain.RuleOf
+import app.lightsky.domain.NextCondition
+import app.lightsky.domain.conditionAlert
+import app.lightsky.domain.conditionKind
+import app.lightsky.domain.hourForecast
+import app.lightsky.domain.appSettings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -101,6 +110,7 @@ private fun KindIcon(kind: alertKind) = when (kind) {
     alertKind.RainStopping -> R.drawable.ic_sun_cloud
     alertKind.Severe -> R.drawable.ic_warning
     alertKind.DailySummary -> R.drawable.ic_clock
+    alertKind.Condition -> R.drawable.ic_thermometer
 }
 
 private const val RecentLimit = 3
@@ -121,9 +131,13 @@ fun AlertsScreen(
     notificationsBlocked: Boolean = false,
     onAllowNotifications: () -> Unit = {},
     openAlert: String? = null,
+    units: appSettings = appSettings(),
+    hours: List<hourForecast> = emptyList(),
+    hoursZone: ZoneId = ZoneId.systemDefault(),
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val enabled = listOf(settings.rainStarting, settings.rainStopping, settings.severeWeather, settings.dailySummary)
+    val anyOn = enabled.any { it } || settings.conditions.values.any { it.on }
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val zone = ZoneId.systemDefault()
     val res = LocalResources.current
@@ -151,7 +165,7 @@ fun AlertsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (notificationsBlocked && enabled.any { it }) NotificationsOffCard(onAllowNotifications)
+                    if (notificationsBlocked && anyOn) NotificationsOffCard(onAllowNotifications)
                     nowcast?.let {
                         val next = NextHour(it.ratesMmPerHour)
                         val snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) }
@@ -274,6 +288,97 @@ fun AlertsScreen(
                     }
                 }
             }
+            item {
+                ConditionAlerts(settings, units, hours, hoursZone, is24Hour, onSettingsChange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConditionAlerts(settings: alertSettings, units: appSettings, hours: List<hourForecast>, zone: ZoneId, is24Hour: Boolean, onSettingsChange: (alertSettings) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val res = LocalResources.current
+    val haptics = LocalHapticFeedback.current
+    val parts = conditionKind.entries.flatMap { kind -> listOf(kind to false) + if (settings.conditions.getValue(kind).on) listOf(kind to true) else emptyList() }
+    val update = { kind: conditionKind, alert: conditionAlert -> onSettingsChange(settings.copy(conditions = settings.conditions + (kind to alert))) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle(stringResource(R.string.conditions), Modifier.padding(horizontal = 8.dp))
+        Text(stringResource(R.string.conditions_note), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            conditionKind.entries.forEach { kind ->
+                val alert = settings.conditions.getValue(kind)
+                val shapes = ListItemDefaults.segmentedShapes(index = parts.indexOf(kind to false), count = parts.size)
+                SegmentedListItem(
+                    checked = alert.on,
+                    onCheckedChange = { on ->
+                        haptics.Toggle(on)
+                        update(kind, alert.copy(on = on))
+                    },
+                    shapes = shapes.copy(selectedShape = shapes.shape),
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = scheme.surfaceContainer,
+                        selectedContainerColor = scheme.surfaceContainer,
+                        selectedContentColor = scheme.onSurface,
+                        selectedLeadingContentColor = scheme.onSurfaceVariant,
+                        selectedSupportingContentColor = scheme.onSurfaceVariant,
+                    ),
+                    leadingContent = { Icon(painterResource(ConditionKindIcon(kind)), contentDescription = null) },
+                    supportingContent = { Text(ConditionLimitText(res, kind, alert.limit, units)) },
+                    trailingContent = { Switch(checked = alert.on, onCheckedChange = null) },
+                ) { Text(stringResource(ConditionName(kind))) }
+                AnimatedVisibility(alert.on) {
+                    Surface(shape = ListItemDefaults.segmentedShapes(index = parts.indexOf(kind to true).coerceAtLeast(0), count = parts.size).shape, color = scheme.surfaceContainer) {
+                        Column(Modifier.padding(bottom = 12.dp)) {
+                            LimitStepper(kind, alert.limit, units) {
+                                haptics.Tick()
+                                update(kind, alert.copy(limit = it))
+                            }
+                            val next = NextCondition(kind, alert.limit, hours)
+                            Text(
+                                next?.let {
+                                    val date = it.time.atZone(zone).toLocalDate()
+                                    val day = if (date == hours.first().time.atZone(zone).toLocalDate()) res.getString(R.string.today) else date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                                    res.getString(R.string.condition_next, day, ClockText(it.time, zone, is24Hour), ConditionReading(res, kind, it, units))
+                                } ?: res.getString(R.string.condition_not_soon),
+                                Modifier.padding(start = 56.dp, end = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = scheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun ConditionKindIcon(kind: conditionKind) = when (kind) {
+    conditionKind.Cold -> R.drawable.ic_snow
+    conditionKind.HighUv -> R.drawable.ic_sun
+    conditionKind.StrongWind -> R.drawable.ic_wind
+}
+
+@Composable
+private fun LimitStepper(kind: conditionKind, limit: Int, units: appSettings, onChange: (Int) -> Unit) {
+    val range = RuleOf(kind).range
+    Row(
+        Modifier.fillMaxWidth().padding(start = 56.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.limit), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FilledTonalIconButton(onClick = { onChange(StepLimit(kind, limit, -1)) }, enabled = limit > range.first, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(R.drawable.ic_minus), contentDescription = stringResource(R.string.lower_limit))
+        }
+        Text(
+            ConditionLimitValue(kind, limit, units),
+            Modifier.widthIn(min = 72.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            textAlign = TextAlign.Center,
+        )
+        FilledTonalIconButton(onClick = { onChange(StepLimit(kind, limit, 1)) }, enabled = limit < range.last, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.raise_limit))
         }
     }
 }

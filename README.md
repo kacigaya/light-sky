@@ -19,10 +19,12 @@
 <details>
 <summary><b>All features</b></summary>
 
-- Forecasts for your location and for saved places: current conditions, the next 24 hours, and 10 days. Search places by name.
+- Forecasts for your location and for saved places: current conditions, the next 24 hours, and 10 days. Search places by name. Swipe Now left or right to change the place, and compare the next 5 days of every saved place.
+- Tiles that you can order and turn off: a good time to walk, run or ride in the next 24 hours, wind, humidity, UV, visibility, the moon phase, pollen (Europe) and air quality. A line under the temperature compares it with yesterday.
+- The next 7 days as a list or as one hourly chart with temperature, rain chance, nights and warnings.
 - Minute-by-minute rain for the next hour. Light Sky uses MET Norway radar in the Nordics, LibreWXR radar and radar nowcast elsewhere, and Open-Meteo where there is no radar.
 - An animated radar map with 2 hours of past radar and 1 hour of nowcast. Switch to satellite clouds or to a temperature map. Play the loop or move the time slider.
-- Notifications when rain starts or stops near you, with three sensitivity levels and a 1-hour snooze. Official severe weather warnings (WMO and US NWS) for your place. An optional daily summary at the time you choose.
+- Notifications when rain starts or stops near you, with three sensitivity levels and a 1-hour snooze. Official severe weather warnings (WMO and US NWS) for your place. An optional daily summary at the time you choose. Morning notifications for cold, high UV or strong wind, with your own limits.
 - A day view with hourly temperature and rain chance, sunrise, sunset, UV, and wind.
 - Forecast confidence: the likely range of the high and low, and how many of 40 model runs show rain.
 - How a day compares with the last 30 years: the usual high and low, and the records.

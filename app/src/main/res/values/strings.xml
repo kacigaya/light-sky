@@ -354,4 +354,105 @@
     <string name="data_librewxr">LibreWXR public server</string>
     <string name="data_met_norway" translatable="false">MET Norway</string>
     <string name="data_license" translatable="false">CC BY 4.0</string>
+    <string name="place_position">Place %1$d of %2$d</string>
+    <string name="next_place">Next place</string>
+    <string name="previous_place">Previous place</string>
+    <string name="yesterday_same">Same as yesterday</string>
+    <string name="yesterday_warmer">%1$s warmer than yesterday</string>
+    <string name="yesterday_colder">%1$s colder than yesterday</string>
+    <string name="outside_title">Good time outside</string>
+    <string name="activity">Activity</string>
+    <string name="activity_walk">Walk</string>
+    <string name="activity_run">Run</string>
+    <string name="activity_ride">Ride</string>
+    <string name="outside_none">No good time in the next 24 hours.</string>
+    <string name="outside_good_all">Good for the next 24 hours.</string>
+    <string name="outside_fair_all">Fair for the next 24 hours.</string>
+    <string name="outside_good_now">Good now, until %1$s.</string>
+    <string name="outside_fair_now">Fair now, until %1$s.</string>
+    <string name="outside_good_from">Good from %1$s to %2$s.</string>
+    <string name="outside_fair_from">Fair from %1$s to %2$s.</string>
+    <string name="tomorrow_time">tomorrow %1$s</string>
+    <string-array name="outside_levels">
+        <item>Poor</item>
+        <item>Fair</item>
+        <item>Good</item>
+    </string-array>
+    <string name="outside_reason_rain">%1$d%% rain</string>
+    <string name="outside_reason_wind">wind %1$s</string>
+    <string name="outside_reason_feels">feels %1$s</string>
+    <string name="outside_reason_dark">dark</string>
+    <string name="outside_chart">Rating for each of the next 24 hours</string>
+    <string name="moon">Moon</string>
+    <string name="moon_lit">%1$d%% lit</string>
+    <string-array name="moon_phases">
+        <item>New moon</item>
+        <item>Waxing crescent</item>
+        <item>First quarter</item>
+        <item>Waxing gibbous</item>
+        <item>Full moon</item>
+        <item>Waning gibbous</item>
+        <item>Last quarter</item>
+        <item>Waning crescent</item>
+    </string-array>
+    <string name="moon_full_today">Full moon today</string>
+    <string name="moon_full_tomorrow">Full moon tomorrow</string>
+    <plurals name="moon_full_in">
+        <item quantity="one">Full moon in %1$d day</item>
+        <item quantity="other">Full moon in %1$d days</item>
+    </plurals>
+    <string name="moon_new_today">New moon today</string>
+    <string name="moon_new_tomorrow">New moon tomorrow</string>
+    <plurals name="moon_new_in">
+        <item quantity="one">New moon in %1$d day</item>
+        <item quantity="other">New moon in %1$d days</item>
+    </plurals>
+    <string name="pollen">Pollen</string>
+    <string-array name="pollen_levels">
+        <item>None</item>
+        <item>Low</item>
+        <item>Moderate</item>
+        <item>High</item>
+        <item>Very high</item>
+    </string-array>
+    <string-array name="pollen_kinds">
+        <item>alder</item>
+        <item>birch</item>
+        <item>grass</item>
+        <item>mugwort</item>
+        <item>olive</item>
+        <item>ragweed</item>
+    </string-array>
+    <string name="pollen_mostly">Mostly %1$s</string>
+    <string name="pollen_none">No pollen in the air</string>
+    <string name="edit_tiles">Edit tiles</string>
+    <string name="tiles">Tiles</string>
+    <string name="tiles_help">Drag a handle to change the order. Turn off the tiles that you do not need.</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move_tile">Move %1$s</string>
+    <string name="done">Done</string>
+    <string name="view_list">List</string>
+    <string name="view_hourly">Hourly</string>
+    <string name="forecast_view">Forecast view</string>
+    <string name="week_chart">Hourly forecast for 7 days</string>
+    <string name="place_day_description">%1$s, %2$s: %3$s, high %4$s, low %5$s, %6$d%% rain</string>
+    <string name="conditions">Conditions</string>
+    <string name="conditions_note">One notification each morning, when the forecast reaches a limit.</string>
+    <string name="condition_cold">Cold</string>
+    <string name="condition_high_uv">High UV</string>
+    <string name="condition_strong_wind">Strong wind</string>
+    <string name="condition_cold_limit">Below %1$s</string>
+    <string name="condition_uv_limit">UV index %1$d or more</string>
+    <string name="condition_wind_limit">Gusts of %1$s or more</string>
+    <string name="limit">Limit</string>
+    <string name="lower_limit">Lower the limit</string>
+    <string name="raise_limit">Raise the limit</string>
+    <string name="condition_next">Next: %1$s %2$s · %3$s</string>
+    <string name="condition_not_soon">Not in the next 7 days</string>
+    <string name="condition_line_cold">Cold: %1$s at %2$s</string>
+    <string name="condition_line_uv">High UV: UV %1$d at %2$s</string>
+    <string name="condition_line_wind">Strong wind: gusts of %1$s at %2$s</string>
+    <string name="uv_value">UV %1$d</string>
+    <string name="gusts_value">gusts %1$s</string>
 </resources>

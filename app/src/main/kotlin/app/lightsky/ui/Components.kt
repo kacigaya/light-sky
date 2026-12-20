@@ -105,7 +105,9 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Double, modifier: Modifier = Modifier, plain: Boolean = false) {
+fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Double, modifier: Modifier = Modifier, plain: Boolean = false, now: Double? = null) {
+    val dot = MaterialTheme.colorScheme.onSurface
+    val ring = MaterialTheme.colorScheme.surfaceContainer
     val track = MaterialTheme.colorScheme.outlineVariant
     val cool = if (plain) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
     val warm = if (plain) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.tertiary
@@ -121,6 +123,11 @@ fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Do
             size = Size(end - start, size.height),
             cornerRadius = corner,
         )
+        now?.let {
+            val x = size.width * ((it - weekLow).toFloat() / span).coerceIn(0f, 1f)
+            drawCircle(ring, size.height * 0.75f, Offset(x, size.height / 2))
+            drawCircle(dot, size.height * 0.45f, Offset(x, size.height / 2))
+        }
     }
 }
 

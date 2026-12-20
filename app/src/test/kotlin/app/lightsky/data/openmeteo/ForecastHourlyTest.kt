@@ -46,4 +46,21 @@ class forecastHourlyTest {
         assertEquals(0.0, hour.windSpeedKmh, 0.0)
         assertEquals(0.0, hour.visibilityMeters, 0.0)
     }
+
+    @Test
+    fun SplitsPastHoursIntoYesterday() {
+        val now = 100 * 86_400L + 14 * 3600 + 1200
+        val times = (-25..2).map { 100 * 86_400L + (14 + it) * 3600 }
+        val temperatures = times.indices.map { it.toDouble() }
+        val body = """{"current":{"time":$now,"temperature_2m":5.0},"hourly":{"time":$times,"temperature_2m":$temperatures}}"""
+        val parsed = ParseForecast(berlin, body, Instant.EPOCH)
+        assertEquals(listOf(100 * 86_400L + 14 * 3600, 100 * 86_400L + 15 * 3600, 100 * 86_400L + 16 * 3600), parsed.hourly.map { it.time.epochSecond })
+        assertEquals(1.0, parsed.yesterdayC!!, 0.0)
+    }
+
+    @Test
+    fun NoYesterdayWithoutPastHours() {
+        val body = """{"current":{"time":3600},"hourly":{"time":[3600,7200],"temperature_2m":[1.0,2.0]}}"""
+        assertEquals(null, ParseForecast(berlin, body, Instant.EPOCH).yesterdayC)
+    }
 }

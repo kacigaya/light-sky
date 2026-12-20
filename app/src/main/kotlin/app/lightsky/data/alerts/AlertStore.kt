@@ -57,6 +57,7 @@ private data class MemoryDto(
     val notifiedStopAt: String? = null,
     val notifiedUris: List<String> = emptyList(),
     val lastSummaryDate: String? = null,
+    val lastConditionDate: String? = null,
 ) {
     fun ToMemory() = alertMemory(
         lastRaining = lastRaining,
@@ -64,6 +65,7 @@ private data class MemoryDto(
         notifiedStopAt = notifiedStopAt?.let { Instant.parse(it) },
         notifiedUris = notifiedUris.toSet(),
         lastSummaryDate = lastSummaryDate?.let { LocalDate.parse(it) },
+        lastConditionDate = lastConditionDate?.let { LocalDate.parse(it) },
     )
 }
 
@@ -73,6 +75,7 @@ private fun alertMemory.ToDto() = MemoryDto(
     notifiedStopAt = notifiedStopAt?.toString(),
     notifiedUris = notifiedUris.toList(),
     lastSummaryDate = lastSummaryDate?.toString(),
+    lastConditionDate = lastConditionDate?.toString(),
 )
 
 @Serializable
