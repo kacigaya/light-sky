@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
@@ -118,6 +117,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -652,7 +652,7 @@ private fun AirQualityTile(hour: airQualityHour, modifier: Modifier = Modifier) 
     val res = LocalResources.current
     var open by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
-    val turn by animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
+    val turn = animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
     val band = AirQualityBand(hour.europeanAqi)
     val bands = res.getStringArray(R.array.air_bands)
     val names = res.getStringArray(R.array.pollutants)
@@ -675,7 +675,7 @@ private fun AirQualityTile(hour: airQualityHour, modifier: Modifier = Modifier) 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_leaf), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
                 Text(stringResource(R.string.air_quality), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
-                Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.size(20.dp).rotate(turn), tint = scheme.onSurfaceVariant)
+                Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.size(20.dp).graphicsLayer { rotationZ = turn.value }, tint = scheme.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${hour.europeanAqi}", style = MaterialTheme.typography.titleLargeEmphasized)

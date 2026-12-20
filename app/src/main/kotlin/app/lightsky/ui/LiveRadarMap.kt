@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
 import org.maplibre.compose.camera.CameraMoveReason
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,8 +102,8 @@ class radarCamera {
         private set
     var onTap: () -> Unit = {}
 
-    val canZoomIn get() = zoom < MaxMapZoom - ZoomSlack
-    val canZoomOut get() = zoom > MinMapZoom + ZoomSlack
+    val canZoomIn by derivedStateOf { zoom < MaxMapZoom - ZoomSlack }
+    val canZoomOut by derivedStateOf { zoom > MinMapZoom + ZoomSlack }
 
     fun Center() {
         request = request.first + 1 to null

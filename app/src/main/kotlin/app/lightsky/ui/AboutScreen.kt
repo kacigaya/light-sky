@@ -2,7 +2,10 @@ package app.lightsky.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -123,7 +126,9 @@ fun LicensesPage(onBack: () -> Unit, onLicense: (title: String, license: String)
 fun LicenseTextPage(title: String, license: String, onBack: () -> Unit) {
     val kind = FindLicense(license)
     val res = LocalResources.current
-    val paragraphs = remember(kind) { res.openRawResource(kind.text).bufferedReader().use { LicenseParagraphs(it.readText()) } }
+    val paragraphs by produceState(emptyList<String>(), kind) {
+        value = withContext(Dispatchers.IO) { res.openRawResource(kind.text).bufferedReader().use { LicenseParagraphs(it.readText()) } }
+    }
     LicenseTextScreen(
         title = title,
         paragraphs = paragraphs,

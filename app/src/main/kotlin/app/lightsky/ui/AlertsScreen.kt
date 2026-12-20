@@ -45,7 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import android.content.res.Resources
@@ -409,8 +409,8 @@ private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, st
     val res = LocalResources.current
     var open by rememberSaveable(alert.uri) { mutableStateOf(startOpen) }
     val haptics = LocalHapticFeedback.current
-    val turn by animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
-    val headline = listOfNotNull(SeverityLabel(res, alert.severity), AlertWindow(res, alert, zone, is24Hour)).joinToString(" · ")
+    val turn = animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
+    val headline = remember(res, alert, zone, is24Hour) { listOfNotNull(SeverityLabel(res, alert.severity), AlertWindow(res, alert, zone, is24Hour)).joinToString(" · ") }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.errorContainer) {
         Column(
             Modifier
@@ -429,7 +429,7 @@ private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, st
                     Text(alert.title, style = MaterialTheme.typography.titleLargeEmphasized)
                     if (headline.isNotEmpty()) Text(headline, style = MaterialTheme.typography.bodyMedium)
                 }
-                Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.rotate(turn))
+                Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.graphicsLayer { rotationZ = turn.value })
             }
             if (alert.description.isNotBlank()) {
                 Text(alert.description, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
