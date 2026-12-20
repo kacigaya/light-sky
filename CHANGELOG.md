@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0 (2026-12-20)
+
+- Now: swipe left or right to change the place. Dots under the place name show which place is open.
+- Now: a line under the temperature compares it with the same hour yesterday.
+- New tiles: "Good time outside" rates the next 24 hours for a walk, a run or a ride and names the best time. Moon shows the phase and the next full or new moon. Pollen shows the level and the main type (Europe only).
+- Edit tiles: drag the tiles into your order, or turn off the ones you do not need.
+- Next 7 days: switch between the list and one hourly chart with temperature, rain chance, nights and warnings. The list marks the temperature now. Day has hourly charts for more days.
+- Places: every saved place shows its next 5 days. Tap a day to open it.
+- Alerts: a morning notification for cold, high UV or strong wind, with your own limit for each.
+- The alerts badge on the navigation bar is no longer cut off.
+
 ## 0.10.1 (2026-12-20)
 
 - Smoother animations: opening the air quality card, switching tabs and zooming the radar do less work on each frame.
