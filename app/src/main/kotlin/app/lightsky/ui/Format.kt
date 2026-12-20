@@ -12,6 +12,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.util.concurrent.ConcurrentHashMap
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -65,14 +66,19 @@ fun VisibilityLabel(res: Resources, meters: Double): String = res.getStringArray
     },
 ]
 
+private val formatters = ConcurrentHashMap<Pair<String, Locale>, DateTimeFormatter>()
+
+private fun Formatter(pattern: String): DateTimeFormatter =
+    Locale.getDefault().let { locale -> formatters.getOrPut(pattern to locale) { DateTimeFormatter.ofPattern(pattern, locale) } }
+
 fun ClockText(instant: Instant, zone: ZoneId, is24Hour: Boolean): String =
-    instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.getDefault()))
+    instant.atZone(zone).format(Formatter(if (is24Hour) "HH:mm" else "h:mm a"))
 
 fun MinuteText(minuteOfDay: Int, is24Hour: Boolean): String =
-    LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.getDefault()))
+    LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(Formatter(if (is24Hour) "HH:mm" else "h:mm a"))
 
 fun HourText(instant: Instant, zone: ZoneId, is24Hour: Boolean): String =
-    instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH" else "h a", Locale.getDefault()))
+    instant.atZone(zone).format(Formatter(if (is24Hour) "HH" else "h a"))
 
 fun DayText(res: Resources, date: LocalDate, today: LocalDate): String = when (date) {
     today -> res.getString(R.string.today)
@@ -84,6 +90,6 @@ fun RelativeDay(res: Resources, instant: Instant, zone: ZoneId, today: LocalDate
     return when (date) {
         today -> res.getString(R.string.today)
         today.minusDays(1) -> res.getString(R.string.yesterday)
-        else -> date.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+        else -> date.format(Formatter("d MMM"))
     }
 }

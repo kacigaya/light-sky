@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -95,20 +94,20 @@ fun HeroIcon(condition: skyCondition, isDay: Boolean, modifier: Modifier = Modif
     val paths = remember(parts) { parts.map { heroPaths(Parse(it.ink), it.tone?.let(::Parse), it.halo?.let(::Parse)) } }
     val context = LocalContext.current
     val moving = remember(context) { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
-    val seconds = if (moving) {
-        val clock by rememberInfiniteTransition(label = "hero").animateFloat(
+    val clock = if (moving) {
+        rememberInfiniteTransition(label = "hero").animateFloat(
             0f,
             ClockSeconds.toFloat(),
             infiniteRepeatable(tween(ClockSeconds * 1000, easing = LinearEasing)),
             label = "clock",
         )
-        clock
     } else {
-        0f
+        null
     }
-    val tints = listOf(scheme.onSurfaceVariant, scheme.tertiary, scheme.primary)
+    val tints = remember(scheme.onSurfaceVariant, scheme.tertiary, scheme.primary) { listOf(scheme.onSurfaceVariant, scheme.tertiary, scheme.primary) }
     val ground = scheme.surface
     Canvas(modifier) {
+        val seconds = clock?.value ?: 0f
         scale(size.minDimension / HeroCanvas, pivot = Offset.Zero) {
             parts.forEachIndexed { index, part ->
                 val motion = HeroMotion(part.motion, part.delay, seconds)

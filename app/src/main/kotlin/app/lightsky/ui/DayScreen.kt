@@ -297,7 +297,7 @@ private const val UvProtection = 3.0
 private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>, zone: ZoneId, units: appSettings, is24Hour: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val res = LocalResources.current
-    val measurer = rememberTextMeasurer()
+    val measurer = rememberTextMeasurer(cacheSize = 32)
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = scheme.onSurfaceVariant)
     val pointStyle = MaterialTheme.typography.labelMediumEmphasized.copy(color = scheme.onSurface)
     var picked by rememberSaveable(hours.first().time.epochSecond) { mutableStateOf<Int?>(null) }

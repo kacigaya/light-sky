@@ -21,7 +21,7 @@ work/ ──► appGraph               ui/widget/ ──► appGraph
 
 | Data | Source | Cache |
 |---|---|---|
-| Forecast (current, 15-min, hourly 48 h, daily 10 d) | Open-Meteo `/v1/forecast` | Memory and disk, fresh 15 min; a stale copy is shown offline |
+| Forecast (current, 15-min, hourly 48 h, daily 10 d) | Open-Meteo `/v1/forecast` | Memory and disk, fresh 15 min; the cached copy shows at once while a refresh runs, and a stale copy is shown offline |
 | Place search | Open-Meteo geocoding | None |
 | Minute nowcast | MET Norway `nowcast/2.0` (Nordics), LibreWXR point tiles, Open-Meteo `minutely_15` | 5 min per rounded point |
 | Radar and satellite frames | LibreWXR `weather-maps.json` and tiles | Frame list 5 min; tiles in the MapLibre cache |
