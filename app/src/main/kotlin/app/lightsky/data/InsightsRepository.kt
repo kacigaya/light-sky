@@ -35,14 +35,15 @@ class insightsRepository(
     private val cacheDir: File,
     private val clock: Clock,
 ) {
-    private val mutex = Mutex()
+    private val ensembleMutex = Mutex()
+    private val archiveMutex = Mutex()
     private val uncertainty = HashMap<String, cached<forecastUncertainty>>()
     private val archive = HashMap<String, cached<List<pastDay>>>()
     private val uncertaintyFreshFor = Duration.ofHours(1)
     private val archiveFreshFor = Duration.ofDays(30)
 
     suspend fun Uncertainty(point: geoPoint): forecastUncertainty? = Guard {
-        mutex.withLock {
+        ensembleMutex.withLock {
             val key = KeyOf(point)
             val known = uncertainty[key]
             if (known != null && Duration.between(known.fetchedAt, clock.instant()) < uncertaintyFreshFor) {
@@ -54,7 +55,7 @@ class insightsRepository(
     }
 
     suspend fun Normal(point: geoPoint, date: LocalDate): climateNormal? = Guard {
-        mutex.withLock { ThirtyYears(point)?.let { NormalFor(it, date) } }
+        archiveMutex.withLock { ThirtyYears(point)?.let { NormalFor(it, date) } }
     }
 
     suspend fun Past(point: geoPoint, date: LocalDate): pastDay? {

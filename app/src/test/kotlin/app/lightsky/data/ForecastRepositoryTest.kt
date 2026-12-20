@@ -108,6 +108,16 @@ class forecastRepositoryTest {
     }
 
     @Test
+    fun CachedReadsExpiredDiskCopyWithoutRequest() = runBlocking {
+        forecastRepository(fakeHttpClient(), folder.root, mutableClock(start)).Forecast(berlin)
+        val http = fakeHttpClient()
+        val restarted = forecastRepository(http, folder.root, mutableClock(start.plus(Duration.ofHours(2))))
+        assertEquals(start, restarted.Cached(berlin)?.fetchedAt)
+        assertEquals(null, restarted.Cached(geoPoint(48.85, 2.35)))
+        assertEquals(0, http.requests)
+    }
+
+    @Test
     fun ConcurrentCallsForOnePointMakeOneRequest() = runBlocking {
         val http = fakeHttpClient()
         val repository = forecastRepository(http, folder.root, mutableClock(start))

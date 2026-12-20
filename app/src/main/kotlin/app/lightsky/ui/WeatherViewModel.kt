@@ -36,6 +36,8 @@ import androidx.glance.appwidget.updateAll
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -91,6 +93,7 @@ class weatherViewModel(
     private var refreshJob: Job? = null
     private var searchJob: Job? = null
     private var radarJob: Job? = null
+    private var historyJob: Job? = null
 
     val searchResults: StateFlow<List<place>> = results.asStateFlow()
     val searching: StateFlow<Boolean> = searchingFlow.asStateFlow()
@@ -149,33 +152,40 @@ class weatherViewModel(
                 }
                 return@launch
             }
+            graph.forecasts.Cached(point)
+                ?.takeIf { cached -> load.value.forecast?.value?.point != cached.value.point }
+                ?.let { Show(it, selected, refreshing = true) }
             try {
-                val forecast = graph.forecasts.Forecast(point, forceRefresh = force)
-                load.update {
-                    val moved = it.forecast?.value?.point != forecast.value.point
-                    it.copy(
-                        forecast = forecast,
-                        place = selected,
-                        refreshing = false,
-                        needsLocation = false,
-                        uncertainty = if (moved) null else it.uncertainty,
-                        normals = if (moved) emptyMap() else it.normals,
-                        radar = if (moved) null else it.radar,
-                        temperatures = if (moved) emptyList() else it.temperatures,
-                        air = if (moved) null else it.air,
-                    )
+                coroutineScope {
+                    val alerts = async { graph.ActiveAlertsFor(point) }
+                    val air = async { graph.airQuality.AirQuality(point, forceRefresh = force)?.value }
+                    val forecast = graph.forecasts.Forecast(point, forceRefresh = force)
+                    Show(forecast, selected, refreshing = false)
+                    launch { alerts.await().let { a -> load.update { it.copy(alerts = a) } } }
+                    launch { air.await()?.let { a -> load.update { it.copy(air = a) } } }
+                    val nowcast = graph.nowcasts.Nowcast(point, forecast.value.minutely15)
+                    load.update { it.copy(nowcast = nowcast) }
                 }
-                val nowcast = graph.nowcasts.Nowcast(point, forecast.value.minutely15)
-                load.update { it.copy(nowcast = nowcast) }
-                val alerts = graph.ActiveAlertsFor(point)
-                load.update { it.copy(alerts = alerts) }
-                val air = graph.airQuality.AirQuality(point, forceRefresh = force)?.value
-                load.update { it.copy(air = air ?: it.air) }
                 refreshWidgets()
             } catch (e: IOException) {
                 load.update { it.copy(refreshing = false, error = R.string.error_offline) }
             }
         }
+    }
+
+    private fun Show(forecast: cached<forecast>, selected: place?, refreshing: Boolean) = load.update {
+        val moved = it.forecast?.value?.point != forecast.value.point
+        it.copy(
+            forecast = forecast,
+            place = selected,
+            refreshing = refreshing,
+            needsLocation = false,
+            uncertainty = if (moved) null else it.uncertainty,
+            normals = if (moved) emptyMap() else it.normals,
+            radar = if (moved) null else it.radar,
+            temperatures = if (moved) emptyList() else it.temperatures,
+            air = if (moved) null else it.air,
+        )
     }
 
     fun LoadRadar() {
@@ -206,19 +216,23 @@ class weatherViewModel(
 
     fun LoadDay(date: LocalDate) {
         val point = Point() ?: return
-        viewModelScope.launch {
-            if (load.value.uncertainty == null) graph.insights.Uncertainty(point)?.let { u -> load.update { it.copy(uncertainty = u) } }
-            if (date !in load.value.normals) graph.insights.Normal(point, date)?.let { n -> load.update { it.copy(normals = it.normals + (date to n)) } }
+        if (load.value.uncertainty == null) viewModelScope.launch {
+            graph.insights.Uncertainty(point)?.let { u -> load.update { it.copy(uncertainty = u) } }
+        }
+        if (date !in load.value.normals) viewModelScope.launch {
+            graph.insights.Normal(point, date)?.let { n -> load.update { it.copy(normals = it.normals + (date to n)) } }
         }
     }
 
     fun LoadHistory(date: LocalDate) {
         val point = Point() ?: return
+        historyJob?.cancel()
         historyFlow.value = historyState(date, loading = true)
-        viewModelScope.launch {
+        historyJob = viewModelScope.launch {
             val day = graph.insights.Past(point, date)
+            historyFlow.value = historyState(date, day, loading = false, failed = day == null)
             val normal = graph.insights.Normal(point, date)
-            historyFlow.value = historyState(date, day, normal, loading = false, failed = day == null)
+            historyFlow.update { it.copy(normal = normal) }
         }
     }
 

@@ -12,6 +12,7 @@ import java.io.File
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -28,14 +29,21 @@ class forecastRepository(
     private val clock: Clock,
 ) {
     private val mutex = Mutex()
-    private val memory = HashMap<String, cached<forecast>>()
+    private val memory = ConcurrentHashMap<String, cached<forecast>>()
     private val freshFor = Duration.ofMinutes(15)
 
     suspend fun Forecast(point: geoPoint, forceRefresh: Boolean = false): cached<forecast> =
         withContext(Dispatchers.IO) { mutex.withLock { Load(point, forceRefresh) } }
 
+    suspend fun Cached(point: geoPoint): cached<forecast>? = withContext(Dispatchers.IO) {
+        val key = KeyOf(point)
+        memory[key] ?: ReadDisk(point, key)
+    }
+
+    private fun KeyOf(point: geoPoint) = "${RoundedCoordinate(point.latitude)}_${RoundedCoordinate(point.longitude)}"
+
     private suspend fun Load(point: geoPoint, forceRefresh: Boolean): cached<forecast> {
-        val key = "${RoundedCoordinate(point.latitude)}_${RoundedCoordinate(point.longitude)}"
+        val key = KeyOf(point)
         val known = memory[key] ?: ReadDisk(point, key)
         if (known != null && !forceRefresh && Duration.between(known.fetchedAt, clock.instant()) < freshFor) {
             return known
