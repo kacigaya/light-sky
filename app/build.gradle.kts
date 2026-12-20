@@ -49,6 +49,21 @@ android {
         }
     }
 
+    splits {
+        abi {
+            isEnable = gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "assembleRelease" }
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            isUniversalApk = true
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         compose = true

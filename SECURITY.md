@@ -21,4 +21,4 @@ The weather and map services (Open-Meteo, LibreWXR, MET Norway, OpenFreeMap) are
 
 ## Verify a download
 
-Each release has a `SHA256SUMS.txt` file. Compare it with the checksum of your APK: `sha256sum -c SHA256SUMS.txt`.
+Each release has a `SHA256SUMS.txt` file. Compare it with the checksum of your APK: `sha256sum -c --ignore-missing SHA256SUMS.txt`.
