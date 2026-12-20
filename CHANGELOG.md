@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 (2026-12-20)
+
+- Now opens faster: the last forecast shows at once while the app gets new data, and alerts and air quality load at the same time as the forecast.
+- History shows the past day sooner, before the 30-year average arrives. Day loads its extra data in parallel.
+- The animated weather icon on Now uses about a quarter less main-thread work, and scrubbing the Day chart is smoother.
+- Day: on narrow phones, the chart picker shows an icon for each metric and the label only for the selected one.
+
 ## 0.9.0 (2026-12-19)
 
 - The phone now gives a light vibration when you choose an hour, a day or a radar layer, scrub a chart or the radar timeline, turn a switch on or off, open a card, snooze an alert or remove a place. It follows your system touch feedback setting.
