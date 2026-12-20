@@ -96,6 +96,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Loading skeletons on Now, Radar, Alerts, past weather and place search, with `*-loading-*` mockups. (P2) ✅
 - About screen from kit: developer, credits, weather data credits and every open-source license, opened from Settings. (P2) ✅
 - Haptic feedback: ticks on chart scrub, radar frames and selections, toggle feedback on switches and expanding cards, a confirm on snooze, place removal, past weather and refresh; no vibration on playback or on a re-tap. (P2) ✅
+- Day chart picker with icons: below 400 dp the selected metric shows its icon and label, the others their icon only (`docs/mockups/day-metric-icons.html`). (P2) ✅
 
 ### M12 Interface update ✅ (P1)
 - Now: a card for the moment (rain in the next hour, next rain in 48 hours, UV, feels-like, daylight) with charts you can scrub; hour details in the tiles; an air quality tile; an animated condition icon.
