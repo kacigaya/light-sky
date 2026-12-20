@@ -1,5 +1,11 @@
 package app.lightsky.ui
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.State
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.lightsky.domain.outsideActivity
 import app.lightsky.domain.tileSetting
 import app.lightsky.domain.place
@@ -537,16 +543,27 @@ private fun TabChip(on: Boolean, label: String, icon: @Composable () -> Unit, on
     val padding = animateDpAsState(if (on) 20.dp else 12.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tab padding")
     val container = animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
     val content by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab content")
-    Row(
-        Modifier.height(48.dp).clip(CircleShape).drawBehind { drawRect(container.value) }
-            .selectable(on, role = Role.Tab, onClick = onClick)
+    val press = remember { MutableInteractionSource() }
+    Box(
+        Modifier.height(48.dp)
+            .selectable(on, interactionSource = press, indication = null, role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = label }
-            .layout { measurable, constraints ->
-                val side = padding.value.roundToPx()
-                val placeable = measurable.measure(constraints.offset(horizontal = -2 * side))
-                layout(constraints.constrainWidth(placeable.width + 2 * side), placeable.height) { placeable.place(side, 0) }
-            }
             .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.matchParentSize().clip(CircleShape).drawBehind { drawRect(container.value) }.indication(press, ripple()))
+        TabContent(on, label, icon, padding, content, effects)
+    }
+}
+
+@Composable
+private fun TabContent(on: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color, effects: FiniteAnimationSpec<Float>) {
+    Row(
+        Modifier.fillMaxHeight().layout { measurable, constraints ->
+            val side = padding.value.roundToPx()
+            val placeable = measurable.measure(constraints.offset(horizontal = -2 * side))
+            layout(constraints.constrainWidth(placeable.width + 2 * side), placeable.height) { placeable.place(side, 0) }
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides content) { icon() }
