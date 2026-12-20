@@ -1,5 +1,14 @@
 package app.lightsky.ui
 
+import app.lightsky.work.NeedsDailyWork
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.State
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.lightsky.domain.outsideActivity
+import app.lightsky.domain.tileSetting
 import app.lightsky.domain.place
 import android.Manifest
 import android.content.pm.PackageManager
@@ -182,6 +191,8 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     val searching by viewModel.searching.collectAsStateWithLifecycle()
+    val placeForecasts by viewModel.placeForecasts.collectAsStateWithLifecycle()
+    val devicePoint by viewModel.devicePoint.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(homeKey)
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.Refresh(force = false) }
@@ -208,7 +219,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         }
     }
     val changeAlerts = { alerts: alertSettings ->
-        val wantsAny = alerts.rainStarting || alerts.rainStopping || alerts.severeWeather || alerts.dailySummary
+        val wantsAny = alerts.rainStarting || alerts.rainStopping || alerts.severeWeather || NeedsDailyWork(alerts)
         if (wantsAny && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -236,6 +247,9 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         onOpenDay = { backStack.add(dayKey(it.toEpochDay())) },
         onAllowLocation = askLocation,
         onChoose = viewModel::Choose,
+        onTiles = { tiles -> viewModel.UpdateSettings { it.SetTiles(tiles) } },
+        onActivity = { activity -> viewModel.UpdateSettings { it.SetActivity(activity) } },
+        onWeekHourly = { hourly -> viewModel.UpdateSettings { it.SetWeekHourly(hourly) } },
         onAlertSettings = changeAlerts,
         onSnooze = viewModel::Snooze,
         onRadarShown = viewModel::LoadRadar,
@@ -259,7 +273,13 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
                 onRemove = viewModel::Remove,
                 onBack = { backStack.removeLastOrNull() },
                 searching = searching,
+                forecastFor = { place -> placeForecasts[place?.point ?: devicePoint] },
+                onOpenDay = { place, date ->
+                    viewModel.Choose(place)
+                    backStack[backStack.lastIndex] = dayKey(date.toEpochDay())
+                },
             )
+            LaunchedEffect(settings.savedPlaces) { viewModel.LoadPlaces() }
         }
         entry<settingsKey> {
             SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() }, onAbout = { backStack.add(aboutKey) })
@@ -280,7 +300,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         }
         entry<dayKey>(metadata = { dayMetadata.getOrPut(it.epochDay) { mapOf(DayMetadata to it.epochDay) } }) { key ->
             val date = LocalDate.ofEpochDay(key.epochDay)
-            LaunchedEffect(date) { viewModel.LoadDay(date) }
+            LaunchedEffect(date, state.now.forecast?.point) { viewModel.LoadDay(date) }
             DayScreen(
                 state = state.now,
                 date = date,
@@ -321,6 +341,9 @@ fun HomeScreen(
     onRadarShown: () -> Unit = {},
     onHistory: () -> Unit = {},
     onChoose: (place?) -> Unit = {},
+    onTiles: (List<tileSetting>) -> Unit = {},
+    onActivity: (outsideActivity) -> Unit = {},
+    onWeekHourly: (Boolean) -> Unit = {},
     notificationsBlocked: Boolean = false,
     onAllowNotifications: () -> Unit = {},
     startTab: Int = NowTab,
@@ -441,6 +464,9 @@ fun HomeScreen(
                                         openAlert = it.uri
                                         show(alertsKey)
                                     },
+                                    onTiles = onTiles,
+                                    onActivity = onActivity,
+                                    onWeekHourly = onWeekHourly,
                                 )
                                 if (twoPane) {
                                     Box(
@@ -466,6 +492,9 @@ fun HomeScreen(
                                 notificationsBlocked = notificationsBlocked,
                                 onAllowNotifications = onAllowNotifications,
                                 openAlert = openAlert,
+                                units = state.now.settings,
+                                hours = forecast?.hourly.orEmpty(),
+                                hoursZone = forecast?.zone ?: ZoneId.systemDefault(),
                             )
                         }
                         details()
@@ -515,16 +544,27 @@ private fun TabChip(on: Boolean, label: String, icon: @Composable () -> Unit, on
     val padding = animateDpAsState(if (on) 20.dp else 12.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tab padding")
     val container = animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
     val content by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab content")
-    Row(
-        Modifier.height(48.dp).clip(CircleShape).drawBehind { drawRect(container.value) }
-            .selectable(on, role = Role.Tab, onClick = onClick)
+    val press = remember { MutableInteractionSource() }
+    Box(
+        Modifier.height(48.dp)
+            .selectable(on, interactionSource = press, indication = null, role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = label }
-            .layout { measurable, constraints ->
-                val side = padding.value.roundToPx()
-                val placeable = measurable.measure(constraints.offset(horizontal = -2 * side))
-                layout(constraints.constrainWidth(placeable.width + 2 * side), placeable.height) { placeable.place(side, 0) }
-            }
             .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.matchParentSize().clip(CircleShape).drawBehind { drawRect(container.value) }.indication(press, ripple()))
+        TabContent(on, label, icon, padding, content, effects)
+    }
+}
+
+@Composable
+private fun TabContent(on: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color, effects: FiniteAnimationSpec<Float>) {
+    Row(
+        Modifier.fillMaxHeight().layout { measurable, constraints ->
+            val side = padding.value.roundToPx()
+            val placeable = measurable.measure(constraints.offset(horizontal = -2 * side))
+            layout(constraints.constrainWidth(placeable.width + 2 * side), placeable.height) { placeable.place(side, 0) }
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides content) { icon() }

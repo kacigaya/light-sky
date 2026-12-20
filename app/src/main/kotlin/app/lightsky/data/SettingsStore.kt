@@ -13,6 +13,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.lightsky.data.openmeteo.RoundedCoordinate
 import app.lightsky.domain.alertSettings
+import app.lightsky.domain.conditionAlert
+import app.lightsky.domain.conditionKind
+import app.lightsky.domain.NormalizeTiles
+import app.lightsky.domain.RuleOf
+import app.lightsky.domain.outsideActivity
+import app.lightsky.domain.tileKind
+import app.lightsky.domain.tileSetting
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.geoPoint
 import app.lightsky.domain.place
@@ -52,6 +59,11 @@ internal val savedPlacesKey = stringPreferencesKey("savedPlaces")
 internal val selectedPlaceKey = stringPreferencesKey("selectedPlace")
 internal val lastDevicePointKey = stringPreferencesKey("lastDevicePoint")
 internal val notificationsAskedKey = booleanPreferencesKey("notificationsAsked")
+internal val tilesKey = stringPreferencesKey("tiles")
+internal val activityKey = stringPreferencesKey("activity")
+internal val weekHourlyKey = booleanPreferencesKey("weekHourly")
+internal fun ConditionOnKey(kind: conditionKind) = booleanPreferencesKey("condition${kind.name}")
+internal fun ConditionLimitKey(kind: conditionKind) = intPreferencesKey("condition${kind.name}Limit")
 
 private val settingsJson = Json { ignoreUnknownKeys = true }
 
@@ -73,9 +85,18 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
                 sensitivity = ReadEnum(prefs[sensitivityKey], alertDefaults.sensitivity),
                 snoozedUntil = prefs[snoozedUntilKey]?.let { Instant.ofEpochMilli(it) },
                 summaryMinute = prefs[summaryMinuteKey]?.takeIf { it in SummaryMinutes } ?: alertDefaults.summaryMinute,
+                conditions = conditionKind.entries.associateWith { kind ->
+                    conditionAlert(
+                        on = prefs[ConditionOnKey(kind)] ?: false,
+                        limit = prefs[ConditionLimitKey(kind)]?.takeIf { it in RuleOf(kind).range } ?: RuleOf(kind).default,
+                    )
+                },
             ),
             savedPlaces = ReadPlaces(prefs[savedPlacesKey]),
             selectedPlace = ReadPlace(prefs[selectedPlaceKey]),
+            tiles = ReadTiles(prefs[tilesKey]),
+            activity = ReadEnum(prefs[activityKey], outsideActivity.Walk),
+            weekHourly = prefs[weekHourlyKey] ?: false,
         )
     }.flowOn(Dispatchers.Default)
 
@@ -106,9 +127,21 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
         it[dailySummaryKey] = alerts.dailySummary
         it[sensitivityKey] = alerts.sensitivity.name
         it[summaryMinuteKey] = alerts.summaryMinute.coerceIn(SummaryMinutes)
+        alerts.conditions.forEach { (kind, alert) ->
+            it[ConditionOnKey(kind)] = alert.on
+            it[ConditionLimitKey(kind)] = alert.limit.coerceIn(RuleOf(kind).range)
+        }
         val snoozed = alerts.snoozedUntil
         if (snoozed == null) it.remove(snoozedUntilKey) else it[snoozedUntilKey] = snoozed.toEpochMilli()
     }
+
+    suspend fun SetTiles(tiles: List<tileSetting>) = dataStore.edit {
+        it[tilesKey] = NormalizeTiles(tiles).joinToString(",") { t -> (if (t.shown) "" else "-") + t.kind.name }
+    }
+
+    suspend fun SetActivity(activity: outsideActivity) = dataStore.edit { it[activityKey] = activity.name }
+
+    suspend fun SetWeekHourly(hourly: Boolean) = dataStore.edit { it[weekHourlyKey] = hourly }
 
     suspend fun SavePlace(place: place) = dataStore.edit {
         val current = ReadPlaces(it[savedPlacesKey])
@@ -126,6 +159,13 @@ class settingsStore(private val dataStore: DataStore<Preferences>) {
 
     private inline fun <reified E : Enum<E>> ReadEnum(name: String?, default: E): E =
         name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
+
+    private fun ReadTiles(text: String?): List<tileSetting> = NormalizeTiles(
+        text.orEmpty().split(",").mapNotNull { item ->
+            val name = item.removePrefix("-")
+            runCatching { tileSetting(enumValueOf<tileKind>(name), shown = !item.startsWith("-")) }.getOrNull()
+        },
+    )
 
     private fun ReadPlaces(json: String?): List<place> =
         json?.let { runCatching { settingsJson.decodeFromString<List<PlaceDto>>(it) }.getOrNull() }

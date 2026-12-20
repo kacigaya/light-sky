@@ -25,6 +25,7 @@ import java.time.ZoneId
 private const val RainChannel = "rain"
 private const val SevereChannel = "severe"
 private const val SummaryChannel = "summary"
+private const val ConditionChannel = "conditions"
 
 fun NoticeText(context: Context, notice: notice, zone: ZoneId): Pair<String, String> {
     val res = context.resources
@@ -76,6 +77,7 @@ private fun EnsureChannels(context: Context) {
             NotificationChannel(RainChannel, context.getString(R.string.channel_rain), NotificationManager.IMPORTANCE_HIGH),
             NotificationChannel(SevereChannel, context.getString(R.string.alert_severe), NotificationManager.IMPORTANCE_HIGH),
             NotificationChannel(SummaryChannel, context.getString(R.string.alert_daily), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(ConditionChannel, context.getString(R.string.conditions), NotificationManager.IMPORTANCE_DEFAULT),
         ),
     )
 }
@@ -84,10 +86,12 @@ private fun ChannelOf(kind: alertKind) = when (kind) {
     alertKind.RainStarting, alertKind.RainStopping -> RainChannel
     alertKind.Severe -> SevereChannel
     alertKind.DailySummary -> SummaryChannel
+    alertKind.Condition -> ConditionChannel
 }
 
 private fun IconOf(kind: alertKind) = when (kind) {
     alertKind.RainStarting, alertKind.RainStopping -> R.drawable.ic_umbrella
     alertKind.Severe -> R.drawable.ic_warning
     alertKind.DailySummary -> R.drawable.ic_sun
+    alertKind.Condition -> R.drawable.ic_thermometer
 }

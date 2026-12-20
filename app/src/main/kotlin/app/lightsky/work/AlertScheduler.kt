@@ -36,7 +36,7 @@ fun ScheduleAlerts(context: Context, settings: alertSettings) {
     } else {
         work.cancelUniqueWork(RainWork)
     }
-    if (settings.dailySummary) {
+    if (NeedsDailyWork(settings)) {
         val request = PeriodicWorkRequestBuilder<dailySummaryWorker>(24, TimeUnit.HOURS)
             .setInitialDelay(DelayUntilSummary(LocalDateTime.now(), settings.summaryMinute), TimeUnit.MILLISECONDS)
             .build()
@@ -47,6 +47,8 @@ fun ScheduleAlerts(context: Context, settings: alertSettings) {
         SummaryWorkNames.forEach(work::cancelUniqueWork)
     }
 }
+
+fun NeedsDailyWork(settings: alertSettings) = settings.dailySummary || settings.conditions.values.any { it.on }
 
 fun DelayUntilSummary(now: LocalDateTime, minute: Int): Long {
     val next = now.toLocalDate().atTime(LocalTime.of(minute / 60, minute % 60)).let { if (it.isAfter(now)) it else it.plusDays(1) }

@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import kotlinx.coroutines.CancellationException
+import app.lightsky.domain.geoPoint
 import app.lightsky.domain.airQuality
 import androidx.annotation.StringRes
 import app.lightsky.R
@@ -97,6 +99,9 @@ class weatherViewModel(
     private var searchJob: Job? = null
     private var radarJob: Job? = null
     private var historyJob: Job? = null
+    private val placesFlow = MutableStateFlow<Map<geoPoint, forecast>>(emptyMap())
+
+    val placeForecasts: StateFlow<Map<geoPoint, forecast>> = placesFlow.asStateFlow()
 
     val searchResults: StateFlow<List<place>> = results.asStateFlow()
     val searching: StateFlow<Boolean> = searchingFlow.asStateFlow()
@@ -226,10 +231,10 @@ class weatherViewModel(
     fun LoadDay(date: LocalDate) {
         val point = Point() ?: return
         if (load.value.uncertainty == null) viewModelScope.launch {
-            graph.insights.Uncertainty(point)?.let { u -> load.update { it.copy(uncertainty = u) } }
+            graph.insights.Uncertainty(point)?.let { u -> load.update { if (Point() == point) it.copy(uncertainty = u) else it } }
         }
         if (date !in load.value.normals) viewModelScope.launch {
-            graph.insights.Normal(point, date)?.let { n -> load.update { it.copy(normals = it.normals + (date to n)) } }
+            graph.insights.Normal(point, date)?.let { n -> load.update { if (Point() == point) it.copy(normals = it.normals + (date to n)) else it } }
         }
     }
 
@@ -242,6 +247,22 @@ class weatherViewModel(
             historyFlow.value = historyState(date, day, loading = false, failed = day == null)
             val normal = graph.insights.Normal(point, date)
             historyFlow.update { it.copy(normal = normal) }
+        }
+    }
+
+    val devicePoint: StateFlow<geoPoint?> = graph.settings.lastDevicePoint.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    suspend fun LoadPlaces() {
+        val points = listOfNotNull(graph.settings.lastDevicePoint.first()) + storedSettings.first().savedPlaces.map { it.point }
+        points.distinct().forEach { point ->
+            graph.forecasts.Cached(point)?.let { cached -> placesFlow.update { it + (point to cached.value) } }
+            try {
+                val fresh = graph.forecasts.Forecast(point).value
+                placesFlow.update { it + (point to fresh) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+            }
         }
     }
 

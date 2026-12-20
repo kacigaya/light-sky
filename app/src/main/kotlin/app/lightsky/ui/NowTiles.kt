@@ -1,0 +1,461 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+
+package app.lightsky.ui
+
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import app.lightsky.R
+import app.lightsky.domain.BestWindow
+import app.lightsky.domain.MoonAt
+import app.lightsky.domain.MoveTile
+import app.lightsky.domain.PollenAt
+import app.lightsky.domain.RateHour
+import app.lightsky.domain.airQualityHour
+import app.lightsky.domain.appSettings
+import app.lightsky.domain.forecast
+import app.lightsky.domain.hourForecast
+import app.lightsky.domain.outsideActivity
+import app.lightsky.domain.outsideLevel
+import app.lightsky.domain.pollenLevel
+import app.lightsky.domain.tileKind
+import app.lightsky.domain.tileSetting
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+
+private class tileCell(val wide: Boolean, val content: @Composable (Modifier) -> Unit)
+
+@Composable
+fun TileGrid(
+    forecast: forecast,
+    hour: hourForecast?,
+    hours: List<hourForecast>,
+    settings: appSettings,
+    air: airQualityHour?,
+    onActivity: (outsideActivity) -> Unit,
+    is24Hour: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val c = forecast.current
+    val res = LocalResources.current
+    val windDirection = hour?.windDirectionDegrees ?: c.windDirectionDegrees
+    val humidity = hour?.humidityPercent ?: c.humidityPercent
+    val uv = hour?.uvIndex ?: c.uvIndex
+    val visibility = hour?.visibilityMeters ?: c.visibilityMeters
+    val cells = settings.tiles.filter { it.shown }.mapNotNull { tile ->
+        when (tile.kind) {
+            tileKind.Outside -> if (hours.size < 2) null else tileCell(true) { OutsideTile(hours, forecast, settings, onActivity, is24Hour, it) }
+            tileKind.Wind -> Small(
+                detail(
+                    R.drawable.ic_wind,
+                    res.getString(R.string.wind),
+                    FormatSpeed(hour?.windSpeedKmh ?: c.windSpeedKmh, settings.wind),
+                    res.getString(R.string.wind_note, CompassLabel(res, windDirection), SpeedNumber(hour?.windGustKmh ?: c.windGustKmh, settings.wind)),
+                    windFrom = windDirection,
+                ),
+            )
+            tileKind.Humidity -> Small(detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "$humidity%", res.getString(R.string.dew_point, FormatTemperature(hour?.dewPointC ?: c.dewPointC, settings.temperature))))
+            tileKind.Uv -> Small(detail(R.drawable.ic_sun, res.getString(R.string.uv_index), "${uv.roundToInt()}", UvLabel(res, uv)))
+            tileKind.Visibility -> Small(detail(R.drawable.ic_eye, res.getString(R.string.visibility), FormatDistance(visibility, settings), VisibilityLabel(res, visibility)))
+            tileKind.Moon -> {
+                val moon = MoonAt(hour?.time ?: c.time)
+                val south = forecast.point.latitude < 0
+                Small(
+                    detail(
+                        R.drawable.ic_moon,
+                        res.getString(R.string.moon),
+                        res.getString(R.string.moon_lit, moon.litPercent),
+                        res.getStringArray(R.array.moon_phases)[moon.phase.ordinal] + ". " + MoonNextText(res, moon) + ".",
+                        extra = { MoonDisk(moon.age, south, it) },
+                    ),
+                )
+            }
+            tileKind.Pollen -> air?.let(::PollenAt)?.let { pollen ->
+                Small(
+                    detail(
+                        R.drawable.ic_flower,
+                        res.getString(R.string.pollen),
+                        res.getStringArray(R.array.pollen_levels)[pollen.level.ordinal],
+                        if (pollen.level == pollenLevel.None) res.getString(R.string.pollen_none)
+                        else res.getString(R.string.pollen_mostly, res.getStringArray(R.array.pollen_kinds)[pollen.main.ordinal]),
+                        footer = { LevelMeter(pollen.level.ordinal, pollenLevel.entries.size - 1, Modifier.padding(top = 8.dp)) },
+                    ),
+                )
+            }
+            tileKind.Air -> air?.let { tileCell(true) { modifier -> AirQualityTile(it, modifier) } }
+        }
+    }
+    val rows = mutableListOf<List<tileCell>>()
+    var pending: tileCell? = null
+    cells.forEach { cell ->
+        when {
+            cell.wide -> {
+                pending?.let { rows += listOf(it) }
+                pending = null
+                rows += listOf(cell)
+            }
+            pending == null -> pending = cell
+            else -> {
+                rows += listOf(pending!!, cell)
+                pending = null
+            }
+        }
+    }
+    pending?.let { rows += listOf(it) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            if (row.size == 1) {
+                row.first().content(Modifier.fillMaxWidth())
+            } else {
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { it.content(Modifier.weight(1f).fillMaxHeight()) }
+                }
+            }
+        }
+    }
+}
+
+private fun Small(detail: detail) = tileCell(false) { DetailTile(detail, it) }
+
+@Composable
+private fun LevelMeter(level: Int, steps: Int, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Canvas(modifier.width(72.dp).height(8.dp).clearAndSetSemantics {}) {
+        val gap = 3.dp.toPx()
+        val segment = (size.width - gap * (steps - 1)) / steps
+        repeat(steps) { index ->
+            drawRoundRect(
+                if (index < level) scheme.primary else scheme.outlineVariant,
+                topLeft = Offset(index * (segment + gap), 0f),
+                size = Size(segment, size.height),
+                cornerRadius = CornerRadius(size.height / 2),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoonDisk(age: Double, south: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Canvas(modifier.clearAndSetSemantics {}) {
+        val r = size.minDimension / 2 - 1.dp.toPx()
+        drawCircle(scheme.surfaceContainerHighest, r)
+        drawCircle(scheme.outlineVariant, r, style = Stroke(2.dp.toPx()))
+        val c = cos(2 * PI * age).toFloat()
+        val right = (age < 0.5) != south
+        val half = abs(c) * r
+        val lit = Path().apply {
+            moveTo(center.x, center.y - r)
+            arcTo(Rect(center, r), -90f, if (right) 180f else -180f, false)
+            arcTo(Rect(center.x - half, center.y - r, center.x + half, center.y + r), 90f, if (right == (c > 0)) -180f else 180f, false)
+            close()
+        }
+        drawPath(lit, scheme.onSurfaceVariant)
+    }
+}
+
+private fun ActivityIcon(activity: outsideActivity) = when (activity) {
+    outsideActivity.Walk -> R.drawable.ic_walk
+    outsideActivity.Run -> R.drawable.ic_run
+    outsideActivity.Ride -> R.drawable.ic_ride
+}
+
+
+@Composable
+private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings: appSettings, onActivity: (outsideActivity) -> Unit, is24Hour: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val res = LocalResources.current
+    val haptics = LocalHapticFeedback.current
+    val ratings = remember(hours, settings.activity) { hours.map { RateHour(it, settings.activity) } }
+    val window = remember(ratings) { BestWindow(ratings.map { it.level }) }
+    var picked by rememberSaveable(forecast.point.latitude, forecast.point.longitude) { mutableIntStateOf(-1) }
+    val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
+    val dateAt = { index: Int -> (hours.getOrNull(index)?.time ?: hours.last().time.plusSeconds(3600)).atZone(forecast.zone).toLocalDate() }
+    val timeAt = { index: Int, dayFrom: Int ->
+        val time = hours.getOrNull(index)?.time ?: hours.last().time.plusSeconds(3600)
+        val text = ClockText(time, forecast.zone, is24Hour)
+        if (dateAt(index) == today || dateAt(index) == dateAt(dayFrom)) text else res.getString(R.string.tomorrow_time, text)
+    }
+    val at = picked.coerceIn(0, hours.lastIndex)
+    val readout = (if (picked < 0) stringResource(R.string.now) else ClockText(hours[at].time, forecast.zone, is24Hour)) + " · " + OutsideReadout(res, ratings[at], settings)
+    val pick = { index: Int ->
+        if (index != picked) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentFrequentTick)
+        picked = index
+    }
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val activityLabel = stringResource(R.string.activity)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(R.drawable.ic_clock), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.outside_title), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                Row(Modifier.semantics { contentDescription = activityLabel }) {
+                    outsideActivity.entries.forEach { activity ->
+                        FilledIconToggleButton(
+                            checked = settings.activity == activity,
+                            onCheckedChange = {
+                                if (settings.activity != activity) haptics.Tick()
+                                onActivity(activity)
+                            },
+                            shapes = PickShapes,
+                            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                                containerColor = scheme.surfaceContainer,
+                                contentColor = scheme.onSurfaceVariant,
+                                checkedContainerColor = scheme.primary,
+                                checkedContentColor = scheme.onPrimary,
+                            ),
+                            modifier = Modifier.semantics { role = Role.RadioButton },
+                        ) {
+                            Icon(painterResource(ActivityIcon(activity)), contentDescription = stringResource(ActivityLabel(activity)))
+                        }
+                    }
+                }
+            }
+            Text(OutsideTitle(res, window, hours.size, timeAt), style = MaterialTheme.typography.titleLargeEmphasized)
+            Readout(readout, picked >= 0, onReset = { picked = -1 })
+            val steps = hours.lastIndex
+            val description = stringResource(R.string.outside_chart)
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .Scrub(steps, onPick = pick)
+                    .ScrubSemantics(description, readout, at, steps, pick),
+            ) {
+                val gap = 2.dp.toPx()
+                val bar = (size.width - gap * steps) / hours.size
+                window?.let {
+                    drawRoundRect(
+                        scheme.primaryContainer,
+                        topLeft = Offset(it.start * (bar + gap) - gap, 0f),
+                        size = Size((it.end - it.start) * (bar + gap) + gap, size.height),
+                        cornerRadius = CornerRadius(8.dp.toPx()),
+                    )
+                }
+                ratings.forEachIndexed { index, rating ->
+                    val height = size.height * when (rating.level) {
+                        outsideLevel.Poor -> 0.25f
+                        outsideLevel.Fair -> 0.6f
+                        outsideLevel.Good -> 1f
+                    }
+                    val color = when (rating.level) {
+                        outsideLevel.Poor -> scheme.outline.copy(alpha = 0.5f)
+                        outsideLevel.Fair -> scheme.primary.copy(alpha = 0.45f)
+                        outsideLevel.Good -> scheme.primary
+                    }
+                    val left = index * (bar + gap)
+                    drawRoundRect(color, Offset(left, size.height - height), Size(bar, height), CornerRadius(3.dp.toPx()))
+                    if (index == picked) {
+                        drawRoundRect(scheme.onSurface, Offset(left - 2.dp.toPx(), size.height - height - 2.dp.toPx()), Size(bar + 4.dp.toPx(), height + 4.dp.toPx()), CornerRadius(4.dp.toPx()), style = Stroke(2.dp.toPx()))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf(0, 6, 12, 18, hours.size).forEach { index ->
+                    Text(
+                        if (index == 0) stringResource(R.string.now) else HourText(hours.getOrNull(index)?.time ?: hours.last().time.plusSeconds(3600), forecast.zone, is24Hour),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun TileLabel(kind: tileKind) = when (kind) {
+    tileKind.Outside -> R.string.outside_title
+    tileKind.Wind -> R.string.wind
+    tileKind.Humidity -> R.string.humidity
+    tileKind.Uv -> R.string.uv_index
+    tileKind.Visibility -> R.string.visibility
+    tileKind.Moon -> R.string.moon
+    tileKind.Pollen -> R.string.pollen
+    tileKind.Air -> R.string.air_quality
+}
+
+private fun TileIcon(kind: tileKind) = when (kind) {
+    tileKind.Outside -> R.drawable.ic_clock
+    tileKind.Wind -> R.drawable.ic_wind
+    tileKind.Humidity -> R.drawable.ic_droplet
+    tileKind.Uv -> R.drawable.ic_sun
+    tileKind.Visibility -> R.drawable.ic_eye
+    tileKind.Moon -> R.drawable.ic_moon
+    tileKind.Pollen -> R.drawable.ic_flower
+    tileKind.Air -> R.drawable.ic_leaf
+}
+
+@Composable
+fun TileEditor(tiles: List<tileSetting>, onChange: (List<tileSetting>) -> Unit, onDismiss: () -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptics = LocalHapticFeedback.current
+    val res = LocalResources.current
+    val current by rememberUpdatedState(tiles)
+    val rowHeight = with(LocalDensity.current) { 64.dp.toPx() }
+    var dragging by remember { mutableStateOf<tileKind?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    val move = { from: Int, to: Int ->
+        if (to in current.indices && from != to) {
+            haptics.Tick()
+            onChange(MoveTile(current, from, to))
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.tiles), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.tiles_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                tiles.forEachIndexed { index, tile -> key(tile.kind) {
+                    val label = res.getString(TileLabel(tile.kind))
+                    val lifted = dragging == tile.kind
+                    val scale by animateFloatAsState(if (lifted) 1.02f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "lift")
+                    SegmentedListItem(
+                        checked = tile.shown,
+                        onCheckedChange = { on ->
+                            haptics.Toggle(on)
+                            onChange(current.map { if (it.kind == tile.kind) it.copy(shown = on) else it })
+                        },
+                        shapes = ListItemDefaults.segmentedShapes(index = index, count = tiles.size).let { it.copy(selectedShape = it.shape) },
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                            selectedLeadingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = 64.dp)
+                            .zIndex(if (lifted) 1f else 0f)
+                            .graphicsLayer {
+                                translationY = if (lifted) offset else 0f
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .semantics {
+                                customActions = listOfNotNull(
+                                    CustomAccessibilityAction(res.getString(R.string.move_up)) { move(index, index - 1); true }.takeIf { index > 0 },
+                                    CustomAccessibilityAction(res.getString(R.string.move_down)) { move(index, index + 1); true }.takeIf { index < tiles.lastIndex },
+                                )
+                            },
+                        leadingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .size(48.dp)
+                                        .clearAndSetSemantics {}
+                                        .pointerInput(tile.kind) {
+                                            detectDragGestures(
+                                                onDragStart = {
+                                                    dragging = tile.kind
+                                                    offset = 0f
+                                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+                                                },
+                                                onDragEnd = { dragging = null; offset = 0f },
+                                                onDragCancel = { dragging = null; offset = 0f },
+                                            ) { change, amount ->
+                                                change.consume()
+                                                offset += amount.y
+                                                val from = current.indexOfFirst { it.kind == tile.kind }
+                                                val step = (offset / rowHeight).roundToInt().coerceIn(-from, current.lastIndex - from)
+                                                if (step != 0) {
+                                                    move(from, from + step)
+                                                    offset -= step * rowHeight
+                                                }
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(painterResource(R.drawable.ic_grip), contentDescription = null)
+                                }
+                                Icon(painterResource(TileIcon(tile.kind)), contentDescription = null)
+                            }
+                        },
+                        trailingContent = { Switch(checked = tile.shown, onCheckedChange = null) },
+                    ) { Text(label) }
+                } }
+            }
+            Row {
+                Spacer(Modifier.weight(1f))
+                Button(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.done)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun EditTilesButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.OutlinedButton(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.ic_layers), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.edit_tiles))
+    }
+}

@@ -340,4 +340,107 @@
     </plurals>
     <string name="about_data">Données</string>
     <string name="data_librewxr">Serveur public LibreWXR</string>
+    <string name="place_position">Lieu %1$d sur %2$d</string>
+    <string name="next_place">Lieu suivant</string>
+    <string name="previous_place">Lieu précédent</string>
+    <string name="yesterday_same">Comme hier</string>
+    <string name="yesterday_warmer">%1$s de plus qu’hier</string>
+    <string name="yesterday_colder">%1$s de moins qu’hier</string>
+    <string name="outside_title">Bon moment pour sortir</string>
+    <string name="activity">Activité</string>
+    <string name="activity_walk">Marche</string>
+    <string name="activity_run">Course</string>
+    <string name="activity_ride">Vélo</string>
+    <string name="outside_none">Aucun bon moment dans les prochaines 24 heures.</string>
+    <string name="outside_good_all">Bon pour les prochaines 24 heures.</string>
+    <string name="outside_fair_all">Correct pour les prochaines 24 heures.</string>
+    <string name="outside_good_now">Bon maintenant, jusqu’à %1$s.</string>
+    <string name="outside_fair_now">Correct maintenant, jusqu’à %1$s.</string>
+    <string name="outside_good_from">Bon de %1$s à %2$s.</string>
+    <string name="outside_fair_from">Correct de %1$s à %2$s.</string>
+    <string name="tomorrow_time">demain %1$s</string>
+    <string-array name="outside_levels">
+        <item>Médiocre</item>
+        <item>Correct</item>
+        <item>Bon</item>
+    </string-array>
+    <string name="outside_reason_rain">%1$d %% de pluie</string>
+    <string name="outside_reason_wind">vent %1$s</string>
+    <string name="outside_reason_feels">ressenti %1$s</string>
+    <string name="outside_reason_dark">nuit</string>
+    <string name="outside_chart">Note pour chacune des 24 prochaines heures</string>
+    <string name="moon">Lune</string>
+    <string name="moon_lit">%1$d %% éclairée</string>
+    <string-array name="moon_phases">
+        <item>Nouvelle lune</item>
+        <item>Premier croissant</item>
+        <item>Premier quartier</item>
+        <item>Gibbeuse croissante</item>
+        <item>Pleine lune</item>
+        <item>Gibbeuse décroissante</item>
+        <item>Dernier quartier</item>
+        <item>Dernier croissant</item>
+    </string-array>
+    <string name="moon_full_today">Pleine lune aujourd’hui</string>
+    <string name="moon_full_tomorrow">Pleine lune demain</string>
+    <plurals name="moon_full_in">
+        <item quantity="one">Pleine lune dans %1$d jour</item>
+        <item quantity="many">Pleine lune dans %1$d jours</item>
+        <item quantity="other">Pleine lune dans %1$d jours</item>
+    </plurals>
+    <string name="moon_new_today">Nouvelle lune aujourd’hui</string>
+    <string name="moon_new_tomorrow">Nouvelle lune demain</string>
+    <plurals name="moon_new_in">
+        <item quantity="one">Nouvelle lune dans %1$d jour</item>
+        <item quantity="many">Nouvelle lune dans %1$d jours</item>
+        <item quantity="other">Nouvelle lune dans %1$d jours</item>
+    </plurals>
+    <string name="pollen">Pollens</string>
+    <string-array name="pollen_levels">
+        <item>Nul</item>
+        <item>Faible</item>
+        <item>Modéré</item>
+        <item>Élevé</item>
+        <item>Très élevé</item>
+    </string-array>
+    <string-array name="pollen_kinds">
+        <item>aulne</item>
+        <item>bouleau</item>
+        <item>graminées</item>
+        <item>armoise</item>
+        <item>olivier</item>
+        <item>ambroisie</item>
+    </string-array>
+    <string name="pollen_mostly">Surtout %1$s</string>
+    <string name="pollen_none">Pas de pollen dans l’air</string>
+    <string name="edit_tiles">Modifier les tuiles</string>
+    <string name="tiles">Tuiles</string>
+    <string name="tiles_help">Faites glisser une poignée pour changer l’ordre. Désactivez les tuiles inutiles.</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="move_tile">Déplacer %1$s</string>
+    <string name="done">OK</string>
+    <string name="view_list">Liste</string>
+    <string name="view_hourly">Par heure</string>
+    <string name="forecast_view">Affichage des prévisions</string>
+    <string name="week_chart">Prévisions horaires sur 7 jours</string>
+    <string name="place_day_description">%1$s, %2$s : %3$s, max %4$s, min %5$s, %6$d %% de pluie</string>
+    <string name="conditions">Conditions</string>
+    <string name="conditions_note">Une notification chaque matin, quand la prévision atteint une limite.</string>
+    <string name="condition_cold">Froid</string>
+    <string name="condition_high_uv">UV élevé</string>
+    <string name="condition_strong_wind">Vent fort</string>
+    <string name="condition_cold_limit">Sous %1$s</string>
+    <string name="condition_uv_limit">Indice UV de %1$d ou plus</string>
+    <string name="condition_wind_limit">Rafales de %1$s ou plus</string>
+    <string name="limit">Limite</string>
+    <string name="lower_limit">Baisser la limite</string>
+    <string name="raise_limit">Monter la limite</string>
+    <string name="condition_next">Prochaine fois : %1$s %2$s · %3$s</string>
+    <string name="condition_not_soon">Pas dans les 7 prochains jours</string>
+    <string name="condition_line_cold">Froid : %1$s à %2$s</string>
+    <string name="condition_line_uv">UV élevé : UV %1$d à %2$s</string>
+    <string name="condition_line_wind">Vent fort : rafales de %1$s à %2$s</string>
+    <string name="uv_value">UV %1$d</string>
+    <string name="gusts_value">rafales %1$s</string>
 </resources>

@@ -56,6 +56,16 @@ class mockupScreenshotTest {
     private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState, notificationsBlocked: Boolean = false, before: () -> Unit = {}) =
         CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab, before = before) { SampleHome(tab, radarOffset, state, notificationsBlocked) }
 
+    private val WeekState = SampleState.copy(
+        now = SampleState.now.copy(
+            settings = SampleSettings.copy(
+                weekHourly = true,
+                activity = app.lightsky.domain.outsideActivity.Ride,
+                savedPlaces = listOf(SamplePlace.copy(name = "Paris", region = "France", isDeviceLocation = false), SamplePlace.copy(name = "Copenhagen", region = "Denmark", isDeviceLocation = false)),
+            ),
+        ),
+    )
+
     private val ClearState = SampleState.copy(
         now = SampleState.now.copy(
             nowcast = SampleNowcast.copy(ratesMmPerHour = List(61) { 0f }),
@@ -129,16 +139,24 @@ class mockupScreenshotTest {
     fun NowDark() = Capture("now-dark", NowTab, dark = true)
 
     @Test
-    @Config(qualifiers = "+h1680dp")
+    @Config(qualifiers = "+h2200dp")
     fun NowFullPage() = Capture("now-full-light", NowTab)
 
     @Test
-    @Config(qualifiers = "+h1680dp")
+    @Config(qualifiers = "+h2200dp")
     fun NowFullPageDark() = Capture("now-full-dark", NowTab, dark = true)
 
     @Test
-    @Config(qualifiers = "+h2400dp")
+    @Config(qualifiers = "+h3400dp")
     fun NowLargeText() = Capture("now-large-text", NowTab, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "+h2600dp")
+    fun NowWeekFullPage() = Capture("now-week-full-light", NowTab, state = WeekState)
+
+    @Test
+    @Config(qualifiers = "+h2600dp")
+    fun NowWeekFullPageDark() = Capture("now-week-full-dark", NowTab, dark = true, state = WeekState)
 
     @Test
     fun RadarLight() = Capture("radar-light", RadarTab, radarOffset = 20f)
@@ -159,7 +177,7 @@ class mockupScreenshotTest {
     fun FoldableDark() = Capture("foldable-dark", AlertsTab, dark = true)
 
     @Test
-    @Config(qualifiers = "fr-rFR-w412dp-h1680dp-xxhdpi")
+    @Config(qualifiers = "fr-rFR-w412dp-h2200dp-xxhdpi")
     fun NowFrench() = Capture("now-full-fr-light", NowTab)
 
     @Test
@@ -169,14 +187,14 @@ class mockupScreenshotTest {
     })
 
     @Test
-    @Config(qualifiers = "fr-rFR-w412dp-h1280dp-xxhdpi")
+    @Config(qualifiers = "fr-rFR-w412dp-h2000dp-xxhdpi")
     fun AlertsFrench() = Capture("alerts-full-fr-light", AlertsTab)
 
     @Test
     fun AlertsLight() = Capture("alerts-light", AlertsTab)
 
     @Test
-    @Config(qualifiers = "+h1280dp")
+    @Config(qualifiers = "+h2000dp")
     fun AlertsClearLight() = Capture("alerts-clear-light", AlertsTab, state = ClearState, notificationsBlocked = true)
 
     @Test
@@ -186,7 +204,7 @@ class mockupScreenshotTest {
     fun AlertsDark() = Capture("alerts-dark", AlertsTab, dark = true)
 
     @Test
-    @Config(qualifiers = "+h1280dp")
+    @Config(qualifiers = "+h2000dp")
     fun AlertsFullPage() = Capture("alerts-full-light", AlertsTab)
 
     @Test
@@ -237,6 +255,7 @@ class mockupScreenshotTest {
             onChoose = {},
             onRemove = {},
             onBack = {},
+            forecastFor = { SampleForecast },
         )
     }
 

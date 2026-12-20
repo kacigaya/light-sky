@@ -82,6 +82,7 @@ data class forecast(
     val minutely15: List<precipitationStep>,
     val hourly: List<hourForecast>,
     val daily: List<dayForecast>,
+    val yesterdayC: Double? = null,
 )
 
 enum class nowcastSource { MetNorway, LibreWxr, OpenMeteo }
@@ -120,6 +121,7 @@ data class alertSettings(
     val sensitivity: rainSensitivity = rainSensitivity.AnyRain,
     val snoozedUntil: Instant? = null,
     val summaryMinute: Int = DefaultSummaryMinute,
+    val conditions: Map<conditionKind, conditionAlert> = DefaultConditions,
 )
 
 const val DefaultSummaryMinute = 7 * 60
@@ -135,13 +137,16 @@ data class appSettings(
     val alerts: alertSettings = alertSettings(),
     val savedPlaces: List<place> = emptyList(),
     val selectedPlace: place? = null,
+    val tiles: List<tileSetting> = DefaultTiles,
+    val activity: outsideActivity = outsideActivity.Walk,
+    val weekHourly: Boolean = false,
 )
 
 data class radarFrame(val time: Instant, val path: String, val isForecast: Boolean)
 
 data class radarMaps(val host: String, val radar: List<radarFrame>, val satellite: List<radarFrame>)
 
-enum class alertKind { RainStarting, RainStopping, Severe, DailySummary }
+enum class alertKind { RainStarting, RainStopping, Severe, DailySummary, Condition }
 
 data class sentAlert(val kind: alertKind, val title: String, val detail: String, val time: Instant)
 
@@ -180,6 +185,7 @@ data class airQualityHour(
     val pm10: Double,
     val ozone: Double,
     val nitrogenDioxide: Double,
+    val pollen: Map<pollenKind, Double> = emptyMap(),
 )
 
 data class airQuality(val point: geoPoint, val hourly: List<airQualityHour>)
