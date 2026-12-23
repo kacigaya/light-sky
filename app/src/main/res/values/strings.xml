@@ -370,8 +370,8 @@
     <string name="outside_fair_all">Fair for the next 24 hours.</string>
     <string name="outside_good_now">Good now, until %1$s.</string>
     <string name="outside_fair_now">Fair now, until %1$s.</string>
-    <string name="outside_good_from">Good from %1$s to %2$s.</string>
-    <string name="outside_fair_from">Fair from %1$s to %2$s.</string>
+    <string name="outside_good_from">Good %1$s to %2$s.</string>
+    <string name="outside_fair_from">Fair %1$s to %2$s.</string>
     <string name="tomorrow_time">tomorrow %1$s</string>
     <string-array name="outside_levels">
         <item>Poor</item>

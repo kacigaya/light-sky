@@ -39,4 +39,11 @@ class heroIconTest {
         assertEquals(30, StepAt(150f, 300f, 60))
         assertEquals(60, StepAt(400f, 300f, 60))
     }
+
+    @Test
+    fun ScrubPicksTheBarUnderTheFinger() {
+        for (bar in 0..23) for (part in listOf(1f, 6f, 11f)) assertEquals(bar, StepAt(bar * 12f + part, 288f, 23, bars = true))
+        assertEquals(0, StepAt(-5f, 288f, 23, bars = true))
+        assertEquals(23, StepAt(288f, 288f, 23, bars = true))
+    }
 }

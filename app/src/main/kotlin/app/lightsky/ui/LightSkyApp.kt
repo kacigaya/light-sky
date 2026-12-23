@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -471,7 +472,7 @@ fun HomeScreen(
                                 if (twoPane) {
                                     Box(
                                         Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
-                                            .clip(MaterialTheme.shapes.extraLarge),
+                                            .clip(RoundedCornerShape(44.dp)),
                                     ) { radar(Modifier) }
                                 }
                             }

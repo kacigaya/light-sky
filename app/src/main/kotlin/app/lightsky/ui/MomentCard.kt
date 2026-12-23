@@ -97,7 +97,8 @@ private class momentChart(
     val lines: List<Float> = emptyList(),
     val marks: List<Pair<Float, String>> = emptyList(),
     val axisIcons: List<Pair<Int, String>?> = emptyList(),
-    val place: (Int) -> Float = { it.toFloat() / steps.coerceAtLeast(1) },
+    val bars: Boolean = false,
+    val place: (Int) -> Float = { if (bars) (it + 0.5f) / (steps + 1) else it.toFloat() / steps.coerceAtLeast(1) },
     val draw: DrawScope.(width: Float, accent: Color, content: Color) -> Unit,
 )
 
@@ -184,7 +185,7 @@ private fun RainChart(res: Resources, forecast: forecast, rates: List<Float>, ho
                 )
             }
         },
-        place = { (it + 0.5f) / hours.size.coerceAtLeast(1) },
+        bars = true,
     )
 }
 
@@ -360,7 +361,7 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                         .weight(1f)
                         .then(
                             if (chart.steps > 0) {
-                                Modifier.Scrub(chart.steps) {
+                                Modifier.Scrub(chart.steps, bars = chart.bars) {
                                     if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                                     picked = it
                                 }.ScrubSemantics(chart.label, value, at, chart.steps) { picked = it }

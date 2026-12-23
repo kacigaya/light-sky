@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -249,12 +251,12 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
         picked = index
     }
     Surface(modifier = modifier, shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val activityLabel = stringResource(R.string.activity)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_clock), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
                 Text(stringResource(R.string.outside_title), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
-                Row(Modifier.semantics { contentDescription = activityLabel }) {
+                Row(Modifier.offset(x = 4.dp).semantics { contentDescription = activityLabel }) {
                     outsideActivity.entries.forEach { activity ->
                         FilledIconToggleButton(
                             checked = settings.activity == activity,
@@ -284,45 +286,63 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
                 Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .Scrub(steps, onPick = pick)
+                    .Scrub(steps, bars = true, onPick = pick)
                     .ScrubSemantics(description, readout, at, steps, pick),
             ) {
-                val gap = 2.dp.toPx()
+                val gap = BarGap.toPx()
                 val bar = (size.width - gap * steps) / hours.size
-                window?.let {
-                    drawRoundRect(
-                        scheme.primaryContainer,
-                        topLeft = Offset(it.start * (bar + gap) - gap, 0f),
-                        size = Size((it.end - it.start) * (bar + gap) + gap, size.height),
-                        cornerRadius = CornerRadius(8.dp.toPx()),
-                    )
-                }
-                ratings.forEachIndexed { index, rating ->
-                    val height = size.height * when (rating.level) {
+                val heightOf = { index: Int ->
+                    size.height * when (ratings[index].level) {
                         outsideLevel.Poor -> 0.25f
                         outsideLevel.Fair -> 0.6f
                         outsideLevel.Good -> 1f
                     }
+                }
+                ratings.forEachIndexed { index, rating ->
+                    val height = heightOf(index)
                     val color = when (rating.level) {
-                        outsideLevel.Poor -> scheme.outline.copy(alpha = 0.5f)
-                        outsideLevel.Fair -> scheme.primary.copy(alpha = 0.45f)
+                        outsideLevel.Poor -> scheme.outline.copy(alpha = 0.9f)
+                        outsideLevel.Fair -> scheme.primary.copy(alpha = 0.7f)
                         outsideLevel.Good -> scheme.primary
                     }
-                    val left = index * (bar + gap)
-                    drawRoundRect(color, Offset(left, size.height - height), Size(bar, height), CornerRadius(3.dp.toPx()))
-                    if (index == picked) {
-                        drawRoundRect(scheme.onSurface, Offset(left - 2.dp.toPx(), size.height - height - 2.dp.toPx()), Size(bar + 4.dp.toPx(), height + 4.dp.toPx()), CornerRadius(4.dp.toPx()), style = Stroke(2.dp.toPx()))
-                    }
+                    drawRoundRect(color, Offset(index * (bar + gap), size.height - height), Size(bar, height), CornerRadius(3.dp.toPx()))
+                }
+                if (picked >= 0) {
+                    val height = heightOf(at)
+                    drawRoundRect(scheme.onSurface, Offset(at * (bar + gap) - gap, size.height - height - gap), Size(bar + 2 * gap, height + 2 * gap), CornerRadius(5.dp.toPx()), style = Stroke(2.dp.toPx()))
+                }
+                window?.let {
+                    val line = 3.dp.toPx()
+                    drawRoundRect(scheme.primary, Offset(it.start * (bar + gap), size.height + 5.dp.toPx()), Size((it.end - it.start) * (bar + gap) - gap, line), CornerRadius(line / 2))
                 }
             }
-            Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf(0, 6, 12, 18, hours.size).forEach { index ->
+            val marks = (0 until (hours.size - 3).coerceAtLeast(1) step 6) + hours.size
+            BarLabels(marks, hours.size, Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+                marks.forEach { index ->
                     Text(
                         if (index == 0) stringResource(R.string.now) else HourText(hours.getOrNull(index)?.time ?: hours.last().time.plusSeconds(3600), forecast.zone, is24Hour),
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+    }
+}
+
+private val BarGap = 2.dp
+
+@Composable
+private fun BarLabels(marks: List<Int>, count: Int, modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { measurables, constraints ->
+    val labels = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
+    val width = constraints.maxWidth
+    layout(width, labels.maxOf { it.height }) {
+        var free = 0
+        labels.forEachIndexed { index, label ->
+            val x = (marks[index] * (width + BarGap.roundToPx()) / count).coerceAtMost(width - label.width)
+            if (x >= free) {
+                label.place(x, 0)
+                free = x + label.width + 4.dp.roundToPx()
             }
         }
     }
