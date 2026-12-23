@@ -135,13 +135,16 @@ fun HapticFeedback.Tick() = performHapticFeedback(HapticFeedbackType.SegmentTick
 
 fun HapticFeedback.Toggle(on: Boolean) = performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
 
-fun StepAt(x: Float, width: Float, steps: Int): Int = (x / width.coerceAtLeast(1f) * steps).roundToInt().coerceIn(0, steps)
+fun StepAt(x: Float, width: Float, steps: Int, bars: Boolean = false): Int {
+    val share = x / width.coerceAtLeast(1f)
+    return (if (bars) (share * (steps + 1)).toInt() else (share * steps).roundToInt()).coerceIn(0, steps)
+}
 
-fun Modifier.Scrub(steps: Int, gutter: Dp = 0.dp, onPick: (Int) -> Unit): Modifier = this
-    .pointerInput(steps, gutter, onPick) { detectTapGestures { onPick(StepAt(it.x, size.width - gutter.toPx(), steps)) } }
-    .pointerInput(steps, gutter, onPick) {
-        detectHorizontalDragGestures(onDragStart = { onPick(StepAt(it.x, size.width - gutter.toPx(), steps)) }) { change, _ ->
-            onPick(StepAt(change.position.x, size.width - gutter.toPx(), steps))
+fun Modifier.Scrub(steps: Int, gutter: Dp = 0.dp, bars: Boolean = false, onPick: (Int) -> Unit): Modifier = this
+    .pointerInput(steps, gutter, bars, onPick) { detectTapGestures { onPick(StepAt(it.x, size.width - gutter.toPx(), steps, bars)) } }
+    .pointerInput(steps, gutter, bars, onPick) {
+        detectHorizontalDragGestures(onDragStart = { onPick(StepAt(it.x, size.width - gutter.toPx(), steps, bars)) }) { change, _ ->
+            onPick(StepAt(change.position.x, size.width - gutter.toPx(), steps, bars))
         }
     }
 

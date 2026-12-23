@@ -349,7 +349,7 @@ fun RadarScreen(
                                     playing = !playing
                                     haptics.Toggle(playing)
                                 },
-                                shapes = IconButtonDefaults.shapes(),
+                                shapes = IconButtonDefaults.shapes(pressedShape = IconButtonDefaults.mediumPressedShape),
                                 modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
                             ) {
                                 Icon(
