@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 (2026-12-23)
+
+- Much smaller download: about 10 MB with the APK for your phone's CPU type, or 25 MB with the universal APK. It was 50 MB.
+- The status bar and navigation bar icons now follow the theme you choose in the app, not the phone theme.
+- "Good time outside" and the "Next rain" chart: a tap now selects the bar under your finger. Near the edges it could select the hour next to it.
+- "Good time outside": each time label now starts at its bar, and a line under the bars marks the best time.
+- Tablets: the corners of the radar pane now match the timeline card inside it.
+
 ## 1.0.0 (2026-12-20)
 
 - Now: swipe left or right to change the place. Dots under the place name show which place is open.
