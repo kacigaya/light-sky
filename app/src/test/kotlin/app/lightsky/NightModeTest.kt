@@ -28,10 +28,12 @@ class nightModeTest {
             runBlocking { app.graph.settings.SetTheme(theme) }
             val activity = Robolectric.buildActivity(mainActivity::class.java).create().get()
             assertEquals(night, manager.applicationNightMode)
-            for (attribute in listOf(android.R.attr.isLightTheme, android.R.attr.forceDarkAllowed)) {
-                val values = activity.obtainStyledAttributes(intArrayOf(attribute))
-                assertFalse(values.getBoolean(0, true))
-                values.recycle()
+            for (context in listOf(activity, activity.window.decorView.context)) {
+                for (attribute in listOf(android.R.attr.isLightTheme, android.R.attr.forceDarkAllowed)) {
+                    val values = context.obtainStyledAttributes(intArrayOf(attribute))
+                    assertFalse(values.getBoolean(0, true))
+                    values.recycle()
+                }
             }
         }
     }
