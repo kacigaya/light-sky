@@ -202,6 +202,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val dayMetadata = remember { mutableMapOf<Long, Map<String, Any>>() }
     val haptics = LocalHapticFeedback.current
     var notificationsBlocked by remember { mutableStateOf(false) }
+    var checkedLocation by rememberSaveable { mutableStateOf(false) }
     val askedNotifications by viewModel.notificationsAsked.collectAsStateWithLifecycle()
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsBlocked = !CanNotify(context) }
     val openNotificationSettings = {
@@ -232,7 +233,8 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
 
     LaunchedEffect(Unit) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!granted && viewModel.settings.value.selectedPlace == null) askLocation()
+        if (!checkedLocation && !granted && viewModel.settings.value.selectedPlace == null) askLocation()
+        checkedLocation = true
     }
     LifecycleResumeEffect(Unit) {
         notificationsBlocked = !CanNotify(context)
