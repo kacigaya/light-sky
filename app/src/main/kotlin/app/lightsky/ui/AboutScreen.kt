@@ -53,6 +53,7 @@ fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLic
                 AboutDeveloperRow(
                     name = stringResource(R.string.developer_name),
                     summary = stringResource(R.string.developer_link),
+                    avatar = painterResource(R.drawable.developer_avatar),
                     openIcon = open,
                     onClick = { uriHandler.openUri("https://github.com/kacigaya") },
                 )

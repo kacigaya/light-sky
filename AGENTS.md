@@ -8,7 +8,7 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 - Compose BOM 2026.12.00, which resolves `androidx.compose.material3:material3` to 1.5.0.
 - Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties` (not committed). A git worktree has no `local.properties`; run Gradle there with `ANDROID_HOME` set. The app compiles against `android-37.2`. `minSdk` is 26.
 - Host-specific setup (aarch64 Linux, emulators, manual baseline profile) is in `CONTRIBUTING.md`.
-- kit (`github.com/kacigaya/kit`), the shared Compose design system, is a Git submodule at `kit/`. `settings.gradle.kts` includes it with `includeBuild("kit")`, and the app depends on `app.kit:ui`. Clone with `git clone --recursive https://github.com/kacigaya/light-sky.git`; in an existing clone run `git submodule update --init`. kit builds with its own `local.properties`: copy the app's file into `kit/`, or set `ANDROID_HOME`. kit must use the same AGP version as the app. Update it with `git submodule update --remote kit` and commit the new submodule commit. `kit/README.md` has its API and rules.
+- kit (`github.com/kacigaya/kit`), the shared Compose UI library, comes from Maven Central as `io.github.kacigaya:kit-ui` (`kit` in `gradle/libs.versions.toml`). Dependabot updates it. Its README has the API and rules.
 
 ## Commands
 
@@ -28,7 +28,6 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 - `ui/`: Compose screens, `weatherViewModel`, the Navigation 3 shell, the widget (`ui/widget/`). `SampleData.kt` feeds previews and screenshot tests.
 - `work/`: WorkManager workers.
 - `baselineprofile/`: the `com.android.test` module that records the baseline profile (`baselineProfileGenerator`: start, forecast, scroll, radar, play). The profile is in `app/src/release/generated/baselineProfiles/`.
-- `kit/`: the kit submodule. Do not edit it from this repo.
 - `site/`: the download website. `tools/`: scripts. `docs/`: long-form documents. `assets/`: logo, README art, social card. `licenses/`: font license.
 
 ## Architecture
@@ -79,7 +78,7 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 
 ## Releases
 
-- `.github/workflows/ci.yml`: `testDebugUnitTest`, `lintDebug`, `assembleDebug` on pull requests and pushes to `main`. `ci.yml` and `release.yml` check out with `submodules: recursive`; Dependabot also updates the kit submodule weekly. Uploads `app/build/reports/` and `app/build/outputs/roborazzi/` on failure.
+- `.github/workflows/ci.yml`: `testDebugUnitTest`, `lintDebug`, `assembleDebug` on pull requests and pushes to `main`. Uploads `app/build/reports/` and `app/build/outputs/roborazzi/` on failure.
 - `.github/workflows/release.yml`: on a `v<version>` tag, `tools/release-notes.sh` checks that `versionName` matches and takes the notes from the `CHANGELOG.md` section. Then it tests, builds the signed release APKs, checks each with `apksigner`, fails if a signer certificate SHA-256 differs from `CERT_SHA256`, and publishes `light-sky-<version>-<abi>.apk` (`universal`, `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) and `SHA256SUMS.txt`. `0.x` and `-` versions are pre-releases. Repository secrets: `LIGHTSKY_KEYSTORE_BASE64`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, `LIGHTSKY_KEY_PASSWORD`.
 - The release build uses R8 with no extra keep rules. MapLibre's `libmaplibre-native-c.so` is 8 to 12 MB for each of the four ABIs, so two settings in `app/build.gradle.kts` cut the size. Native libraries are compressed in the APK (`packaging.jniLibs.useLegacyPackaging = true`), and Android extracts the libraries of one ABI at install. ABI splits (`splits.abi`) are on only when the Gradle command names `assembleRelease`, so debug and baseline profile builds keep one APK (`app-debug.apk`). Sizes for 0.10.1: universal 24.8 MB (50.3 MB before), about 36 MB installed on arm64; `arm64-v8a` 9.8 MB, 21.5 MB installed. All APKs share one `versionCode`.
 - `.github/dependabot.yml`: weekly grouped updates for Gradle, GitHub Actions, and npm in `site/`.

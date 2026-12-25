@@ -16,11 +16,6 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
-  - package-ecosystem: gitsubmodule
-    assignees: ["kacigaya"]
-    directory: /
-    schedule:
-      interval: weekly
   - package-ecosystem: npm
     assignees: ["kacigaya"]
     directory: /site
