@@ -86,7 +86,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <details>
 <summary><b>Project structure, tests, and release signing</b></summary>
 
-- Code: `app/src/main/kotlin/app/lightsky/` has `domain/` (shared types and pure logic), `data/` (API clients, caches, settings, location), `work/` (alert workers), and `ui/` (Compose screens, the view model, and the widget). [docs/architecture.md](docs/architecture.md) explains the data flow, the nowcast, and the caching.
+- Under `app/src/main/kotlin/app/lightsky/`, see `domain/` for logic, `data/` for clients, caches, settings and location, `work/` for alerts and `ui/` for screens, the view model and the widget. [Architecture](docs/architecture.md) covers data flow, nowcasting and caching.
 - Tests: `:app:testDebugUnitTest` runs the unit tests, the screenshot tests, and the accessibility tests. The unit tests use real API responses recorded in `app/src/test/resources/`. The screenshot tests use Robolectric and Roborazzi, and compare the screens and the widget with the images in `app/src/test/screenshots/`. To record new images after an intended change, add `-Proborazzi.test.record=true`.
 - Release builds: `./gradlew :app:assembleRelease` shrinks the app with R8 and writes one APK per CPU type and a universal APK to `app/build/outputs/apk/release/`. Set `LIGHTSKY_KEYSTORE`, `LIGHTSKY_KEYSTORE_PASSWORD`, `LIGHTSKY_KEY_ALIAS`, and `LIGHTSKY_KEY_PASSWORD` to sign it. If any value is missing, the release APKs stay unsigned. Keep keys outside the repository.
 - CI: `.github/workflows/ci.yml` runs the unit tests, the screenshot tests, lint, and the debug build on each pull request and each push to `main`.
