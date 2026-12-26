@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-12-26)
+
+- About: a new look with the app icon, and a "What's new" button that opens the notes of your version.
+- Licenses: search by component or license name. Tap a component to see what its license allows, and open the full text from there.
+- The Light theme should now stay light on a phone in dark mode with "Expanded dark theme" (Android 16 or later).
+- On Android 12 or later, the start screen now follows the theme you choose in the app.
+
 ## 1.0.1 (2026-12-23)
 
 - Much smaller download: about 10 MB with the APK for your phone's CPU type, or 25 MB with the universal APK. It was 50 MB.

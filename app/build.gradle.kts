@@ -25,8 +25,8 @@ android {
         applicationId = "app.lightsky"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "1.0.1"
+        versionCode = 16
+        versionName = "1.1.0"
     }
 
     signingConfigs {
