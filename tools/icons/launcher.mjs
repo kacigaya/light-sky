@@ -5,6 +5,8 @@ import { writeFileSync } from "node:fs";
 paper.setup(new paper.Size(108, 108));
 const { Path, Point } = paper;
 const Wu = 2.2;
+const CANVAS = 108;
+const CROP = 54;
 const GLYPH = 46;
 const TONE = 0.35;
 const BLUE = "#315BB1";
@@ -39,24 +41,24 @@ function Draw() {
 
 const fmt = (d) => d.replace(/-?\d*\.\d+/g, (n) => String(Math.round(Number(n) * 100) / 100));
 
-function Place(layers) {
+function Place(layers, size) {
   const b = union(...layers.map((l) => l.path)).bounds;
   const s = GLYPH / Math.max(b.width, b.height);
   return layers.map((l) => {
     const p = l.path.clone({ insert: false });
     p.translate(pt(-b.center.x, -b.center.y));
     p.scale(s, pt(0, 0));
-    p.translate(pt(54, 54));
+    p.translate(pt(size / 2, size / 2));
     return { ...l, d: fmt(p.pathData) };
   });
 }
 
-function Vector(layers, color) {
+function Vector(layers, size, color) {
   const paths = layers.map((l) => {
     const alpha = l.opacity ? `\n        android:fillAlpha="${l.opacity}"` : "";
     return `    <path${alpha}\n        android:fillColor="${color ?? l.color}"\n        android:fillType="evenOdd"\n        android:pathData="${l.d}" />`;
   });
-  return `<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="108dp"\n    android:height="108dp"\n    android:viewportWidth="108"\n    android:viewportHeight="108">\n${paths.join("\n")}\n</vector>\n`;
+  return `<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="${size}dp"\n    android:height="${size}dp"\n    android:viewportWidth="${size}"\n    android:viewportHeight="${size}">\n${paths.join("\n")}\n</vector>\n`;
 }
 
 function Tile(layers) {
@@ -65,8 +67,10 @@ function Tile(layers) {
 }
 
 const [drawableDir, assetsDir] = process.argv.slice(2);
-const layers = Place(Draw());
-writeFileSync(`${drawableDir}/ic_launcher_foreground.xml`, Vector(layers));
-writeFileSync(`${drawableDir}/ic_launcher_monochrome.xml`, Vector(layers, "#FF000000"));
+const glyph = Draw();
+const layers = Place(glyph, CANVAS);
+writeFileSync(`${drawableDir}/ic_launcher_foreground.xml`, Vector(layers, CANVAS));
+writeFileSync(`${drawableDir}/ic_launcher_monochrome.xml`, Vector(layers, CANVAS, "#FF000000"));
+writeFileSync(`${drawableDir}/ic_light_sky.xml`, Vector(Place(glyph, CROP), CROP, "#FF000000"));
 writeFileSync(`${assetsDir}/icon.svg`, Tile(layers));
 console.log("launcher icon written");
