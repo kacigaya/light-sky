@@ -331,6 +331,7 @@
     <string name="about">About</string>
     <string name="about_summary">Version, credits and licenses</string>
     <string name="about_version">Version %1$s</string>
+    <string name="whats_new">What\'s new</string>
     <string name="about_developer">Developer</string>
     <string name="developer_name" translatable="false">Gaya KACI</string>
     <string name="developer_link" translatable="false">github.com/kacigaya</string>
@@ -349,6 +350,18 @@
         <item quantity="one">%1$d open-source component</item>
         <item quantity="other">%1$d open-source components</item>
     </plurals>
+    <string name="search_components">Search components</string>
+    <string name="clear_search">Clear search</string>
+    <plurals name="components_found">
+        <item quantity="one">%1$d component found</item>
+        <item quantity="other">%1$d components found</item>
+    </plurals>
+    <string name="no_component_found">No component found</string>
+    <string name="no_component_found_text">Try another name or license.</string>
+    <string name="read_license">Read license</string>
+    <string name="license_summary_notice">You can use, change and share it. Keep the copyright and license notices.</string>
+    <string name="license_summary_bsd_3">You can use, change and share it. Keep the copyright and license notices. Do not use the names of its authors to promote your work.</string>
+    <string name="license_summary_ofl">You can use and share the font with your app. Do not sell it alone.</string>
     <string name="about_data">Data</string>
     <string name="data_open_meteo" translatable="false">Open-Meteo</string>
     <string name="data_librewxr">LibreWXR public server</string>

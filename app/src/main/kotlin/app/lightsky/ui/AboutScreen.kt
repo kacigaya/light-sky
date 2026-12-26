@@ -15,8 +15,13 @@ import app.kit.theme.Space
 import app.kit.ui.AboutDeveloperRow
 import app.kit.ui.AboutLinkRow
 import app.kit.ui.AboutScreen
+import app.kit.ui.AboutWhatsNewButton
+import app.kit.ui.LicenseDetails
+import app.kit.ui.LicenseGroup
+import app.kit.ui.LicenseSearch
 import app.kit.ui.LicenseTextScreen
 import app.kit.ui.LicensesScreen
+import app.kit.ui.ProjectLinks
 import app.kit.ui.SettingsGroup
 import app.lightsky.R
 
@@ -39,6 +44,7 @@ fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLic
     val open = painterResource(R.drawable.ic_open)
     val chevron = painterResource(R.drawable.ic_chevron_right)
     val appName = stringResource(R.string.app_name)
+    val links = ProjectLinks("https://github.com/kacigaya/light-sky", version)
     AboutScreen(
         title = stringResource(R.string.about),
         appName = appName,
@@ -46,7 +52,9 @@ fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLic
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
+        action = { AboutWhatsNewButton(stringResource(R.string.whats_new), open, onClick = { uriHandler.openUri(links.release) }) },
         contentPadding = KitListPadding(),
+        appIcon = painterResource(R.drawable.ic_light_sky),
     ) {
         item(key = "developer") {
             SettingsGroup(title = stringResource(R.string.about_developer)) {
@@ -65,7 +73,7 @@ fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLic
                     title = stringResource(R.string.source_code),
                     summary = stringResource(R.string.source_code_link),
                     openIcon = open,
-                    onClick = { uriHandler.openUri("https://github.com/kacigaya/light-sky") },
+                    onClick = { uriHandler.openUri(links.source) },
                     icon = painterResource(R.drawable.ic_code),
                     index = 0,
                     count = 3,
@@ -110,9 +118,10 @@ fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLic
 
 @Composable
 fun LicensesPage(onBack: () -> Unit, onLicense: (title: String, license: String) -> Unit) {
+    val res = LocalResources.current
     LicensesScreen(
         title = stringResource(R.string.licenses),
-        groups = LicenseGroups,
+        groups = OpenSourceLicenses.map { LicenseGroup(it.name, it.entries, stringResource(it.summary)) },
         onOpen = { group, entry -> onLicense(entry.name, group.license) },
         openIcon = painterResource(R.drawable.ic_chevron_right),
         backIcon = painterResource(R.drawable.ic_arrow_back),
@@ -120,6 +129,16 @@ fun LicensesPage(onBack: () -> Unit, onLicense: (title: String, license: String)
         onBack = onBack,
         contentPadding = KitListPadding(),
         subtitle = pluralStringResource(R.plurals.licenses_subtitle, LicenseCount, LicenseCount),
+        search = LicenseSearch(
+            label = stringResource(R.string.search_components),
+            icon = painterResource(R.drawable.ic_search),
+            clearLabel = stringResource(R.string.clear_search),
+            clearIcon = painterResource(R.drawable.ic_close),
+            results = { res.getQuantityString(R.plurals.components_found, it, it) },
+            emptyTitle = stringResource(R.string.no_component_found),
+            emptyText = stringResource(R.string.no_component_found_text),
+        ),
+        details = LicenseDetails(painterResource(R.drawable.ic_chevron_down), stringResource(R.string.read_license)),
     )
 }
 
