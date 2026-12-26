@@ -1,19 +1,22 @@
 package app.lightsky.ui
 
 import androidx.annotation.RawRes
+import androidx.annotation.StringRes
 import app.kit.ui.LicenseEntry
-import app.kit.ui.LicenseGroup
 import app.lightsky.R
 
-class license(val name: String, val short: String, @RawRes val text: Int, val entries: List<LicenseEntry> = emptyList())
+open class license(val name: String, val short: String, @RawRes val text: Int)
+
+class componentLicense(name: String, short: String, @RawRes text: Int, @StringRes val summary: Int, val entries: List<LicenseEntry>) : license(name, short, text)
 
 val AppLicense = license("GNU General Public License 3.0", "GPL 3.0", R.raw.license_gpl_3_0)
 
 val OpenSourceLicenses = listOf(
-    license(
+    componentLicense(
         "Apache License 2.0",
         "Apache 2.0",
         R.raw.license_apache_2_0,
+        R.string.license_summary_notice,
         listOf(
             LicenseEntry("Jetpack Compose and Material 3", "BOM 2026.12.00"),
             LicenseEntry("AndroidX Activity", "1.13.0"),
@@ -56,21 +59,20 @@ val OpenSourceLicenses = listOf(
             LicenseEntry("HtmlConverterCompose", "1.1.1"),
         ),
     ),
-    license(
+    componentLicense(
         "BSD 3-Clause License",
         "BSD 3-Clause",
         R.raw.license_bsd_3_clause,
+        R.string.license_summary_bsd_3,
         listOf(
             LicenseEntry("MapLibre Compose", "0.21.0"),
             LicenseEntry("Protocol Buffers", "DataStore 1.3.0 · Glance 1.2.0"),
         ),
     ),
-    license("BSD 2-Clause License", "BSD 2-Clause", R.raw.license_bsd_2_clause, listOf(LicenseEntry("MapLibre Native FFI", "0.202611.0"))),
-    license("MIT License", "MIT", R.raw.license_mit, listOf(LicenseEntry("Spatial K", "0.8.0"))),
-    license("SIL Open Font License 1.1", "OFL 1.1", R.raw.license_ofl_1_1, listOf(LicenseEntry("Allo typeface", "1.2.4"))),
+    componentLicense("BSD 2-Clause License", "BSD 2-Clause", R.raw.license_bsd_2_clause, R.string.license_summary_notice, listOf(LicenseEntry("MapLibre Native FFI", "0.202611.0"))),
+    componentLicense("MIT License", "MIT", R.raw.license_mit, R.string.license_summary_notice, listOf(LicenseEntry("Spatial K", "0.8.0"))),
+    componentLicense("SIL Open Font License 1.1", "OFL 1.1", R.raw.license_ofl_1_1, R.string.license_summary_ofl, listOf(LicenseEntry("Allo typeface", "1.2.4"))),
 )
-
-val LicenseGroups = OpenSourceLicenses.map { LicenseGroup(it.name, it.entries) }
 
 fun FindLicense(name: String): license = (OpenSourceLicenses + AppLicense).first { it.name == name }
 

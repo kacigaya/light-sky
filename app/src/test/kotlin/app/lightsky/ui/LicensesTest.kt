@@ -23,14 +23,13 @@ class licensesTest {
 
     @Test
     fun NoLicenseGroupIsEmpty() {
-        assertTrue(LicenseGroups.isNotEmpty())
-        LicenseGroups.forEach { assertTrue(it.license, it.entries.isNotEmpty()) }
+        assertTrue(OpenSourceLicenses.isNotEmpty())
+        OpenSourceLicenses.forEach { assertTrue(it.name, it.entries.isNotEmpty()) }
     }
 
     @Test
     fun EveryGroupFindsItsLicense() {
-        LicenseGroups.forEach { assertEquals(it.license, FindLicense(it.license).name) }
-        assertEquals(LicenseGroups.size, LicenseGroups.map { it.license }.toSet().size)
+        OpenSourceLicenses.forEach { assertEquals(it, FindLicense(it.name)) }
     }
 
     @Test

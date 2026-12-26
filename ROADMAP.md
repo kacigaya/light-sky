@@ -94,7 +94,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Predictive back: the page shrinks to a card over the previous page, like Android Settings. (P2) ✅
 - Floating bottom navbar (`HorizontalFloatingToolbar`) in `NavigationSuiteScaffold`, Now/Radar/Alerts in the Nav3 back stack, tab-direction page slides. (P2) ✅
 - Loading skeletons on Now, Radar, Alerts, past weather and place search, with `*-loading-*` mockups. (P2) ✅
-- About screen from kit: developer, credits, weather data credits and every open-source license, opened from Settings. (P2) ✅
+- About screen from kit: developer, credits, weather data credits and every open-source license, opened from Settings. The app icon and a What's new button at the top; the licenses have a search field and open in place. (P2) ✅
 - Haptic feedback: ticks on chart scrub, radar frames and selections, toggle feedback on switches and expanding cards, a confirm on snooze, place removal, past weather and refresh; no vibration on playback or on a re-tap. (P2) ✅
 - Day chart picker with icons: below 400 dp the selected metric shows its icon and label, the others their icon only (`docs/mockups/day-metric-icons.html`). (P2) ✅
 

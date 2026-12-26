@@ -247,6 +247,13 @@ class mockupScreenshotTest {
     fun LicensesDark() = CaptureScreen("licenses-dark", dark = true) { LicensesPage(onBack = {}, onLicense = { _, _ -> }) }
 
     @Test
+    @Config(qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
+    fun LicensesOpenFrench() = CaptureScreen("licenses-open-fr-light", before = {
+        compose.onNode(hasSetTextAction()).performTextInput("bsd")
+        compose.onNode(hasText("MapLibre Compose")).performClick()
+    }) { LicensesPage(onBack = {}, onLicense = { _, _ -> }) }
+
+    @Test
     fun PlacesLight() = CaptureScreen("places-light") {
         PlacesScreen(
             SampleSettings.copy(savedPlaces = listOf(SamplePlace.copy(name = "Kreuzberg", region = "Berlin, Germany", isDeviceLocation = false))),
