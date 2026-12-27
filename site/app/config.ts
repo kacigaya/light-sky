@@ -49,7 +49,7 @@ export const site: SiteConfig = {
       },
       { name: "Sunny", file: "sunny", alt: "The Now screen on a sunny day: a sun with a warm glow over layers of clouds, 14°, the time until sunset, and dry hours." },
       { name: "Storm", file: "storm", alt: "The Now screen in a thunderstorm: rain falls beside the temperature, with a thunderstorm warning and the rain chart below." },
-      { name: "Night", file: "night", alt: "The Now screen on a clear night: a moon and stars over layers of clouds, 11°, and dry hours." },
+      { name: "Night", file: "night", alt: "The Now screen on a clear night: a moon and stars over layers of clouds, 11°, the time of sunrise, and dry hours." },
       { name: "Radar", file: "radar", alt: "The radar map of Berlin with rain near Kreuzberg, a rain scale, layer buttons, and a time slider set to 20 minutes ahead." },
       { name: "Alerts", file: "alerts", alt: "The Alerts screen: rain starting in 12 minutes, a thunderstorm warning, and the recent alerts." },
     ],
