@@ -125,7 +125,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 ### M15 Depth ✅ (P2)
 `docs/mockups/depth.html` is the prototype these changes came from.
 - Page tones: the page is darker than the cards, so the cards come forward.
-- Now: a layered sky for the current condition behind the temperature, with small movement on scroll, place swipe and tilt; the forecast is a sheet that slides over it.
+- Now: a layered sky for the current condition behind the temperature, with small movement on scroll, place swipe and tilt; the forecast is a sheet that slides over it. The sky caches cloud edges and shadows, and the sheet limits shadow drawing to its top edge.
 - The picked hour lifts 4 dp; the Now card label follows its point on the chart.
 - "Good time outside" has one short line, and List and Hourly are icons.
 - Page titles are bold.
