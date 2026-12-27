@@ -17,9 +17,6 @@ import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
 import android.view.accessibility.AccessibilityManager
 import app.lightsky.work.NeedsDailyWork
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.State
 import androidx.compose.material3.ripple
@@ -44,10 +41,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -649,26 +644,8 @@ private fun FloatingNavBar(
         collapsedShadowElevation = 0.dp,
     ) {
         for ((key, label, icon) in tabs) {
-            TabVisibility(selected == key || !compact) { TabChip(selected == key, compact, label, icon) { onSelect(key) } }
+            ExpandAndFade(selected == key || !compact) { TabChip(selected == key, compact, label, icon) { onSelect(key) } }
         }
-    }
-}
-
-@Composable
-private fun TabVisibility(visible: Boolean, content: @Composable () -> Unit) {
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    AnimatedVisibility(
-        visible,
-        enter = expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-        exit = shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-    ) {
-        val opacity = transition.animateFloat(transitionSpec = { effects }, label = "tab fade") {
-            if (it == EnterExitState.Visible) 1f else 0f
-        }
-        Box(Modifier.graphicsLayer {
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-            alpha = opacity.value
-        }) { content() }
     }
 }
 
@@ -703,7 +680,7 @@ private fun TabContent(labelled: Boolean, label: String, icon: @Composable () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides content) { icon() }
-        TabVisibility(labelled) {
+        ExpandAndFade(labelled) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelLargeEmphasized,

@@ -108,7 +108,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### M13 Interface update 2 ✅ (P2)
 `docs/mockups/interactive.html` is the prototype these changes came from.
-- Now: an official warning under the temperature, a compact header on scroll, a 24-hour strip with a day label and sun times, a wind direction dial.
+- Now: an official warning under the temperature, a compact header on scroll, a 24-hour strip with a day label and sun times, a wind direction dial. The header fades in place and the strip stops without stretching at either end.
 - Day: a chart metric (temperature, wind, UV), swipe between days, tiles with the hour of each peak and one Daylight tile, a confidence meter.
 - Radar: a rain arrival chip, the forecast part marked on the timeline, a full map on tap, legend values.
 - Alerts: a card when notifications are blocked, an all-clear card, recent alerts above the switches, a time for the daily summary.

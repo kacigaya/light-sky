@@ -119,18 +119,14 @@ import app.lightsky.domain.place
 import app.lightsky.domain.alertSeverity
 import app.lightsky.domain.dayForecast
 import app.lightsky.domain.weatherAlert
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -216,11 +212,7 @@ fun NowScreen(
                 },
                 actions = {
                     val current = state.forecast?.current
-                    AnimatedVisibility(
-                        compact && current != null,
-                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                    ) {
+                    ExpandAndFade(compact && current != null) {
                         if (current != null) {
                             Row(
                                 Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) {},
@@ -352,6 +344,7 @@ private fun ForecastList(
                 Modifier.padding(bottom = 8.dp).graphicsLayer {
                     val scroll = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
                     if (moving) translationY = scroll * HeroHold
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                     alpha = 1f - ((scroll - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
                 },
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -505,6 +498,7 @@ private fun HourlyStrip(hours: List<hourForecast>, forecast: forecast, settings:
         val now = stringResource(R.string.now)
         val canPick = hours.any(::HasDetails)
         LazyRow(
+            overscrollEffect = null,
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
