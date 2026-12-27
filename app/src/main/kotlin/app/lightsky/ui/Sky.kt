@@ -14,17 +14,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -32,17 +36,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.lightsky.domain.skyCondition
+import kotlin.math.ceil
 import kotlinx.coroutines.flow.collectLatest
 
 private val SkyMargin = 80.dp
 private val SheetRadius = 36.dp
 private val SheetFlattens = 60.dp
+private val SheetStretch = 40.dp
 val SheetLead = 16.dp
 val ForecastSpacing = 24.dp
 private val ShadeStep = 0.8.dp
 private const val ShadeSteps = 8
 private const val ShadeAlpha = 0.016f
 private const val BankPeriod = 480
+private const val EdgeOverlapPx = 2
 private const val StreakTile = 240f
 private const val StreakSlant = 0.25f
 
@@ -102,13 +109,31 @@ private val RainLayers = listOf(rainLayer(26, 14f, 1.6f, 0.3f, 1.5f, 4f), rainLa
 
 private val Stars = listOf(70 to 118, 150 to 82, 262 to 176, 286 to 70, 330 to 128, 440 to 92, 210 to 116, 52 to 60)
 
-private fun BankPath(width: Float, height: Float, unit: Float, margin: Float, bumps: List<Triple<Int, Int, Int>>) = Path().apply {
-    addRect(Rect(-margin, 0f, width + margin, height))
-    var tile = 0f
-    while (tile < width + 2 * margin) {
-        bumps.forEach { (x, radius, drop) -> addOval(Rect(Offset(tile - margin + x * unit, drop * unit), radius * unit)) }
-        tile += BankPeriod * unit
+private fun CacheDrawScope.BankEdge(bank: cloudBank, color: Color, shade: Color): ImageBitmap {
+    val unit = 1.dp.toPx()
+    val margin = SkyMargin.toPx()
+    val width = size.width
+    val height = ceil(bank.bumps.maxOf { (_, radius, drop) -> radius - drop } * unit + ShadeSteps * ShadeStep.toPx())
+    val path = Path().apply {
+        addRect(Rect(-margin, 0f, width + margin, ShadeSteps * ShadeStep.toPx() + EdgeOverlapPx))
+        var tile = 0f
+        while (tile < width + 2 * margin) {
+            bank.bumps.forEach { (x, radius, drop) -> addOval(Rect(Offset(tile - margin + x * unit, drop * unit), radius * unit)) }
+            tile += BankPeriod * unit
+        }
     }
+    return EdgeImage(width + 2 * margin, height) {
+        translate(margin, height) {
+            DrawShade(shade) { drawPath(path, it) }
+            drawPath(path, color)
+        }
+    }
+}
+
+private fun CacheDrawScope.EdgeImage(width: Float, height: Float, draw: DrawScope.() -> Unit): ImageBitmap {
+    val image = ImageBitmap(ceil(width).toInt().coerceAtLeast(1), ceil(height).toInt() + EdgeOverlapPx)
+    CanvasDrawScope().draw(this, layoutDirection, Canvas(image), Size(image.width.toFloat(), image.height.toFloat()), draw)
+    return image
 }
 
 fun LazyListState.SheetTop(lead: Float): Float {
@@ -125,18 +150,35 @@ private fun DrawScope.DrawShade(color: Color, draw: DrawScope.(Color) -> Unit) {
     for (index in ShadeSteps downTo 1) translate(top = -index * ShadeStep.toPx()) { draw(color.copy(alpha = ShadeAlpha)) }
 }
 
-fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Modifier = drawBehind {
+private fun DrawScope.SheetEdge(color: Color, shade: Color, radius: Float) {
+    val corner = CornerRadius(radius)
+    val area = Size(size.width, 2 * radius + ShadeSteps * ShadeStep.toPx() + EdgeOverlapPx)
+    DrawShade(shade) { drawRoundRect(it, Offset.Zero, area, corner) }
+    drawRoundRect(color, Offset.Zero, area, corner)
+}
+
+fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Modifier = drawWithCache {
     val lead = SheetLead.toPx()
-    val top = list.SheetTop(lead)
-    if (top <= 0f) return@drawBehind
-    val radius = CornerRadius(minOf(1f, top / SheetFlattens.toPx()) * SheetRadius.toPx())
-    val area = Size(size.width, size.height + list.layoutInfo.viewportSize.height + lead)
-    DrawShade(shade) { drawRoundRect(it, Offset(0f, -lead), area, radius) }
-    drawRoundRect(color, Offset(0f, -lead), area, radius)
+    val radius = SheetRadius.toPx()
+    val shadow = ceil(ShadeSteps * ShadeStep.toPx())
+    val edge = EdgeImage(size.width, shadow + radius) {
+        translate(top = shadow) { SheetEdge(color, shade, radius) }
+    }
+    onDrawBehind {
+        val top = list.SheetTop(lead)
+        if (top <= 0f) return@onDrawBehind
+        val corner = minOf(1f, top / SheetFlattens.toPx()) * radius
+        if (corner == radius) {
+            drawImage(edge, Offset(0f, -lead - shadow))
+        } else {
+            translate(top = -lead) { SheetEdge(color, shade, corner) }
+        }
+        drawRect(color, Offset(0f, corner - lead), Size(size.width, size.height + list.layoutInfo.viewportSize.height))
+    }
 }
 
 @Composable
-fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: Dp, moving: Boolean, drift: () -> Offset, modifier: Modifier = Modifier) {
+fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: Dp, moving: Boolean, drift: () -> Offset, swiping: () -> Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val tones = remember(scheme, condition, isDay) { SkyTones(scheme, condition, isDay) }
     val wet = condition in WetSky
@@ -154,34 +196,40 @@ fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: D
         modifier.fillMaxSize().drawWithCache {
             val unit = 1.dp.toPx()
             val margin = SkyMargin.toPx()
-            val banks = Banks.map { BankPath(size.width, size.height, unit, margin, it.bumps) }
+            val colors = listOf(tones.far, tones.middle, tones.near)
+            val banks = Banks.mapIndexed { index, bank -> BankEdge(bank, colors[index], scheme.scrim) }
             onDrawBehind {
                 val info = list.layoutInfo
                 val hero = info.visibleItemsInfo.firstOrNull { it.index == 0 } ?: return@onDrawBehind
                 val lead = SheetLead.toPx()
-                if (list.SheetTop(lead) <= 0f) return@onDrawBehind
+                val top = list.SheetTop(lead)
+                if (top <= 0f) return@onDrawBehind
                 val horizon = listTop.toPx() - info.viewportStartOffset + hero.size + ForecastSpacing.toPx() - lead
                 val scroll = if (moving) -hero.offset.toFloat() else 0f
                 val lean = drift()
                 val mirror = layoutDirection == LayoutDirection.Rtl
                 val across = { x: Float -> if (mirror) size.width - x else x }
-                drawRect(Brush.verticalGradient(listOf(tones.top, tones.low), 0f, horizon), size = Size(size.width, horizon + SheetRadius.toPx()))
-                if (condition in OpenSky) {
-                    val center = Offset(across(size.width - 76 * unit), horizon - 90 * unit)
-                    listOf(Triple(190f, 0.3f, 1f), Triple(136f, 0.45f, 3f), Triple(88f, if (isDay) 0.85f else 0.6f, 5f)).forEachIndexed { index, (radius, alpha, depth) ->
-                        drawCircle(if (index == 0) tones.halo else tones.glow, radius * unit, center - lean * (depth * unit), alpha)
+                val bottom = if (swiping()) size.height else minOf(size.height, listTop.toPx() + top + (SheetRadius + SheetStretch).toPx())
+                clipRect(bottom = bottom) {
+                    drawRect(Brush.verticalGradient(listOf(tones.top, tones.low), 0f, horizon), size = Size(size.width, horizon + SheetRadius.toPx()))
+                    if (condition in OpenSky) {
+                        val center = Offset(across(size.width - 76 * unit), horizon - 90 * unit)
+                        listOf(Triple(190f, 0.3f, 1f), Triple(136f, 0.45f, 3f), Triple(88f, if (isDay) 0.85f else 0.6f, 5f)).forEachIndexed { index, (radius, alpha, depth) ->
+                            drawCircle(if (index == 0) tones.halo else tones.glow, radius * unit, center - lean * (depth * unit), alpha)
+                        }
                     }
-                }
-                if (!isDay) Stars.forEachIndexed { index, (x, y) ->
-                    drawCircle(tones.star, (if (index % 3 == 0) 2.2f else 1.4f) * unit, Offset(across(x * unit), y * unit) - lean * (2 * unit))
-                }
-                Banks.forEachIndexed { index, bank ->
-                    val y = horizon + (bank.rise + if (condition == skyCondition.Clear) bank.clearDrop else 0f) * unit - scroll * bank.hold
-                    translate(-lean.x * bank.depth * unit, y - lean.y * bank.depth * unit / 2) {
-                        DrawShade(scheme.scrim) { drawPath(banks[index], it) }
-                        drawPath(banks[index], listOf(tones.far, tones.middle, tones.near)[index])
+                    if (!isDay) Stars.forEachIndexed { index, (x, y) ->
+                        drawCircle(tones.star, (if (index % 3 == 0) 2.2f else 1.4f) * unit, Offset(across(x * unit), y * unit) - lean * (2 * unit))
                     }
-                    if (wet) RainLayers.getOrNull(index)?.let { DrawRain(it, tones.rain, fall, horizon, unit, lean, across) }
+                    Banks.forEachIndexed { index, bank ->
+                        val y = horizon + (bank.rise + if (condition == skyCondition.Clear) bank.clearDrop else 0f) * unit - scroll * bank.hold
+                        translate(-lean.x * bank.depth * unit, y - lean.y * bank.depth * unit / 2) {
+                            val edge = banks[index]
+                            drawRect(colors[index], Offset(-margin, 0f), Size(size.width + 2 * margin, size.height))
+                            drawImage(edge, Offset(-margin, EdgeOverlapPx - edge.height.toFloat()))
+                        }
+                        if (wet) RainLayers.getOrNull(index)?.let { DrawRain(it, tones.rain, fall, horizon, unit, lean, across) }
+                    }
                 }
             }
         },

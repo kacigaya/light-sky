@@ -31,6 +31,12 @@ import kotlin.math.roundToInt
 import app.lightsky.domain.temperatureUnit
 import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.stateDescription
@@ -100,6 +106,24 @@ fun ConditionIcon(condition: skyCondition, isDay: Boolean = true) = when (condit
     skyCondition.Snow -> R.drawable.ic_snow
     skyCondition.Sleet -> R.drawable.ic_sleet
     skyCondition.Storm -> R.drawable.ic_storm
+}
+
+@Composable
+internal fun ExpandAndFade(visible: Boolean, content: @Composable () -> Unit) {
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    AnimatedVisibility(
+        visible,
+        enter = expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+        exit = shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+    ) {
+        val opacity = transition.animateFloat(transitionSpec = { effects }, label = "content fade") {
+            if (it == EnterExitState.Visible) 1f else 0f
+        }
+        Box(Modifier.graphicsLayer {
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+            alpha = opacity.value
+        }) { content() }
+    }
 }
 
 @Composable

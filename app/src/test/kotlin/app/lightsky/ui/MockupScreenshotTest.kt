@@ -174,6 +174,11 @@ class mockupScreenshotTest {
     })
 
     @Test
+    fun NowFadingLight() = Capture("now-fading-light", NowTab, state = Under(skyCondition.PartlyCloudy, isDay = true), before = {
+        compose.onRoot().performTouchInput { swipe(Offset(centerX, height * 0.7f), Offset(centerX, height * 0.7f - 120.dp.toPx()), durationMillis = 1000) }
+    })
+
+    @Test
     fun NowDark() = Capture("now-dark", NowTab, dark = true)
 
     @Test

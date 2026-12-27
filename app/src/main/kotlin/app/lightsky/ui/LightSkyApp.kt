@@ -17,7 +17,6 @@ import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
 import android.view.accessibility.AccessibilityManager
 import app.lightsky.work.NeedsDailyWork
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.State
 import androidx.compose.material3.ripple
@@ -42,10 +41,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -634,7 +631,6 @@ private fun FloatingNavBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier
@@ -648,18 +644,13 @@ private fun FloatingNavBar(
         collapsedShadowElevation = 0.dp,
     ) {
         for ((key, label, icon) in tabs) {
-            AnimatedVisibility(
-                selected == key || !compact,
-                enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-            ) { TabChip(selected == key, compact, label, icon) { onSelect(key) } }
+            ExpandAndFade(selected == key || !compact) { TabChip(selected == key, compact, label, icon) { onSelect(key) } }
         }
     }
 }
 
 @Composable
 private fun TabChip(on: Boolean, compact: Boolean, label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val scheme = MaterialTheme.colorScheme
     val padding = animateDpAsState(if (on && !compact) 20.dp else 12.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tab padding")
     val container = animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
@@ -674,12 +665,12 @@ private fun TabChip(on: Boolean, compact: Boolean, label: String, icon: @Composa
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().clip(CircleShape).drawBehind { drawRect(container.value) }.indication(press, ripple()))
-        TabContent(on && !compact, label, icon, padding, content, effects)
+        TabContent(on && !compact, label, icon, padding, content)
     }
 }
 
 @Composable
-private fun TabContent(labelled: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color, effects: FiniteAnimationSpec<Float>) {
+private fun TabContent(labelled: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color) {
     Row(
         Modifier.fillMaxHeight().layout { measurable, constraints ->
             val side = padding.value.roundToPx()
@@ -689,11 +680,7 @@ private fun TabContent(labelled: Boolean, label: String, icon: @Composable () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides content) { icon() }
-        AnimatedVisibility(
-            labelled,
-            enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-            exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-        ) {
+        ExpandAndFade(labelled) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelLargeEmphasized,

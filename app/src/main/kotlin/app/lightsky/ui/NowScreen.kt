@@ -106,6 +106,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
@@ -119,18 +120,14 @@ import app.lightsky.domain.place
 import app.lightsky.domain.alertSeverity
 import app.lightsky.domain.dayForecast
 import app.lightsky.domain.weatherAlert
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -216,11 +213,7 @@ fun NowScreen(
                 },
                 actions = {
                     val current = state.forecast?.current
-                    AnimatedVisibility(
-                        compact && current != null,
-                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                    ) {
+                    ExpandAndFade(compact && current != null) {
                         if (current != null) {
                             Row(
                                 Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) {},
@@ -248,7 +241,7 @@ fun NowScreen(
     ) { padding ->
         val forecast = state.forecast
         val refresh = rememberPullToRefreshState()
-        if (forecast != null) Sky(forecast.current.condition, forecast.current.isDay, list, padding.calculateTopPadding(), moving, drift)
+        if (forecast != null) Sky(forecast.current.condition, forecast.current.isDay, list, padding.calculateTopPadding(), moving, drift, swiping = { shift.value != 0f })
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = {
@@ -282,6 +275,10 @@ private val HeroFades = 70.dp
 private val HeroFadeLength = 80.dp
 private val HeroLean = 8.dp
 private const val HeroHold = 0.55f
+
+private fun LazyListState.HeroScroll() = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else 0f
+
+private fun Density.HeroOpacity(list: LazyListState) = 1f - ((list.HeroScroll() - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
 
 @Composable
 fun ErrorState(
@@ -350,14 +347,14 @@ private fun ForecastList(
         item {
             Column(
                 Modifier.padding(bottom = 8.dp).graphicsLayer {
-                    val scroll = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
-                    if (moving) translationY = scroll * HeroHold
-                    alpha = 1f - ((scroll - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
+                    if (moving) translationY = list.HeroScroll() * HeroHold
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    alpha = HeroOpacity(list)
                 },
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (places > 1) PlaceDots(places, placeIndex, onStep, gutter.padding(horizontal = 8.dp))
-                CurrentConditions(forecast, state.settings, drift, gutter.padding(horizontal = 8.dp))
+                CurrentConditions(forecast, state.settings, list, drift, gutter.padding(horizontal = 8.dp))
             }
         }
         item {
@@ -388,7 +385,7 @@ private fun ForecastList(
 }
 
 @Composable
-private fun CurrentConditions(forecast: forecast, settings: appSettings, drift: () -> Offset, modifier: Modifier = Modifier) {
+private fun CurrentConditions(forecast: forecast, settings: appSettings, list: LazyListState, drift: () -> Offset, modifier: Modifier = Modifier) {
     val current = forecast.current
     val today = forecast.daily.firstOrNull()
     val unit = settings.temperature
@@ -429,6 +426,7 @@ private fun CurrentConditions(forecast: forecast, settings: appSettings, drift: 
                 val lean = drift()
                 translationX = -lean.x * HeroLean.toPx()
                 translationY = -lean.y * HeroLean.toPx() / 2
+                if (HeroOpacity(list) < 1f) compositingStrategy = CompositingStrategy.Offscreen
             },
         )
     }
@@ -505,6 +503,7 @@ private fun HourlyStrip(hours: List<hourForecast>, forecast: forecast, settings:
         val now = stringResource(R.string.now)
         val canPick = hours.any(::HasDetails)
         LazyRow(
+            overscrollEffect = null,
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,

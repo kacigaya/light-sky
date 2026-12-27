@@ -108,7 +108,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### M13 Interface update 2 ✅ (P2)
 `docs/mockups/interactive.html` is the prototype these changes came from.
-- Now: an official warning under the temperature, a compact header on scroll, a 24-hour strip with a day label and sun times, a wind direction dial.
+- Now: an official warning under the temperature, a compact header on scroll, a 24-hour strip with a day label and sun times, a wind direction dial. The header fades in place and the strip stops without stretching at either end.
 - Day: a chart metric (temperature, wind, UV), swipe between days, tiles with the hour of each peak and one Daylight tile, a confidence meter.
 - Radar: a rain arrival chip, the forecast part marked on the timeline, a full map on tap, legend values.
 - Alerts: a card when notifications are blocked, an all-clear card, recent alerts above the switches, a time for the daily summary.
@@ -125,11 +125,11 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 ### M15 Depth ✅ (P2)
 `docs/mockups/depth.html` is the prototype these changes came from.
 - Page tones: the page is darker than the cards, so the cards come forward.
-- Now: a layered sky for the current condition behind the temperature, with small movement on scroll, place swipe and tilt; the forecast is a sheet that slides over it.
+- Now: a layered sky for the current condition behind the temperature, with small movement on scroll, place swipe and tilt; the forecast is a sheet that slides over it. The sky caches cloud edges and shadows, and the sheet reuses its rounded edge and shadow until the corners flatten.
 - The picked hour lifts 4 dp; the Now card label follows its point on the chart.
 - "Good time outside" has one short line, and List and Hourly are icons.
 - Page titles are bold.
-- The floating bar from muzik: brighter, with a fade behind it. It shrinks to the current tab on scroll down.
+- The floating bar from muzik: brighter, with a fade behind it. It shrinks to the current tab on scroll down. The icons and labels fade without separate offscreen buffers.
 - A day opens from its row and returns to it, and the page steps back behind the place and tile sheets.
 
 ### M16 Updates inside the app ✅ (P2)
