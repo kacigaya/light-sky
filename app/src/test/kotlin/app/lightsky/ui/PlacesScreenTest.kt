@@ -70,13 +70,13 @@ class placesScreenTest {
         compose.mainClock.autoAdvance = false
         compose.onNode(hasSetTextAction()).performTextInput("P")
         repeat(10) {
-            compose.onNodeWithText("No matches").assertDoesNotExist()
+            compose.onNodeWithText("No matches yet").assertDoesNotExist()
             compose.mainClock.advanceTimeByFrame()
         }
         compose.onNodeWithText("Results").assertExists()
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(1, searches)
-        compose.onNodeWithText("No matches").assertExists()
+        compose.onNodeWithText("No matches yet").assertExists()
     }
 }
