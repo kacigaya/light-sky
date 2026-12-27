@@ -78,6 +78,7 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
+                it.maxHeapSize = "2g"
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 val record = providers.gradleProperty("roborazzi.test.record").getOrElse("false")
                 it.systemProperty("roborazzi.test.record", record)

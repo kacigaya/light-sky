@@ -314,6 +314,16 @@ const interface_ = {
     const lowest = line(3.4, 16.6, 12, 21.4, 20.6, 16.6);
     return { ink: union(outline(top), outline(lower), outline(lowest)), tone: inside(top) };
   },
+  list() {
+    const dots = [6, 12, 18].map((y) => circle(4.2, y, Wu * 0.62));
+    return { ink: union(...[6, 12, 18].map((y) => outline(line(9, y, 20, y))), ...dots), tone: null };
+  },
+  chart() {
+    const curve = "M3.4 14.4C7.4 14.4 7.4 6 11.6 6S16 12 20.6 8.6";
+    const area = svgPath(`${curve}V20H3.4Z`);
+    const all = union(outline(svgPath(curve)), outline(line(3.4, 20, 20.6, 20)));
+    return { ink: all, tone: minus(area, all) };
+  },
   open() {
     const box = svgPath("M11 4.6H8A3.4 3.4 0 0 0 4.6 8V16A3.4 3.4 0 0 0 8 19.4H16A3.4 3.4 0 0 0 19.4 16V13");
     return { ink: ink(box, line(11.8, 12.2, 19.4, 4.6), line(14, 4.6, 19.4, 4.6, 19.4, 10)), tone: null };

@@ -1,5 +1,10 @@
 package app.lightsky.ui
 
+import org.junit.Assert.assertFalse
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.geometry.Offset
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.Role
@@ -118,6 +123,26 @@ class navigationTest {
     private fun SemanticsNodeInteraction.performCustomAction(label: String) {
         val action = fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }
         compose.runOnIdle { action.action() }
+    }
+
+    @Test
+    fun ScrollingDownLeavesTheCurrentTabAndATapBringsTheOthersBack() {
+        val backStack = Show()
+        compose.onRoot().performTouchInput { swipe(Offset(centerX, height * 0.7f), Offset(centerX, height * 0.3f), durationMillis = 400) }
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodes(isTab).fetchSemanticsNodes().size)
+        Tab("Now. Show all tabs").performClick()
+        compose.waitForIdle()
+        assertEquals(3, compose.onAllNodes(isTab).fetchSemanticsNodes().size)
+        assertEquals(listOf<NavKey>(homeKey), backStack.toList())
+    }
+
+    @Test
+    fun BarFollowsTheScrollDirection() {
+        assertTrue(DockAfterScroll(docked = false, consumed = -20f, available = 0f))
+        assertTrue(DockAfterScroll(docked = true, consumed = -2f, available = 0f))
+        assertFalse(DockAfterScroll(docked = true, consumed = 20f, available = 0f))
+        assertFalse(DockAfterScroll(docked = true, consumed = 0f, available = 20f))
     }
 
     @Test

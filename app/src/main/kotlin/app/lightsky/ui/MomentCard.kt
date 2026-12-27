@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import app.lightsky.domain.LikelyRainPercent
@@ -78,6 +80,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val MomentChartHeight = 64.dp
+private val ReadoutGap = 16.dp
 private val MomentIcons = listOf(
     momentCard.Rain to (R.drawable.ic_umbrella to R.string.layer_rain),
     momentCard.Uv to (R.drawable.ic_sun to R.string.uv_index),
@@ -328,7 +331,7 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
         maxOf(48.dp, type.labelLarge.lineHeight.toDp()) + type.headlineSmallEmphasized.lineHeight.toDp() * titleLines +
             type.labelLarge.lineHeight.toDp() + 12.dp + MomentChartHeight + type.labelMedium.lineHeight.toDp() + 8.dp * 3 + 28.dp
     }
-    Surface(modifier = modifier.fillMaxWidth().heightIn(min = height), shape = MaterialTheme.shapes.extraLargeIncreased, color = container, contentColor = content) {
+    Surface(modifier = modifier.fillMaxWidth().heightIn(min = height), shape = MaterialTheme.shapes.extraLargeIncreased, color = container, contentColor = content, shadowElevation = 1.dp) {
         Column(Modifier.padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(chart.label, Modifier.weight(1f), style = type.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -354,7 +357,11 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
             }
             Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(chart.title, style = type.headlineSmallEmphasized, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
-                if (chart.steps > 0) Readout(value, picked != null, onReset = { picked = null })
+                if (chart.steps > 0) {
+                    val point = animateFloatAsState(chart.place(at), MaterialTheme.motionScheme.fastEffectsSpec(), label = "point")
+                    val lift by animateDpAsState(if (picked != null) 3.dp else 1.dp, MaterialTheme.motionScheme.fastEffectsSpec(), label = "lift")
+                    Readout(value, picked != null, onReset = { picked = null }, Modifier.CenterOn { point.value }, elevation = lift)
+                }
                 Canvas(
                     Modifier
                         .fillMaxWidth()
@@ -389,7 +396,7 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                         }
                     }
                     if (chart.steps > 0) {
-                        DrawCursor(width * chart.place(at), size.height * (1f - chart.level(at)), 0f, size.height, content, container, picked != null)
+                        DrawCursor(width * chart.place(at), size.height * (1f - chart.level(at)), -ReadoutGap.toPx(), size.height, content, container, picked != null)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

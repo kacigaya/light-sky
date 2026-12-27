@@ -148,8 +148,9 @@ fun AlertsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.alerts)) },
+                title = { PageTitle(stringResource(R.string.alerts)) },
                 subtitle = { Text(placeTitle) },
+                colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = scheme.surface),
                 scrollBehavior = scrollBehavior,
             )
         },

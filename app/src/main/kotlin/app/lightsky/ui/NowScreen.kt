@@ -2,6 +2,9 @@
 
 package app.lightsky.ui
 
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.animateColorAsState
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -174,13 +177,23 @@ fun NowScreen(
     var placeSheet by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val list = rememberLazyListState()
-    val compact by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    val density = LocalDensity.current
+    val compact by remember(density) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > with(density) { CompactAfter.toPx() } } }
+    val covered by remember(density) { derivedStateOf { list.SheetTop(with(density) { SheetLead.toPx() }) <= 0f } }
+    val scheme = MaterialTheme.colorScheme
+    val header by animateColorAsState(scheme.surface.copy(alpha = if (covered || state.forecast == null) 1f else 0f), MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val moving = rememberMotion()
+    val tilt = rememberTilt(moving && !covered && state.forecast != null)
+    val shift = remember { Animatable(0f) }
+    val reach = with(density) { SwipeThreshold.toPx() }
+    val drift = { tilt().let { Offset((it.x - if (moving) shift.value / reach else 0f).coerceIn(-1f, 1f), it.y) } }
     if (placeSheet) PlaceSheet(state.settings, onChoose, onSearch, onDismiss = { placeSheet = false })
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = header),
                 title = {
                     Row(
                         Modifier.clip(MaterialTheme.shapes.large).clickable(onClickLabel = stringResource(R.string.places), role = Role.Button) { placeSheet = true }.padding(end = 4.dp),
@@ -190,7 +203,7 @@ fun NowScreen(
                         if (state.place?.isDeviceLocation != false) {
                             Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = stringResource(R.string.current_location), Modifier.size(20.dp))
                         }
-                        Text(state.place?.name ?: stringResource(R.string.current_location), Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        PageTitle(state.place?.name ?: stringResource(R.string.current_location), Modifier.weight(1f, fill = false))
                         Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.size(20.dp))
                     }
                 },
@@ -235,6 +248,7 @@ fun NowScreen(
     ) { padding ->
         val forecast = state.forecast
         val refresh = rememberPullToRefreshState()
+        if (forecast != null) Sky(forecast.current.condition, forecast.current.isDay, list, padding.calculateTopPadding(), moving, drift)
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = {
@@ -252,8 +266,8 @@ fun NowScreen(
             },
         ) {
             when {
-                forecast != null -> PlaceSwipe(state.settings, state.place, onChoose) { places, index, step ->
-                    ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert, places, index, step, onTiles, onActivity, onWeekHourly)
+                forecast != null -> PlaceSwipe(state.settings, state.place, shift, onChoose) { places, index, step ->
+                    ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert, places, index, step, onTiles, onActivity, onWeekHourly, moving, drift)
                 }
                 state.error != null && needsLocation -> ErrorState(stringResource(state.error), onAllowLocation, stringResource(R.string.allow_location), stringResource(R.string.choose_place), onSearch)
                 state.error != null -> ErrorState(stringResource(state.error), onRefresh, secondaryLabel = stringResource(R.string.choose_place), onSecondary = onSearch)
@@ -262,6 +276,12 @@ fun NowScreen(
         }
     }
 }
+
+private val CompactAfter = 60.dp
+private val HeroFades = 70.dp
+private val HeroFadeLength = 80.dp
+private val HeroLean = 8.dp
+private const val HeroHold = 0.55f
 
 @Composable
 fun ErrorState(
@@ -308,7 +328,10 @@ private fun ForecastList(
     onTiles: (List<tileSetting>) -> Unit,
     onActivity: (outsideActivity) -> Unit,
     onWeekHourly: (Boolean) -> Unit,
+    moving: Boolean,
+    drift: () -> Offset,
 ) {
+    val scheme = MaterialTheme.colorScheme
     var editing by rememberSaveable { mutableStateOf(false) }
     if (editing) TileEditor(state.settings.tiles, onTiles, onDismiss = { editing = false })
     val gutter = Modifier.padding(horizontal = 16.dp)
@@ -319,18 +342,30 @@ private fun ForecastList(
     val air = state.air?.let { AirQualityAt(it, hour?.time ?: forecast.current.time) }
     val warning = alerts.maxByOrNull { if (it.severity == alertSeverity.Unknown) -1 else it.severity.ordinal }
     LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         state = list,
         contentPadding = PaddingValues(top = 8.dp, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(ForecastSpacing),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier.padding(bottom = 8.dp).graphicsLayer {
+                    val scroll = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
+                    if (moving) translationY = scroll * HeroHold
+                    alpha = 1f - ((scroll - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
+                },
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 if (places > 1) PlaceDots(places, placeIndex, onStep, gutter.padding(horizontal = 8.dp))
-                CurrentConditions(forecast, state.settings, gutter.padding(horizontal = 8.dp))
-                warning?.let { WarningBar(it, ZoneId.systemDefault(), is24Hour, { onOpenAlert(it) }, gutter) }
+                CurrentConditions(forecast, state.settings, drift, gutter.padding(horizontal = 8.dp))
             }
         }
-        item { MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter) }
+        item {
+            Column(Modifier.fillMaxWidth().ForecastSheet(list, scheme.surface, scheme.scrim), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                warning?.let { WarningBar(it, ZoneId.systemDefault(), is24Hour, { onOpenAlert(it) }, gutter) }
+                MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter)
+            }
+        }
         if (hours.isNotEmpty()) item { HourlyStrip(hours, forecast, state.settings, is24Hour, picked, onSelect = {
                 if (it != picked) haptics.Tick()
                 picked = it
@@ -353,7 +388,7 @@ private fun ForecastList(
 }
 
 @Composable
-private fun CurrentConditions(forecast: forecast, settings: appSettings, modifier: Modifier = Modifier) {
+private fun CurrentConditions(forecast: forecast, settings: appSettings, drift: () -> Offset, modifier: Modifier = Modifier) {
     val current = forecast.current
     val today = forecast.daily.firstOrNull()
     val unit = settings.temperature
@@ -387,7 +422,15 @@ private fun CurrentConditions(forecast: forecast, settings: appSettings, modifie
                 }
             }
         }
-        HeroIcon(current.condition, current.isDay, Modifier.size(120.dp))
+        HeroIcon(
+            current.condition,
+            current.isDay,
+            Modifier.size(120.dp).graphicsLayer {
+                val lean = drift()
+                translationX = -lean.x * HeroLean.toPx()
+                translationY = -lean.y * HeroLean.toPx() / 2
+            },
+        )
     }
 }
 
@@ -510,6 +553,9 @@ private fun HourChip(hour: hourForecast, label: String, settings: appSettings, c
     val scheme = MaterialTheme.colorScheme
     val shape = if (current) CircleShape else MaterialTheme.shapes.largeIncreased
     val color = if (current) scheme.primary else scheme.surfaceContainer
+    val lift by animateFloatAsState(if (current) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "lift")
+    val raised = Modifier.graphicsLayer { translationY = -4.dp.toPx() * lift }
+    val elevation = 3.dp * lift.coerceAtLeast(0f)
     val content = @Composable {
         Column(
             Modifier.widthIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 20.dp),
@@ -535,11 +581,13 @@ private fun HourChip(hour: hourForecast, label: String, settings: appSettings, c
         }
     }
     if (onClick == null) {
-        Surface(modifier = Modifier.semantics(mergeDescendants = true) {}, shape = shape, color = color, content = content)
+        Surface(modifier = raised.semantics(mergeDescendants = true) {}, shape = shape, color = color, shadowElevation = elevation, content = content)
     } else {
-        Surface(selected = current, onClick = onClick, modifier = Modifier.semantics { role = Role.RadioButton }, shape = shape, color = color, content = content)
+        Surface(selected = current, onClick = onClick, modifier = raised.semantics { role = Role.RadioButton }, shape = shape, color = color, shadowElevation = elevation, content = content)
     }
 }
+
+private val TileDial = 32.dp
 
 data class detail(val icon: Int, val label: String, val value: String, val note: String, val windFrom: Int? = null, val extra: (@Composable (Modifier) -> Unit)? = null, val footer: (@Composable () -> Unit)? = null)
 
@@ -560,8 +608,8 @@ fun DetailTile(detail: detail, modifier: Modifier = Modifier) {
                 Text(detail.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 detail.footer?.invoke()
             }
-            detail.windFrom?.let { WindDial(it, Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp)) }
-            detail.extra?.invoke(Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp))
+            detail.windFrom?.let { WindDial(it, Modifier.align(Alignment.TopEnd).padding(8.dp).size(TileDial)) }
+            detail.extra?.invoke(Modifier.align(Alignment.TopEnd).padding(8.dp).size(TileDial))
         }
     }
 }
@@ -609,6 +657,7 @@ private fun WeekList(
     val weekHigh = days.maxOf { it.maxC }
     val res = LocalResources.current
     val hourly = settings.weekHourly && forecast.hourly.size > 24
+    val morph = LocalDayMorph.current
     val count = if (hourly) WeekDays.coerceAtMost(days.size) else days.size
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -619,14 +668,18 @@ private fun WeekList(
                 onSelect = { onWeekHourly(it == 1) },
                 description = stringResource(R.string.forecast_view),
                 modifier = Modifier.width(WeekToggleWidth),
-                iconsWidth = Dp.Infinity,
+                iconsOnly = true,
             )
         }
         if (hourly) WeekChart(forecast, settings, alerts, is24Hour, onOpenDay)
         else Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             days.forEachIndexed { index, day ->
                 SegmentedListItem(
-                    onClick = { onOpenDay(day.date) },
+                    onClick = {
+                        morph?.Open(day.date)
+                        onOpenDay(day.date)
+                    },
+                    modifier = Modifier.DayOrigin(morph, day.date),
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = days.size),
                     colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = {
@@ -664,8 +717,8 @@ private fun WeekList(
     }
 }
 
-private val WeekViews = listOf(R.string.view_list to R.drawable.ic_layers, R.string.view_hourly to R.drawable.ic_clock)
-private val WeekToggleWidth = 196.dp
+private val WeekViews = listOf(R.string.view_list to R.drawable.ic_list, R.string.view_hourly to R.drawable.ic_chart)
+private val WeekToggleWidth = 112.dp
 
 @Composable
 private fun PlaceDots(count: Int, index: Int, onStep: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -687,11 +740,10 @@ private fun PlaceDots(count: Int, index: Int, onStep: (Int) -> Unit, modifier: M
 }
 
 @Composable
-private fun PlaceSwipe(settings: appSettings, selected: place?, onChoose: (place?) -> Unit, content: @Composable (Int, Int, (Int) -> Unit) -> Unit) {
+private fun PlaceSwipe(settings: appSettings, selected: place?, shift: Animatable<Float, AnimationVector1D>, onChoose: (place?) -> Unit, content: @Composable (Int, Int, (Int) -> Unit) -> Unit) {
     val places = remember(settings.savedPlaces) { listOf<place?>(null) + settings.savedPlaces.filter { !it.isDeviceLocation } }
     val index = places.indexOf(selected).coerceAtLeast(0)
     val haptics = LocalHapticFeedback.current
-    val shift = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val threshold = with(LocalDensity.current) { SwipeThreshold.toPx() }
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()

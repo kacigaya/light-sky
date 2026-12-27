@@ -88,12 +88,17 @@ fun HeroMotion(motion: String, delay: Float, seconds: Float): heroMotion {
 private fun Parse(data: String): Path = PathParser().parsePathString(data).toPath().apply { fillType = PathFillType.EvenOdd }
 
 @Composable
+fun rememberMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+}
+
+@Composable
 fun HeroIcon(condition: skyCondition, isDay: Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val parts = HeroIcons.getValue(HeroName(condition, isDay))
     val paths = remember(parts) { parts.map { heroPaths(Parse(it.ink), it.tone?.let(::Parse), it.halo?.let(::Parse)) } }
-    val context = LocalContext.current
-    val moving = remember(context) { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    val moving = rememberMotion()
     val clock = if (moving) {
         rememberInfiniteTransition(label = "hero").animateFloat(
             0f,

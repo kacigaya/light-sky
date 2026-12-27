@@ -1,5 +1,9 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.currentWeather
+import app.lightsky.domain.skyCondition
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -53,8 +57,8 @@ class mockupScreenshotTest {
 
     private val LoadingState = appState(SampleState.now.copy(forecast = null, nowcast = null), recent = SampleRecent, radarLoading = true)
 
-    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState, notificationsBlocked: Boolean = false, before: () -> Unit = {}) =
-        CaptureScreen(name, dark, fontScale, statusOnContainer = tab == RadarTab, before = before) { SampleHome(tab, radarOffset, state, notificationsBlocked) }
+    private fun Capture(name: String, tab: Int, dark: Boolean = false, radarOffset: Float = 0f, fontScale: Float = 1f, state: appState = SampleState, notificationsBlocked: Boolean = false, sky: Boolean = tab == NowTab, before: () -> Unit = {}) =
+        CaptureScreen(name, dark, fontScale, sky = state.now.forecast?.current?.takeIf { sky }, before = before) { SampleHome(tab, radarOffset, state, notificationsBlocked) }
 
     private val WeekState = SampleState.copy(
         now = SampleState.now.copy(
@@ -78,14 +82,14 @@ class mockupScreenshotTest {
         name: String,
         dark: Boolean = false,
         fontScale: Float = 1f,
-        statusOnContainer: Boolean = false,
+        sky: currentWeather? = null,
         before: () -> Unit = {},
         screen: @Composable () -> Unit,
     ) {
         compose.setContent {
             LightSkyTheme(darkTheme = dark, dynamicColor = false) {
                 val scheme = MaterialTheme.colorScheme
-                DeviceChrome(if (statusOnContainer) scheme.surfaceContainer else scheme.surface) {
+                DeviceChrome(sky?.let { SkyTones(scheme, it.condition, it.isDay).top } ?: scheme.surface) {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         screen()
                     }
@@ -126,7 +130,7 @@ class mockupScreenshotTest {
                 }
             }
             Box(Modifier.weight(1f)) { content() }
-            Box(Modifier.fillMaxWidth().background(scheme.surfaceContainer).height(24.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().background(scheme.surface).height(24.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(width = 108.dp, height = 4.dp).background(scheme.onSurface, CircleShape))
             }
         }
@@ -134,6 +138,24 @@ class mockupScreenshotTest {
 
     @Test
     fun NowLight() = Capture("now-light", NowTab)
+
+    private fun Under(condition: skyCondition, isDay: Boolean) = SampleState.copy(
+        now = SampleState.now.copy(forecast = SampleForecast.copy(current = SampleForecast.current.copy(condition = condition, isDay = isDay))),
+    )
+
+    @Test
+    fun NowClearLight() = Capture("now-clear-light", NowTab, state = Under(skyCondition.Clear, isDay = true))
+
+    @Test
+    fun NowStormLight() = Capture("now-storm-light", NowTab, state = Under(skyCondition.Storm, isDay = true))
+
+    @Test
+    fun NowNightDark() = Capture("now-night-dark", NowTab, dark = true, state = Under(skyCondition.Clear, isDay = false))
+
+    @Test
+    fun NowScrolledLight() = Capture("now-scrolled-light", NowTab, sky = false, before = {
+        compose.onRoot().performTouchInput { swipe(Offset(centerX, height * 0.7f), Offset(centerX, height * 0.2f), durationMillis = 600) }
+    })
 
     @Test
     fun NowDark() = Capture("now-dark", NowTab, dark = true)
@@ -166,7 +188,7 @@ class mockupScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-rGB-w1280dp-h800dp-land-xhdpi")
-    fun TabletLight() = Capture("tablet-light", NowTab, radarOffset = 20f)
+    fun TabletLight() = Capture("tablet-light", NowTab, radarOffset = 20f, sky = false)
 
     @Test
     @Config(qualifiers = "en-rGB-w915dp-h412dp-land-xxhdpi")

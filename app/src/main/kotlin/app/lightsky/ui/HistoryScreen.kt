@@ -77,7 +77,7 @@ fun HistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.past_weather)) },
+                title = { PageTitle(stringResource(R.string.past_weather)) },
                 subtitle = { Text(placeTitle) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }

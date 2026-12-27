@@ -29,16 +29,16 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
 
-private const val SETTLE_MILLIS = 450
+internal const val SETTLE_MILLIS = 450
 private const val HOLD_ALPHA = 0.999f
 private const val CARD_SCALE = 0.87f
 private const val LEAVE_SCALE = 0.95f
 private const val PEEK_SHIFT = 0.2f
-private const val SCRIM_ALPHA = 0.32f
+internal const val SCRIM_ALPHA = 0.32f
 private val CARD_CORNER = 16.dp
 private val CARD_MARGIN = 8.dp
 internal val PullEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
-private val SettleEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+internal val SettleEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 val BackCardTransform: ContentTransform =
     EnterTransition.None togetherWith fadeOut(tween(SETTLE_MILLIS, easing = LinearEasing), targetAlpha = HOLD_ALPHA)

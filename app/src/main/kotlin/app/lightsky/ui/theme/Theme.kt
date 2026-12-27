@@ -1,5 +1,7 @@
 package app.lightsky.ui.theme
 
+import androidx.compose.runtime.remember
+import androidx.compose.material3.ColorScheme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -158,6 +160,9 @@ private val LightSkyTypography = with(BaseTypography) {
     )
 }
 
+fun ColorScheme.PageTones(dark: Boolean): ColorScheme =
+    if (dark) copy(surfaceContainer = surfaceContainerHigh) else copy(background = surfaceContainer, surface = surfaceContainer, surfaceContainer = surfaceContainerLowest, surfaceContainerHigh = surfaceContainerHighest)
+
 @Composable
 fun LightSkyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -171,7 +176,7 @@ fun LightSkyTheme(
         else -> LightColors
     }
     MaterialExpressiveTheme(
-        colorScheme = colorScheme,
+        colorScheme = remember(colorScheme, darkTheme) { colorScheme.PageTones(darkTheme) },
         motionScheme = MotionScheme.expressive(),
         typography = LightSkyTypography,
         content = content,

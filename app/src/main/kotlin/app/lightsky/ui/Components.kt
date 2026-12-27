@@ -2,6 +2,14 @@
 
 package app.lightsky.ui
 
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -95,6 +103,11 @@ fun ConditionIcon(condition: skyCondition, isDay: Boolean = true) = when (condit
 }
 
 @Composable
+fun PageTitle(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current) {
+    Text(text, modifier, style = style, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
@@ -172,7 +185,7 @@ fun Modifier.Bleed(side: Dp): Modifier = layout { measurable, constraints ->
 }
 
 @Composable
-fun Readout(text: String, picked: Boolean, onReset: () -> Unit, modifier: Modifier = Modifier) {
+fun Readout(text: String, picked: Boolean, onReset: () -> Unit, modifier: Modifier = Modifier, elevation: Dp = 0.dp) {
     val reset = stringResource(R.string.clear_reading)
     val haptics = LocalHapticFeedback.current
     Surface(
@@ -185,6 +198,7 @@ fun Readout(text: String, picked: Boolean, onReset: () -> Unit, modifier: Modifi
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = elevation,
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -194,6 +208,30 @@ fun Readout(text: String, picked: Boolean, onReset: () -> Unit, modifier: Modifi
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             if (picked) Icon(painterResource(R.drawable.ic_close), contentDescription = reset, Modifier.size(16.dp))
         }
+    }
+}
+
+fun Modifier.CenterOn(share: () -> Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0))
+    layout(constraints.maxWidth, placeable.height) {
+        val room = (constraints.maxWidth - placeable.width).coerceAtLeast(0)
+        placeable.place((constraints.maxWidth * share() - placeable.width / 2f).roundToInt().coerceIn(0, room), 0)
+    }
+}
+
+@Stable
+class recede {
+    var sheets by mutableIntStateOf(0)
+}
+
+val LocalRecede = staticCompositionLocalOf { recede() }
+
+@Composable
+fun RecedePage() {
+    val recede = LocalRecede.current
+    DisposableEffect(recede) {
+        recede.sheets++
+        onDispose { recede.sheets-- }
     }
 }
 
@@ -222,11 +260,12 @@ fun ChoiceGroup(
     modifier: Modifier = Modifier,
     iconsWidth: Dp = 304.dp,
     labelSelectedOnly: Boolean = false,
+    iconsOnly: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     BoxWithConstraints(modifier.semantics { contentDescription = description }) {
         val wide = maxWidth >= iconsWidth * LocalDensity.current.fontScale
-        val showIcons = wide || labelSelectedOnly
+        val showIcons = wide || labelSelectedOnly || iconsOnly
         val collapse = labelSelectedOnly && !wide
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             choices.forEachIndexed { index, (label, icon) ->
@@ -248,8 +287,8 @@ fun ChoiceGroup(
                     modifier = Modifier.weight(weight).semantics { role = Role.RadioButton },
                 ) {
                     val text = stringResource(label)
-                    if (showIcons) Icon(painterResource(icon), contentDescription = if (collapse && !checked) text else null, Modifier.size(ButtonDefaults.IconSize))
-                    AnimatedVisibility(!collapse || checked) {
+                    if (showIcons) Icon(painterResource(icon), contentDescription = if (iconsOnly || collapse && !checked) text else null, Modifier.size(ButtonDefaults.IconSize))
+                    AnimatedVisibility(!iconsOnly && (!collapse || checked)) {
                         Row {
                             if (showIcons) Spacer(Modifier.size(6.dp))
                             Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)

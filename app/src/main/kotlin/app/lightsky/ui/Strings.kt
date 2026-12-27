@@ -115,6 +115,18 @@ fun OutsideTitle(res: Resources, window: outsideWindow?, count: Int, timeAt: (in
     }
 }
 
+fun OutsideShortTitle(res: Resources, window: outsideWindow?, count: Int, clock: (Int) -> String, tomorrow: (Int) -> Boolean): String {
+    if (window == null) return res.getString(R.string.outside_short_none)
+    val open = window.end >= count
+    val text = when {
+        window.start == 0 && open -> res.getString(R.string.outside_short_all)
+        window.start == 0 -> res.getString(if (tomorrow(window.end)) R.string.outside_short_until_tomorrow else R.string.outside_short_until, clock(window.end))
+        open -> res.getString(if (tomorrow(window.start)) R.string.outside_short_from_tomorrow else R.string.outside_short_from, clock(window.start))
+        else -> res.getString(if (tomorrow(window.start)) R.string.outside_short_between_tomorrow else R.string.outside_short_between, clock(window.start), clock(window.end))
+    }
+    return if (window.level == outsideLevel.Good) text else res.getString(R.string.outside_short_fair, text)
+}
+
 fun OutsideReadout(res: Resources, rating: outsideRating, settings: appSettings): String {
     val level = res.getStringArray(R.array.outside_levels)[rating.level.ordinal]
     val reason = when (val r = rating.reason) {
