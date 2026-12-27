@@ -2,6 +2,9 @@
 
 package app.lightsky.ui
 
+import app.kit.ui.SearchField
+import app.kit.ui.Skeleton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.SheetValue
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
@@ -35,18 +38,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,19 +52,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.place
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 
 private const val SearchDelayMillis = 300L
 
@@ -82,18 +76,15 @@ fun PlacesScreen(
     forecastFor: (place?) -> forecast? = { null },
     onOpenDay: (place?, LocalDate) -> Unit = { _, _ -> },
 ) {
-    val text = rememberTextFieldState()
-    var typing by remember { mutableStateOf(false) }
+    var text by rememberSaveable { mutableStateOf("") }
+    var searched by remember { mutableStateOf("") }
     LaunchedEffect(text) {
-        snapshotFlow { text.text.toString() }.collectLatest {
-            typing = it.isNotBlank()
-            delay(SearchDelayMillis)
-            onSearch(it)
-            typing = false
-        }
+        delay(SearchDelayMillis)
+        onSearch(text)
+        searched = text
     }
-    val query = text.text.isNotBlank()
-    val loading = searching || typing
+    val query = text.isNotBlank()
+    val loading = searching || searched != text
     Scaffold(
         topBar = {
             TopAppBar(
@@ -110,29 +101,19 @@ fun PlacesScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {
-                val searchLabel = stringResource(R.string.search_city)
-                val searchColors = SearchBarDefaults.colors()
-                TextField(
-                    state = text,
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = searchLabel },
-                    placeholder = { Text(searchLabel) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    onKeyboardAction = { onSearch(text.text.toString()) },
-                    shape = SearchBarDefaults.inputFieldShape,
-                    colors = searchColors.inputFieldColors.copy(
-                        focusedContainerColor = searchColors.containerColor,
-                        unfocusedContainerColor = searchColors.containerColor,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
+                SearchField(
+                    query = text,
+                    onQueryChange = { text = it },
+                    label = stringResource(R.string.search_city),
+                    icon = painterResource(R.drawable.ic_search),
+                    clearLabel = stringResource(R.string.clear_search),
+                    clearIcon = painterResource(R.drawable.ic_close),
                 )
             }
             if (query) {
                 item {
                     PlaceGroup(stringResource(if (results.isEmpty() && !loading) R.string.no_matches else R.string.results)) {
-                        if (loading) Skeleton { ListSkeleton(3, title = false) }
+                        if (loading) Skeleton(stringResource(R.string.loading)) { ListSkeleton(3, title = false) }
                         else results.forEachIndexed { index, place ->
                             PlaceRow(place, index, results.size, selected = false, icon = R.drawable.ic_pin, onClick = { onChoose(place) })
                         }

@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import app.lightsky.ui.theme.LocalDarkness
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.text.font.FontWeight
@@ -7,7 +9,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
@@ -630,7 +631,7 @@ private fun FloatingNavBar(
     modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.surface.luminance() < 0.5f
+    val darkness = LocalDarkness.current
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier
@@ -638,8 +639,8 @@ private fun FloatingNavBar(
                 shape = CircleShape
                 shadowElevation = lerp(6.dp, 3.dp, dock.value.coerceIn(0f, 1f)).toPx()
             }
-            .then(if (dark) Modifier.border(1.dp, scheme.onSurface.copy(alpha = 0.08f), CircleShape) else Modifier),
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = if (dark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest),
+            .border(1.dp, scheme.onSurface.copy(alpha = 0.08f * darkness), CircleShape),
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = lerp(scheme.surfaceContainerLowest, scheme.surfaceContainerHighest, darkness)),
         expandedShadowElevation = 0.dp,
         collapsedShadowElevation = 0.dp,
     ) {

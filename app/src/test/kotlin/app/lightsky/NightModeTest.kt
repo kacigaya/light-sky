@@ -1,11 +1,13 @@
 package app.lightsky
 
 import android.app.UiModeManager
+import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import app.lightsky.domain.themeMode
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -36,5 +38,15 @@ class nightModeTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun ANightModeChangeKeepsTheActivity() {
+        val controller = Robolectric.buildActivity(mainActivity::class.java).create()
+        val activity = controller.get()
+        val night = Configuration(activity.resources.configuration).apply { uiMode = Configuration.UI_MODE_TYPE_NORMAL or Configuration.UI_MODE_NIGHT_YES }
+        controller.configurationChange(night)
+        assertSame(activity, controller.get())
+        assertEquals(Configuration.UI_MODE_NIGHT_YES, activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
     }
 }

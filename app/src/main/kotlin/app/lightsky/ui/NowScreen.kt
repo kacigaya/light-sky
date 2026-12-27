@@ -2,9 +2,11 @@
 
 package app.lightsky.ui
 
+import app.kit.ui.RefreshBox
+import app.kit.ui.StatusMessage
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.animateColorAsState
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,9 +90,6 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -178,7 +177,7 @@ fun NowScreen(
     val compact by remember(density) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > with(density) { CompactAfter.toPx() } } }
     val covered by remember(density) { derivedStateOf { list.SheetTop(with(density) { SheetLead.toPx() }) <= 0f } }
     val scheme = MaterialTheme.colorScheme
-    val header by animateColorAsState(scheme.surface.copy(alpha = if (covered || state.forecast == null) 1f else 0f), MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val header by animateFloatAsState(if (covered || state.forecast == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
     val moving = rememberMotion()
     val tilt = rememberTilt(moving && !covered && state.forecast != null)
     val shift = remember { Animatable(0f) }
@@ -190,7 +189,7 @@ fun NowScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = header),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = scheme.surface.copy(alpha = header)),
                 title = {
                     Row(
                         Modifier.clip(MaterialTheme.shapes.large).clickable(onClickLabel = stringResource(R.string.places), role = Role.Button) { placeSheet = true }.padding(end = 4.dp),
@@ -240,30 +239,33 @@ fun NowScreen(
         },
     ) { padding ->
         val forecast = state.forecast
-        val refresh = rememberPullToRefreshState()
         if (forecast != null) Sky(forecast.current.condition, forecast.current.isDay, list, padding.calculateTopPadding(), moving, drift, swiping = { shift.value != 0f })
-        PullToRefreshBox(
-            isRefreshing = state.isRefreshing,
+        RefreshBox(
+            refreshing = state.isRefreshing,
             onRefresh = {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 onRefresh()
             },
-            state = refresh,
             modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-            indicator = {
-                PullToRefreshDefaults.LoadingIndicator(
-                    state = refresh,
-                    isRefreshing = state.isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-            },
         ) {
             when {
                 forecast != null -> PlaceSwipe(state.settings, state.place, shift, onChoose) { places, index, step ->
                     ForecastList(state, forecast, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert, places, index, step, onTiles, onActivity, onWeekHourly, moving, drift)
                 }
-                state.error != null && needsLocation -> ErrorState(stringResource(state.error), onAllowLocation, stringResource(R.string.allow_location), stringResource(R.string.choose_place), onSearch)
-                state.error != null -> ErrorState(stringResource(state.error), onRefresh, secondaryLabel = stringResource(R.string.choose_place), onSecondary = onSearch)
+                state.error != null -> StatusMessage(
+                    title = stringResource(state.error),
+                    modifier = Modifier.fillMaxSize(),
+                    icon = painterResource(R.drawable.ic_cloud_large),
+                    body = when (state.error) {
+                        R.string.error_no_fix -> stringResource(R.string.error_no_fix_help)
+                        R.string.error_offline -> stringResource(R.string.check_connection)
+                        else -> null
+                    },
+                    actionLabel = stringResource(if (needsLocation) R.string.allow_location else R.string.try_again),
+                    onAction = if (needsLocation) onAllowLocation else onRefresh,
+                    secondaryLabel = stringResource(R.string.choose_place),
+                    onSecondary = onSearch,
+                )
                 else -> NowSkeleton(padding.calculateBottomPadding())
             }
         }
@@ -279,27 +281,6 @@ private const val HeroHold = 0.55f
 private fun LazyListState.HeroScroll() = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else 0f
 
 private fun Density.HeroOpacity(list: LazyListState) = 1f - ((list.HeroScroll() - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
-
-@Composable
-fun ErrorState(
-    message: String,
-    onRetry: () -> Unit,
-    retryLabel: String = stringResource(R.string.try_again),
-    secondaryLabel: String? = null,
-    onSecondary: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(painterResource(R.drawable.ic_cloud_large), contentDescription = null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(retryLabel) }
-        if (secondaryLabel != null) OutlinedButton(onClick = onSecondary, shapes = ButtonDefaults.shapes()) { Text(secondaryLabel) }
-    }
-}
 
 fun HoursFromNow(forecast: forecast): List<hourForecast> {
     val current = forecast.current
@@ -329,6 +310,8 @@ private fun ForecastList(
     drift: () -> Offset,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val sheetColor = rememberUpdatedState(scheme.surface)
+    val sheet = remember(list) { Modifier.ForecastSheet(list) { sheetColor.value } }
     var editing by rememberSaveable { mutableStateOf(false) }
     if (editing) TileEditor(state.settings.tiles, onTiles, onDismiss = { editing = false })
     val gutter = Modifier.padding(horizontal = 16.dp)
@@ -358,7 +341,7 @@ private fun ForecastList(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().ForecastSheet(list, scheme.surface, scheme.scrim), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth().then(sheet), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 warning?.let { WarningBar(it, ZoneId.systemDefault(), is24Hour, { onOpenAlert(it) }, gutter) }
                 MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter)
             }

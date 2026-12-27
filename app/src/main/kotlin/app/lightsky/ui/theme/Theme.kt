@@ -1,19 +1,23 @@
 package app.lightsky.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.lerp
+import app.kit.theme.KitTheme
+import app.kit.theme.ThemeMode
 import androidx.compose.runtime.remember
 import androidx.compose.material3.ColorScheme
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -160,8 +164,14 @@ private val LightSkyTypography = with(BaseTypography) {
     )
 }
 
-fun ColorScheme.PageTones(dark: Boolean): ColorScheme =
-    if (dark) copy(surfaceContainer = surfaceContainerHigh) else copy(background = surfaceContainer, surface = surfaceContainer, surfaceContainer = surfaceContainerLowest, surfaceContainerHigh = surfaceContainerHighest)
+val LocalDarkness = compositionLocalOf { 0f }
+
+fun ColorScheme.PageTones(darkness: Float): ColorScheme = copy(
+    background = lerp(surfaceContainer, background, darkness),
+    surface = lerp(surfaceContainer, surface, darkness),
+    surfaceContainer = lerp(surfaceContainerLowest, surfaceContainerHigh, darkness),
+    surfaceContainerHigh = lerp(surfaceContainerHighest, surfaceContainerHigh, darkness),
+)
 
 @Composable
 fun LightSkyTheme(
@@ -169,16 +179,15 @@ fun LightSkyTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (darkTheme) dynamicDarkColorScheme(LocalContext.current) else dynamicLightColorScheme(LocalContext.current)
-        darkTheme -> DarkColors
-        else -> LightColors
+    val darkness by animateFloatAsState(if (darkTheme) 1f else 0f, MotionScheme.expressive().slowEffectsSpec(), label = "darkness")
+    KitTheme(LightSkyBrand, if (darkTheme) ThemeMode.Dark else ThemeMode.Light, dynamicColor) {
+        val scheme = MaterialTheme.colorScheme
+        CompositionLocalProvider(LocalDarkness provides darkness) {
+            MaterialExpressiveTheme(
+                colorScheme = remember(scheme, darkness) { scheme.PageTones(darkness) },
+                typography = LightSkyTypography,
+                content = content,
+            )
+        }
     }
-    MaterialExpressiveTheme(
-        colorScheme = remember(colorScheme, darkTheme) { colorScheme.PageTones(darkTheme) },
-        motionScheme = MotionScheme.expressive(),
-        typography = LightSkyTypography,
-        content = content,
-    )
 }

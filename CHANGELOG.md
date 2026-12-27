@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A change between light and dark now fades, also in the sky on Now. The app no longer restarts its screen for it. The change is instant while animations are off.
+- Settings has a new layout with groups for units and appearance. On Android 13 or later, a new row opens the language setting of the app.
+- With dynamic color off, the colors now follow the contrast setting of Android 14 or later. The text on the Now sky stays readable at high contrast.
+- Places: a button clears the search.
+- When Now cannot load, you can pull to try again, and the message scrolls on small screens.
+- Switches show a check or a cross.
+
 ## 1.2.0 (2026-12-27)
 
 - The app now looks for a new version when you open it, about once a day. It shows the release notes, downloads the APK for your phone after you accept, checks it and opens the Android installer. To check at any time, use the new row in Settings.

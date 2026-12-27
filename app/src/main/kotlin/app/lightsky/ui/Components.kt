@@ -2,6 +2,8 @@
 
 package app.lightsky.ui
 
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.setValue
@@ -167,6 +169,13 @@ fun TemperatureRangeBar(low: Double, high: Double, weekLow: Double, weekHigh: Do
         }
     }
 }
+
+@Composable
+fun OnOffSwitch(on: Boolean) = Switch(
+    checked = on,
+    onCheckedChange = null,
+    thumbContent = { Icon(painterResource(if (on) R.drawable.ic_check else R.drawable.ic_close), contentDescription = null, Modifier.size(SwitchDefaults.IconSize)) },
+)
 
 fun HapticFeedback.Tick() = performHapticFeedback(HapticFeedbackType.SegmentTick)
 

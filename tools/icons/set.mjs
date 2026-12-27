@@ -340,6 +340,14 @@ const interface_ = {
     const all = union(outline(page), outline(line(13.8, 3, 13.8, 7.8, 18.6, 7.8)), outline(line(8.8, 12.4, 15.2, 12.4)), outline(line(8.8, 16.6, 13, 16.6)));
     return { ink: all, tone: minus(inside(page), all, poly(13.8, 3, 18.6, 3, 18.6, 7.8)) };
   },
+  language() {
+    const globe = circle(12, 12, 8.6);
+    return { ink: ink(globe, svgPath("M12 3.4A3.8 8.6 0 0 1 12 20.6A3.8 8.6 0 0 1 12 3.4Z"), line(3.4, 12, 20.6, 12)), tone: inside(globe) };
+  },
+  phone() {
+    const body = rrect(6.4, 3.4, 11.2, 17.2, 2.8);
+    return { ink: ink(body, line(11, 17, 13, 17)), tone: inside(body) };
+  },
   license() {
     const seal = circle(12, 8.2, 5.2);
     const tails = line(9.4, 12.4, 8.2, 21, 12, 18.8, 15.8, 21, 14.6, 12.4);

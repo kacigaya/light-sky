@@ -5,8 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import app.lightsky.domain.skyCondition
-import app.lightsky.ui.theme.DarkColors
-import app.lightsky.ui.theme.LightColors
+import app.lightsky.ui.theme.LightSkyBrand
 import app.lightsky.ui.theme.PageTones
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,7 +19,9 @@ class skyTest {
 
     @Test
     fun TextIsReadableOnEverySky() {
-        for (scheme in listOf(LightColors.PageTones(dark = false), DarkColors.PageTones(dark = true)))
+        val pale = with(LightSkyBrand) { listOf(light, lightMediumContrast, lightHighContrast) }.map { it.PageTones(0f) }
+        val deep = with(LightSkyBrand) { listOf(dark, darkMediumContrast, darkHighContrast) }.map { it.PageTones(1f) }
+        for (scheme in pale + deep)
             for (condition in skyCondition.entries) for (day in listOf(true, false)) for (tone in SkyTones(scheme, condition, day).behindText)
                 for (text in listOf(scheme.onSurface, scheme.onSurfaceVariant)) {
                     val contrast = Contrast(text, tone)

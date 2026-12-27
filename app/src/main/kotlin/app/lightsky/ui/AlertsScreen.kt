@@ -2,6 +2,7 @@
 
 package app.lightsky.ui
 
+import app.kit.ui.Banner
 import java.util.Locale
 import java.time.format.TextStyle
 import app.lightsky.domain.StepLimit
@@ -40,7 +41,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -166,7 +166,13 @@ fun AlertsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (notificationsBlocked && anyOn) NotificationsOffCard(onAllowNotifications)
+                    if (notificationsBlocked && anyOn) Banner(
+                        text = stringResource(R.string.notifications_off_text),
+                        icon = painterResource(R.drawable.ic_bell),
+                        title = stringResource(R.string.notifications_off),
+                        actionLabel = stringResource(R.string.allow_notifications),
+                        onAction = onAllowNotifications,
+                    )
                     nowcast?.let {
                         val next = NextHour(it.ratesMmPerHour)
                         val snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) }
@@ -253,7 +259,7 @@ fun AlertsScreen(
                                     supportingContent = {
                                         Text(if (index == 3) stringResource(summary, MinuteText(settings.summaryMinute, is24Hour)) else stringResource(summary))
                                     },
-                                    trailingContent = { Switch(checked = enabled[index], onCheckedChange = null) },
+                                    trailingContent = { OnOffSwitch(enabled[index]) },
                                 ) {
                                     Text(stringResource(title))
                                 }
@@ -326,7 +332,7 @@ private fun ConditionAlerts(settings: alertSettings, units: appSettings, hours: 
                     ),
                     leadingContent = { Icon(painterResource(ConditionKindIcon(kind)), contentDescription = null) },
                     supportingContent = { Text(ConditionLimitText(res, kind, alert.limit, units)) },
-                    trailingContent = { Switch(checked = alert.on, onCheckedChange = null) },
+                    trailingContent = { OnOffSwitch(alert.on) },
                 ) { Text(stringResource(ConditionName(kind))) }
                 AnimatedVisibility(alert.on) {
                     Surface(shape = ListItemDefaults.segmentedShapes(index = parts.indexOf(kind to true).coerceAtLeast(0), count = parts.size).shape, color = scheme.surfaceContainer) {
@@ -404,30 +410,6 @@ private fun SummaryTime(minute: Int, is24Hour: Boolean, onChange: (Int) -> Unit)
         )
         FilledTonalIconButton(onClick = { onChange(minute + SummaryStepMinutes) }, enabled = minute + SummaryStepMinutes in SummaryMinutes, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(R.drawable.ic_plus), contentDescription = stringResource(R.string.summary_later))
-        }
-    }
-}
-
-@Composable
-private fun NotificationsOffCard(onAllow: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.extraLargeIncreased, color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Icon(painterResource(R.drawable.ic_bell), contentDescription = null, Modifier.size(28.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.notifications_off), style = MaterialTheme.typography.titleMediumEmphasized)
-                    Text(stringResource(R.string.notifications_off_text), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            Button(
-                onClick = onAllow,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(containerColor = scheme.tertiary, contentColor = scheme.onTertiary),
-                modifier = Modifier.padding(start = 44.dp),
-            ) {
-                Text(stringResource(R.string.allow_notifications))
-            }
         }
     }
 }
