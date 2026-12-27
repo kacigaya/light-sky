@@ -14,8 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: lint
+            run: ./gradlew :app:lintDebug
+          - name: build
+            run: ./gradlew :app:assembleDebug :app:assembleRelease
+          - name: unit
+            run: ./gradlew :app:testDebugUnitTest --tests '*.ArchiveTest' --tests '*.EnsembleTest' --tests '*.LocationProviderTest' --tests '*.aboutScreenTest' --tests '*.accessibilityTest' --tests '*.airQualityParseTest' --tests '*.airQualityRepositoryTest' --tests '*.airQualityTest' --tests '*.alertRulesTest' --tests '*.alertSchedulerTest' --tests '*.alertStoreTest' --tests '*.alertsScreenTest' --tests '*.alertsTest' --tests '*.backCardTest' --tests '*.bitmapSamplerTest' --tests '*.dayMorphTest' --tests '*.daySummaryTest' --tests '*.forecastHourlyTest' --tests '*.forecastRepositoryTest' --tests '*.formatTest' --tests '*.heroIconTest' --tests '*.homeLayoutTest' --tests '*.hoursFromNowTest' --tests '*.ideasTest' --tests '*.insightsRepositoryTest' --tests '*.interfaceLogicTest' --tests '*.librewxrTest' --tests '*.licensesTest' --tests '*.mapStyleRepositoryTest' --tests '*.metNoNowcastTest' --tests '*.momentTest' --tests '*.navigationTest' --tests '*.nightModeTest' --tests '*.nowcastRepositoryTest' --tests '*.nowcastSeriesTest' --tests '*.openMeteoTest' --tests '*.placeSheetTest' --tests '*.placesScreenTest' --tests '*.precipitationTest' --tests '*.settingsStoreTest' --tests '*.skyTest' --tests '*.stringsTest' --tests '*.sunTest' --tests '*.temperatureGridTest' --tests '*.themeTest' --tests '*.updatesTest' --tests '*.widgetScreenshotTest' 
           - name: screens
-            run: ./gradlew :app:testDebugUnitTest --tests '*mockupScreenshotTest.Settings*' -Proborazzi.test.record=true
+            run: ./gradlew :app:testDebugUnitTest --tests '*mockupScreenshotTest'
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,10 +34,10 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - run: ${{ matrix.run }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
+        if: failure()
         with:
           name: ${{ matrix.name }}
           path: |
             app/build/reports/
-            app/src/test/screenshots/
+            app/build/outputs/roborazzi/
           retention-days: 1
