@@ -106,6 +106,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
@@ -275,6 +276,10 @@ private val HeroFadeLength = 80.dp
 private val HeroLean = 8.dp
 private const val HeroHold = 0.55f
 
+private fun LazyListState.HeroScroll() = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else 0f
+
+private fun Density.HeroOpacity(list: LazyListState) = 1f - ((list.HeroScroll() - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
+
 @Composable
 fun ErrorState(
     message: String,
@@ -342,15 +347,14 @@ private fun ForecastList(
         item {
             Column(
                 Modifier.padding(bottom = 8.dp).graphicsLayer {
-                    val scroll = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
-                    if (moving) translationY = scroll * HeroHold
+                    if (moving) translationY = list.HeroScroll() * HeroHold
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                    alpha = 1f - ((scroll - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
+                    alpha = HeroOpacity(list)
                 },
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (places > 1) PlaceDots(places, placeIndex, onStep, gutter.padding(horizontal = 8.dp))
-                CurrentConditions(forecast, state.settings, drift, gutter.padding(horizontal = 8.dp))
+                CurrentConditions(forecast, state.settings, list, drift, gutter.padding(horizontal = 8.dp))
             }
         }
         item {
@@ -381,7 +385,7 @@ private fun ForecastList(
 }
 
 @Composable
-private fun CurrentConditions(forecast: forecast, settings: appSettings, drift: () -> Offset, modifier: Modifier = Modifier) {
+private fun CurrentConditions(forecast: forecast, settings: appSettings, list: LazyListState, drift: () -> Offset, modifier: Modifier = Modifier) {
     val current = forecast.current
     val today = forecast.daily.firstOrNull()
     val unit = settings.temperature
@@ -422,6 +426,7 @@ private fun CurrentConditions(forecast: forecast, settings: appSettings, drift: 
                 val lean = drift()
                 translationX = -lean.x * HeroLean.toPx()
                 translationY = -lean.y * HeroLean.toPx() / 2
+                if (HeroOpacity(list) < 1f) compositingStrategy = CompositingStrategy.Offscreen
             },
         )
     }

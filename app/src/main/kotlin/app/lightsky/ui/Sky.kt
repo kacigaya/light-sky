@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.collectLatest
 private val SkyMargin = 80.dp
 private val SheetRadius = 36.dp
 private val SheetFlattens = 60.dp
+private val SheetStretch = 40.dp
 val SheetLead = 16.dp
 val ForecastSpacing = 24.dp
 private val ShadeStep = 0.8.dp
@@ -208,7 +209,7 @@ fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: D
                 val lean = drift()
                 val mirror = layoutDirection == LayoutDirection.Rtl
                 val across = { x: Float -> if (mirror) size.width - x else x }
-                val bottom = if (swiping()) size.height else minOf(size.height, listTop.toPx() + top + SheetRadius.toPx())
+                val bottom = if (swiping()) size.height else minOf(size.height, listTop.toPx() + top + (SheetRadius + SheetStretch).toPx())
                 clipRect(bottom = bottom) {
                     drawRect(Brush.verticalGradient(listOf(tones.top, tones.low), 0f, horizon), size = Size(size.width, horizon + SheetRadius.toPx()))
                     if (condition in OpenSky) {
