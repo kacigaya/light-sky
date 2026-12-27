@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-27)
+
+- The app now looks for a new version when you open it, about once a day. It shows the release notes, downloads the APK for your phone after you accept, checks it and opens the Android installer. To check at any time, use the new row in Settings.
+- To install updates, the app has a new permission, and Android asks you to allow it the first time. The check contacts GitHub and sends nothing about you or your places.
+- Now: a sky for the current weather sits behind the temperature, and the forecast slides over it. The clouds move a little when you scroll, change the place or tilt the phone, but not if animations are off.
+- The page is now darker than its cards in both themes, and page titles are bold.
+- The navigation bar shrinks to the current tab when you scroll down, except with TalkBack.
+- A day now opens from its row and closes back into it.
+- "Good time outside" is shorter, and the List and Hourly buttons for the next 7 days are icons.
+
 ## 1.1.0 (2026-12-26)
 
 - About: a new look with the app icon, and a "What's new" button that opens the notes of your version.
