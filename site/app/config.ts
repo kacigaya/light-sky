@@ -99,7 +99,7 @@ export const site: SiteConfig = {
   privacy: {
     title: "What leaves your phone",
     intro:
-      "Places, settings, and alert history stay on your phone. Light Sky has no server: your phone talks to the weather services directly. Coordinates are rounded to about 100 m before they leave your phone. The app sends requests to four services only:",
+      "Places, settings, and alert history stay on your phone. Light Sky has no server: your phone talks to the weather services directly. Coordinates are rounded to about 100 m before they leave your phone. The app sends requests to five services only:",
     services: [
       {
         name: "Open-Meteo",
@@ -120,6 +120,12 @@ export const site: SiteConfig = {
         sent: "Rounded coordinates, only inside its radar area",
       },
       { name: "OpenFreeMap", href: "https://openfreemap.org", use: "Base map", sent: "The map tiles you view" },
+      {
+        name: "GitHub",
+        href: "https://github.com/kacigaya/light-sky/releases",
+        use: "Check for a new app version about once a day, and its download if you accept it",
+        sent: "Nothing about you or your places",
+      },
     ],
     outro: [
       "Read the ",

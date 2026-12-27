@@ -90,6 +90,7 @@ android {
 
 dependencies {
     implementation(libs.kit.ui)
+    implementation(libs.kit.update)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

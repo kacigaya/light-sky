@@ -131,3 +131,6 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Page titles are bold.
 - The floating bar from muzik: brighter, with a fade behind it. It shrinks to the current tab on scroll down.
 - A day opens from its row and returns to it, and the page steps back behind the place and tile sheets.
+
+### M16 Updates inside the app ✅ (P2)
+- The app looks for a new GitHub release about once a day with kit's `kit-update`, shows the release notes, downloads the APK for the phone's CPU type, checks it and opens the Android installer. Settings has a row to check now.
