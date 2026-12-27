@@ -34,12 +34,14 @@ test("the social preview image is in public/", () => {
   assert.ok(existsSync(new URL(`../public/${site.ogImage}`, import.meta.url)), `public/${site.ogImage} is missing`);
 });
 
-test("the phone screenshot has alt text and a portrait size", () => {
-  if (!site.screen) return;
-  assert.ok(site.screen.alt.trim().length > 0, "screen.alt is empty");
-  assert.ok(site.screen.height > site.screen.width, "screen must be a portrait screenshot");
-  for (const file of [site.screen.src, site.screen.dark].filter(Boolean)) {
-    assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `public/${file} is missing`);
+test("the phone screens have alt text, a portrait size and both themes", () => {
+  if (!site.screens) return;
+  assert.ok(site.screens.height > site.screens.width, "the screens must be portrait screenshots");
+  for (const { name, file, alt } of site.screens.items) {
+    assert.ok(alt.trim().length > 0, `${name}: alt is empty`);
+    for (const theme of ["light", "dark"]) {
+      assert.ok(existsSync(new URL(`../public/screens/${file}-${theme}.webp`, import.meta.url)), `public/screens/${file}-${theme}.webp is missing`);
+    }
   }
 });
 

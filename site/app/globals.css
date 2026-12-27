@@ -388,12 +388,67 @@ html.js .rv.in .squiggle {
 }
 
 /* A Pixel: flat even bezel, metal edge, power and volume keys on the right, cropped by the panel. */
-.phone {
-  position: relative;
+.screens {
+  display: grid;
+  gap: 24px;
   justify-self: center;
   align-self: end;
   width: 300px;
   max-width: 100%;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picks legend,
+.picks input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.picks label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-radius var(--fs-ms) var(--fs),
+    background-color var(--de-ms) var(--de),
+    color var(--de-ms) var(--de);
+}
+
+.picks label:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.picks label:has(:checked) {
+  border-radius: 24px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.picks label:has(:focus-visible) {
+  outline: 3px solid var(--md-sys-color-on-primary-container);
+  outline-offset: 3px;
+}
+
+.phone {
+  position: relative;
   margin-bottom: -72px;
   padding: 9px;
   border-radius: 44px;
@@ -422,7 +477,13 @@ html.js .rv.in .squiggle {
 }
 
 .phone picture {
-  display: block;
+  animation: screen-in 0.2s;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .phone img {
