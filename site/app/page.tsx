@@ -72,7 +72,7 @@ export default async function Home() {
               <DownloadCard initial={d} />
             </div>
 
-            {site.screens && <Screens {...site.screens} base={`${base}/screens`} />}
+            {site.screens && <Screens {...site.screens} base={base ?? ""} />}
           </div>
         </section>
 

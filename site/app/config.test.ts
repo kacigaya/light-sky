@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { Script } from "node:vm";
 import { site } from "./config.ts";
 import { motionStyle, spring } from "./motion.ts";
+import { embed } from "../scripts/phone.mjs";
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 
@@ -43,6 +45,14 @@ test("the phone screens have alt text, a portrait size and both themes", () => {
       assert.ok(existsSync(new URL(`../public/screens/${file}-${theme}.webp`, import.meta.url)), `public/screens/${file}-${theme}.webp is missing`);
     }
   }
+});
+
+test("the interactive phone runs and knows every screen button", () => {
+  const html = embed(readFileSync(new URL("../../docs/mockups/depth.html", import.meta.url), "utf8"));
+  const script = html.slice(html.lastIndexOf("<script>") + 8, html.lastIndexOf("</script>"));
+  assert.doesNotThrow(() => new Script(script), "public/phone.html has a script error");
+  const known = html.match(/const SCREENS = \{(.*)\};/)?.[1] ?? "";
+  for (const { file } of site.screens?.items ?? []) assert.match(known, new RegExp(`\\b${file}: \\[`), `${file} has no screen in scripts/phone.mjs`);
 });
 
 test("globals.css has the app color scheme", () => {

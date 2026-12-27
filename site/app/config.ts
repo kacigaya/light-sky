@@ -12,7 +12,7 @@ export type SiteConfig = {
   minAndroid: string;
   themeColor: { light: string; dark: string };
   ogImage: string | null;
-  screens: { width: number; height: number; label: string; items: { name: string; file: string; alt: string }[] } | null;
+  screens: { width: number; height: number; label: string; note: string; start: string; demoTitle: string; items: { name: string; file: string; alt: string }[] } | null;
   demo: { title: string; caption: string; video: string; poster: string; width: number; height: number } | null;
   features: { title: string; items: { name: string; text: string; icon: string }[]; aside: Part[] | null };
   privacy: {
@@ -41,6 +41,9 @@ export const site: SiteConfig = {
     width: 564,
     height: 1252,
     label: "Screen on the phone",
+    note: "An interactive demo with sample weather. Scroll it, tap a day, or swipe to another place.",
+    start: "Try the demo",
+    demoTitle: "Interactive demo of Light Sky",
     items: [
       {
         name: "Now",
