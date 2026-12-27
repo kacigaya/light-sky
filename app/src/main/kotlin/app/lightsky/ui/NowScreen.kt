@@ -587,6 +587,8 @@ private fun HourChip(hour: hourForecast, label: String, settings: appSettings, c
     }
 }
 
+private val TileDial = 32.dp
+
 data class detail(val icon: Int, val label: String, val value: String, val note: String, val windFrom: Int? = null, val extra: (@Composable (Modifier) -> Unit)? = null, val footer: (@Composable () -> Unit)? = null)
 
 @Composable
@@ -606,8 +608,8 @@ fun DetailTile(detail: detail, modifier: Modifier = Modifier) {
                 Text(detail.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 detail.footer?.invoke()
             }
-            detail.windFrom?.let { WindDial(it, Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp)) }
-            detail.extra?.invoke(Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp))
+            detail.windFrom?.let { WindDial(it, Modifier.align(Alignment.TopEnd).padding(8.dp).size(TileDial)) }
+            detail.extra?.invoke(Modifier.align(Alignment.TopEnd).padding(8.dp).size(TileDial))
         }
     }
 }
