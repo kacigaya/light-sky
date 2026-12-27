@@ -49,7 +49,7 @@ private val Credits = listOf(
 )
 
 @Composable
-fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit, onAbout: () -> Unit) {
+fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit, onAbout: () -> Unit, updates: (@Composable (count: Int) -> Unit)? = null) {
     val res = LocalResources.current
     val uriHandler = LocalUriHandler.current
     val haptics = LocalHapticFeedback.current
@@ -136,14 +136,18 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
                 }
             }
             item {
-                SegmentedListItem(
-                    onClick = onAbout,
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    leadingContent = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
-                    supportingContent = { Text(stringResource(R.string.about_summary)) },
-                    trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-                ) { Text(stringResource(R.string.about)) }
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    val count = if (updates == null) 1 else 2
+                    updates?.invoke(count)
+                    SegmentedListItem(
+                        onClick = onAbout,
+                        shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
+                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        leadingContent = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
+                        supportingContent = { Text(stringResource(R.string.about_summary)) },
+                        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                    ) { Text(stringResource(R.string.about)) }
+                }
             }
         }
     }

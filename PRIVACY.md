@@ -16,6 +16,7 @@ The app sends requests to these services only:
 | [LibreWXR](https://github.com/JoshuaKimsey/LibreWXR) (`api.librewxr.net`) | Radar and satellite map, minute nowcast, warnings | Rounded coordinates, and the map tiles you view |
 | [MET Norway](https://api.met.no) | Minute nowcast in the Nordics | Rounded coordinates, only inside its radar area |
 | [OpenFreeMap](https://openfreemap.org) | Base map | The map tiles you view |
+| [GitHub](https://github.com/kacigaya/light-sky/releases) | Check for a new version of the app when you open it, about once a day, and the download if you accept it | Nothing about you or your places |
 
 Every request carries the User-Agent `LightSky/<version> (Android; open source)`, with no personal data.
 

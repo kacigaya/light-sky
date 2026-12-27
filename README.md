@@ -32,6 +32,7 @@
 - A home screen widget with current conditions, and the next-hour rain when it is wide.
 - Units for temperature, wind, and precipitation. Light and dark themes, with Material You colors on Android 12 and later.
 - The last forecast stays on your phone and shows when you are offline.
+- Updates inside the app: Light Sky looks for a new GitHub release about once a day and installs it after you accept.
 
 </details>
 

@@ -203,7 +203,8 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.DaySide(): Int? {
 }
 
 @Composable
-fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewModel.Factory)) {
+fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewModel.Factory), updateModel: updateViewModel = viewModel()) {
+    val updates = updateModel.updates
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
@@ -256,6 +257,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     LifecycleResumeEffect(Unit) {
         notificationsBlocked = !CanNotify(context)
         viewModel.Resume()
+        updates.check()
         onPauseOrDispose {}
     }
 
@@ -281,6 +283,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         },
         backStack = backStack,
         morph = morph,
+        overlay = { UpdateOffer(updates) },
     ) {
         entry<placesKey> {
             PlacesScreen(
@@ -303,7 +306,11 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
             LaunchedEffect(settings.savedPlaces) { viewModel.LoadPlaces() }
         }
         entry<settingsKey> {
-            SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() }, onAbout = { backStack.add(aboutKey) })
+            SettingsScreen(settings = settings, onChange = viewModel::UpdateSettings, onBack = { backStack.removeLastOrNull() }, onAbout = { backStack.add(aboutKey) }) { count ->
+                val update by updates.state.collectAsStateWithLifecycle()
+                val check by updates.lastCheck.collectAsStateWithLifecycle()
+                UpdateRow(update, check, onCheck = { updates.check(force = true) }, onShow = updates::show, count = count)
+            }
         }
         entry<aboutKey> {
             AboutPage(
@@ -376,6 +383,7 @@ fun HomeScreen(
     clock: () -> Instant = Instant::now,
     backStack: NavBackStack<NavKey> = rememberNavBackStack(*listOfNotNull(homeKey, TopLevel[startTab].takeIf { it != homeKey }).toTypedArray()),
     morph: dayMorph = remember { dayMorph() },
+    overlay: @Composable () -> Unit = {},
     details: EntryProviderScope<NavKey>.() -> Unit = {},
 ) {
     val forecast = state.now.forecast
@@ -574,6 +582,7 @@ fun HomeScreen(
                 }
             }
         }
+        overlay()
     }
 }
 

@@ -324,6 +324,10 @@ const interface_ = {
     const all = union(outline(svgPath(curve)), outline(line(3.4, 20, 20.6, 20)));
     return { ink: all, tone: minus(area, all) };
   },
+  download() {
+    const tray = svgPath("M4.4 15.4V17A3.4 3.4 0 0 0 7.8 20.4H16.2A3.4 3.4 0 0 0 19.6 17V15.4");
+    return { ink: ink(line(12, 3.8, 12, 14.6), line(7.4, 10, 12, 14.6, 16.6, 10), tray), tone: null };
+  },
   open() {
     const box = svgPath("M11 4.6H8A3.4 3.4 0 0 0 4.6 8V16A3.4 3.4 0 0 0 8 19.4H16A3.4 3.4 0 0 0 19.4 16V13");
     return { ink: ink(box, line(11.8, 12.2, 19.4, 4.6), line(14, 4.6, 19.4, 4.6, 19.4, 10)), tone: null };

@@ -16,6 +16,8 @@ import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerializationException
 
+fun UserAgent(versionName: String) = "LightSky/$versionName (Android; open source)"
+
 class appGraph(private val context: Context) {
     private val versionName: String by lazy {
         @Suppress("DEPRECATION")
@@ -24,7 +26,7 @@ class appGraph(private val context: Context) {
 
     private val client by lazy {
         InstallHttpCache(context.cacheDir)
-        urlConnectionClient("LightSky/$versionName (Android; open source)")
+        urlConnectionClient(UserAgent(versionName))
     }
 
     val http: httpClient get() = client
