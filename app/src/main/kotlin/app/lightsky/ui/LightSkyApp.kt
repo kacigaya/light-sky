@@ -545,7 +545,7 @@ fun HomeScreen(
                         },
                     )
                     if (floating) {
-                        AnimatedVisibility(screen != radarKey, Modifier.align(Alignment.BottomCenter), enter = fadeIn(fade), exit = fadeOut(fade)) {
+                        AnimatedVisibility(screen != radarKey && maxHeight >= TwoPaneHeight, Modifier.align(Alignment.BottomCenter), enter = fadeIn(fade), exit = fadeOut(fade)) {
                             BarFade(bottomSpace + 40.dp) { dock.value.coerceIn(0f, 1f) }
                         }
                         AnimatedVisibility(

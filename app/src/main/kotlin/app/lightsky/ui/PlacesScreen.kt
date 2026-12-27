@@ -122,8 +122,8 @@ fun PlacesScreen(
                     onKeyboardAction = { onSearch(text.text.toString()) },
                     shape = SearchBarDefaults.inputFieldShape,
                     colors = searchColors.inputFieldColors.copy(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        focusedContainerColor = searchColors.containerColor,
+                        unfocusedContainerColor = searchColors.containerColor,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                     ),

@@ -342,6 +342,7 @@ private fun ForecastList(
     val air = state.air?.let { AirQualityAt(it, hour?.time ?: forecast.current.time) }
     val warning = alerts.maxByOrNull { if (it.severity == alertSeverity.Unknown) -1 else it.severity.ordinal }
     LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         state = list,
         contentPadding = PaddingValues(top = 8.dp, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(ForecastSpacing),

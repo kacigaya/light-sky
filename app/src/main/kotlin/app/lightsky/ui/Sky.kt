@@ -39,8 +39,9 @@ private val SheetRadius = 36.dp
 private val SheetFlattens = 60.dp
 val SheetLead = 16.dp
 val ForecastSpacing = 24.dp
-private const val ShadeSteps = 4
-private const val ShadeAlpha = 0.035f
+private val ShadeStep = 0.8.dp
+private const val ShadeSteps = 8
+private const val ShadeAlpha = 0.016f
 private const val BankPeriod = 480
 private const val StreakTile = 240f
 private const val StreakSlant = 0.25f
@@ -120,8 +121,8 @@ fun LazyListState.SheetTop(lead: Float): Float {
     }
 }
 
-private fun DrawScope.DrawShade(color: Color, step: Dp, draw: DrawScope.(Color) -> Unit) {
-    for (index in ShadeSteps downTo 1) translate(top = -index * step.toPx()) { draw(color.copy(alpha = ShadeAlpha)) }
+private fun DrawScope.DrawShade(color: Color, draw: DrawScope.(Color) -> Unit) {
+    for (index in ShadeSteps downTo 1) translate(top = -index * ShadeStep.toPx()) { draw(color.copy(alpha = ShadeAlpha)) }
 }
 
 fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Modifier = drawBehind {
@@ -130,7 +131,7 @@ fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Mod
     if (top <= 0f) return@drawBehind
     val radius = CornerRadius(minOf(1f, top / SheetFlattens.toPx()) * SheetRadius.toPx())
     val area = Size(size.width, size.height + list.layoutInfo.viewportSize.height + lead)
-    DrawShade(shade, 1.5.dp) { drawRoundRect(it, Offset(0f, -lead), area, radius) }
+    DrawShade(shade) { drawRoundRect(it, Offset(0f, -lead), area, radius) }
     drawRoundRect(color, Offset(0f, -lead), area, radius)
 }
 
@@ -177,7 +178,7 @@ fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: D
                 Banks.forEachIndexed { index, bank ->
                     val y = horizon + (bank.rise + if (condition == skyCondition.Clear) bank.clearDrop else 0f) * unit - scroll * bank.hold
                     translate(-lean.x * bank.depth * unit, y - lean.y * bank.depth * unit / 2) {
-                        DrawShade(scheme.scrim, 1.5.dp) { drawPath(banks[index], it) }
+                        DrawShade(scheme.scrim) { drawPath(banks[index], it) }
                         drawPath(banks[index], listOf(tones.far, tones.middle, tones.near)[index])
                     }
                     if (wet) RainLayers.getOrNull(index)?.let { DrawRain(it, tones.rain, fall, horizon, unit, lean, across) }

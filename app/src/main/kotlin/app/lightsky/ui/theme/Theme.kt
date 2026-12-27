@@ -161,7 +161,7 @@ private val LightSkyTypography = with(BaseTypography) {
 }
 
 fun ColorScheme.PageTones(dark: Boolean): ColorScheme =
-    if (dark) copy(surfaceContainer = surfaceContainerHigh) else copy(background = surfaceContainer, surface = surfaceContainer, surfaceContainer = surfaceContainerLowest)
+    if (dark) copy(surfaceContainer = surfaceContainerHigh) else copy(background = surfaceContainer, surface = surfaceContainer, surfaceContainer = surfaceContainerLowest, surfaceContainerHigh = surfaceContainerHighest)
 
 @Composable
 fun LightSkyTheme(
