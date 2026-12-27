@@ -77,15 +77,14 @@ fun PlacesScreen(
     onOpenDay: (place?, LocalDate) -> Unit = { _, _ -> },
 ) {
     var text by rememberSaveable { mutableStateOf("") }
-    var typing by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf("") }
     LaunchedEffect(text) {
-        typing = text.isNotBlank()
         delay(SearchDelayMillis)
         onSearch(text)
-        typing = false
+        searched = text
     }
     val query = text.isNotBlank()
-    val loading = searching || typing
+    val loading = searching || searched != text
     Scaffold(
         topBar = {
             TopAppBar(
