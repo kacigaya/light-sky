@@ -75,6 +75,7 @@ class placesScreenTest {
         }
         compose.onNodeWithText("Results").assertExists()
         compose.mainClock.autoAdvance = true
+        compose.mainClock.advanceTimeBy(400)
         compose.waitForIdle()
         assertEquals(1, searches)
         compose.onNodeWithText("No matches yet").assertExists()
