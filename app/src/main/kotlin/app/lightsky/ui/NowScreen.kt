@@ -248,7 +248,7 @@ fun NowScreen(
     ) { padding ->
         val forecast = state.forecast
         val refresh = rememberPullToRefreshState()
-        if (forecast != null) Sky(forecast.current.condition, forecast.current.isDay, list, padding.calculateTopPadding(), moving, drift)
+        if (forecast != null) Sky(forecast.current.condition, forecast.current.isDay, list, padding.calculateTopPadding(), moving, drift, swiping = { shift.value != 0f })
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = {

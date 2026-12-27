@@ -151,15 +151,16 @@ fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Mod
     val top = list.SheetTop(lead)
     if (top <= 0f) return@drawBehind
     val radius = CornerRadius(minOf(1f, top / SheetFlattens.toPx()) * SheetRadius.toPx())
-    val area = Size(size.width, size.height + list.layoutInfo.viewportSize.height + lead)
+    val area = Size(size.width, 2 * SheetRadius.toPx() + ShadeSteps * ShadeStep.toPx() + EdgeOverlapPx)
     clipRect(top = -lead - ShadeSteps * ShadeStep.toPx() - 1f, bottom = -lead + radius.y + 1f) {
         DrawShade(shade) { drawRoundRect(it, Offset(0f, -lead), area, radius) }
     }
     drawRoundRect(color, Offset(0f, -lead), area, radius)
+    drawRect(color, Offset(0f, radius.y - lead), Size(size.width, size.height + list.layoutInfo.viewportSize.height))
 }
 
 @Composable
-fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: Dp, moving: Boolean, drift: () -> Offset, modifier: Modifier = Modifier) {
+fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: Dp, moving: Boolean, drift: () -> Offset, swiping: () -> Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val tones = remember(scheme, condition, isDay) { SkyTones(scheme, condition, isDay) }
     val wet = condition in WetSky
@@ -183,30 +184,34 @@ fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: D
                 val info = list.layoutInfo
                 val hero = info.visibleItemsInfo.firstOrNull { it.index == 0 } ?: return@onDrawBehind
                 val lead = SheetLead.toPx()
-                if (list.SheetTop(lead) <= 0f) return@onDrawBehind
+                val top = list.SheetTop(lead)
+                if (top <= 0f) return@onDrawBehind
                 val horizon = listTop.toPx() - info.viewportStartOffset + hero.size + ForecastSpacing.toPx() - lead
                 val scroll = if (moving) -hero.offset.toFloat() else 0f
                 val lean = drift()
                 val mirror = layoutDirection == LayoutDirection.Rtl
                 val across = { x: Float -> if (mirror) size.width - x else x }
-                drawRect(Brush.verticalGradient(listOf(tones.top, tones.low), 0f, horizon), size = Size(size.width, horizon + SheetRadius.toPx()))
-                if (condition in OpenSky) {
-                    val center = Offset(across(size.width - 76 * unit), horizon - 90 * unit)
-                    listOf(Triple(190f, 0.3f, 1f), Triple(136f, 0.45f, 3f), Triple(88f, if (isDay) 0.85f else 0.6f, 5f)).forEachIndexed { index, (radius, alpha, depth) ->
-                        drawCircle(if (index == 0) tones.halo else tones.glow, radius * unit, center - lean * (depth * unit), alpha)
+                val bottom = if (swiping()) size.height else minOf(size.height, listTop.toPx() + top + SheetRadius.toPx())
+                clipRect(bottom = bottom) {
+                    drawRect(Brush.verticalGradient(listOf(tones.top, tones.low), 0f, horizon), size = Size(size.width, horizon + SheetRadius.toPx()))
+                    if (condition in OpenSky) {
+                        val center = Offset(across(size.width - 76 * unit), horizon - 90 * unit)
+                        listOf(Triple(190f, 0.3f, 1f), Triple(136f, 0.45f, 3f), Triple(88f, if (isDay) 0.85f else 0.6f, 5f)).forEachIndexed { index, (radius, alpha, depth) ->
+                            drawCircle(if (index == 0) tones.halo else tones.glow, radius * unit, center - lean * (depth * unit), alpha)
+                        }
                     }
-                }
-                if (!isDay) Stars.forEachIndexed { index, (x, y) ->
-                    drawCircle(tones.star, (if (index % 3 == 0) 2.2f else 1.4f) * unit, Offset(across(x * unit), y * unit) - lean * (2 * unit))
-                }
-                Banks.forEachIndexed { index, bank ->
-                    val y = horizon + (bank.rise + if (condition == skyCondition.Clear) bank.clearDrop else 0f) * unit - scroll * bank.hold
-                    translate(-lean.x * bank.depth * unit, y - lean.y * bank.depth * unit / 2) {
-                        val edge = banks[index]
-                        drawRect(colors[index], Offset(-margin, 0f), Size(size.width + 2 * margin, size.height))
-                        drawImage(edge, Offset(-margin, EdgeOverlapPx - edge.height.toFloat()))
+                    if (!isDay) Stars.forEachIndexed { index, (x, y) ->
+                        drawCircle(tones.star, (if (index % 3 == 0) 2.2f else 1.4f) * unit, Offset(across(x * unit), y * unit) - lean * (2 * unit))
                     }
-                    if (wet) RainLayers.getOrNull(index)?.let { DrawRain(it, tones.rain, fall, horizon, unit, lean, across) }
+                    Banks.forEachIndexed { index, bank ->
+                        val y = horizon + (bank.rise + if (condition == skyCondition.Clear) bank.clearDrop else 0f) * unit - scroll * bank.hold
+                        translate(-lean.x * bank.depth * unit, y - lean.y * bank.depth * unit / 2) {
+                            val edge = banks[index]
+                            drawRect(colors[index], Offset(-margin, 0f), Size(size.width + 2 * margin, size.height))
+                            drawImage(edge, Offset(-margin, EdgeOverlapPx - edge.height.toFloat()))
+                        }
+                        if (wet) RainLayers.getOrNull(index)?.let { DrawRain(it, tones.rain, fall, horizon, unit, lean, across) }
+                    }
                 }
             }
         },
