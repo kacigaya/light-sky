@@ -1,35 +1,33 @@
 package app.lightsky.ui
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import app.kit.theme.Space
+import app.kit.theme.ThemeMode
+import app.kit.ui.AboutLinkRow
+import app.kit.ui.Choice
+import app.kit.ui.ChoiceButtons
+import app.kit.ui.DynamicColorRow
+import app.kit.ui.KitScreen
+import app.kit.ui.LanguageRow
+import app.kit.ui.SettingsGroup
+import app.kit.ui.ThemePicker
+import app.kit.ui.appLanguageAvailable
+import app.kit.ui.dynamicColorAvailable
 import app.lightsky.R
+import app.lightsky.ToKit
 import app.lightsky.data.settingsStore
 import app.lightsky.domain.appSettings
 import app.lightsky.domain.precipitationUnit
@@ -50,130 +48,128 @@ private val Credits = listOf(
 
 @Composable
 fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> Unit) -> Unit, onBack: () -> Unit, onAbout: () -> Unit, updates: (@Composable (count: Int) -> Unit)? = null) {
-    val res = LocalResources.current
     val uriHandler = LocalUriHandler.current
     val haptics = LocalHapticFeedback.current
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { PageTitle(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }
-                },
-            )
-        },
-    ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), end = 16.dp, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            item {
-                Choice(stringResource(R.string.temperature), temperatureUnit.entries, settings.temperature, { if (it == temperatureUnit.Celsius) "°C" else "°F" }) { unit ->
+    val open = painterResource(R.drawable.ic_open)
+    KitScreen(
+        title = stringResource(R.string.settings),
+        backIcon = painterResource(R.drawable.ic_arrow_back),
+        backLabel = stringResource(R.string.back),
+        onBack = onBack,
+        contentPadding = KitListPadding(),
+    ) {
+        item {
+            SettingsGroup(title = stringResource(R.string.units)) {
+                UnitRow(stringResource(R.string.temperature), temperatureUnit.entries, settings.temperature, { if (it == temperatureUnit.Celsius) "°C" else "°F" }, index = 0) { unit ->
                     onChange { it.SetTemperatureUnit(unit) }
                 }
-            }
-            item {
-                Choice(stringResource(R.string.wind), windUnit.entries, settings.wind, {
+                UnitRow(stringResource(R.string.wind), windUnit.entries, settings.wind, {
                     when (it) {
                         windUnit.KilometersPerHour -> "km/h"
                         windUnit.MilesPerHour -> "mph"
                         windUnit.MetersPerSecond -> "m/s"
                         windUnit.Knots -> "kn"
                     }
-                }) { unit -> onChange { it.SetWindUnit(unit) } }
-            }
-            item {
-                Choice(stringResource(R.string.precipitation), precipitationUnit.entries, settings.precipitation, { if (it == precipitationUnit.Millimeters) "mm" else "in" }) { unit ->
+                }, index = 1) { unit -> onChange { it.SetWindUnit(unit) } }
+                UnitRow(stringResource(R.string.precipitation), precipitationUnit.entries, settings.precipitation, { if (it == precipitationUnit.Millimeters) "mm" else "in" }, index = 2) { unit ->
                     onChange { it.SetPrecipitationUnit(unit) }
                 }
             }
-            item {
-                Choice(stringResource(R.string.theme), themeMode.entries, settings.theme, {
-                    res.getString(
-                        when (it) {
-                            themeMode.System -> R.string.theme_system
-                            themeMode.Light -> R.string.theme_light
-                            themeMode.Dark -> R.string.theme_dark
-                        },
-                    )
-                }) { mode -> onChange { it.SetTheme(mode) } }
+        }
+        item {
+            SettingsGroup(title = stringResource(R.string.appearance)) {
+                val rows = 1 + (if (dynamicColorAvailable) 1 else 0) + if (appLanguageAvailable) 1 else 0
+                val theme = settings.theme.ToKit()
+                ThemePicker(
+                    themeMode = theme,
+                    onThemeModeChange = { mode ->
+                        if (mode != theme) haptics.Tick()
+                        onChange { it.SetTheme(themeMode.entries.first { entry -> entry.ToKit() == mode }) }
+                    },
+                    title = stringResource(R.string.theme),
+                    label = {
+                        stringResource(
+                            when (it) {
+                                ThemeMode.System -> R.string.theme_system
+                                ThemeMode.Light -> R.string.theme_light
+                                ThemeMode.Dark -> R.string.theme_dark
+                            },
+                        )
+                    },
+                    index = 0,
+                    count = rows,
+                )
+                DynamicColorRow(
+                    checked = settings.dynamicColor,
+                    onCheckedChange = { enabled ->
+                        haptics.Toggle(enabled)
+                        onChange { it.SetDynamicColor(enabled) }
+                    },
+                    title = stringResource(R.string.dynamic_color),
+                    summary = stringResource(R.string.dynamic_color_summary),
+                    icon = painterResource(R.drawable.ic_sun),
+                    index = 1,
+                    count = rows,
+                )
+                LanguageRow(
+                    title = stringResource(R.string.language),
+                    summary = { language, setForApp -> if (setForApp) language else stringResource(R.string.language_of_device, language) },
+                    icon = painterResource(R.drawable.ic_language),
+                    index = rows - 1,
+                    count = rows,
+                    openIcon = open,
+                )
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                item {
-                    SegmentedListItem(
-                        checked = settings.dynamicColor,
-                        onCheckedChange = { enabled ->
-                            haptics.Toggle(enabled)
-                            onChange { it.SetDynamicColor(enabled) }
-                        },
-                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                        leadingContent = { Icon(painterResource(R.drawable.ic_sun), contentDescription = null) },
-                        supportingContent = { Text(stringResource(R.string.dynamic_color_summary)) },
-                        trailingContent = { Switch(checked = settings.dynamicColor, onCheckedChange = null) },
-                    ) { Text(stringResource(R.string.dynamic_color)) }
-                }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle(stringResource(R.string.data_and_credits), Modifier.padding(horizontal = 8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        Credits.forEachIndexed { index, (what, who, url) ->
-                            SegmentedListItem(
-                                onClick = { uriHandler.openUri(url) },
-                                shapes = ListItemDefaults.segmentedShapes(index = index, count = Credits.size),
-                                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                                supportingContent = { Text(stringResource(who)) },
-                            ) { Text(stringResource(what)) }
-                        }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S12)) {
+                SettingsGroup(title = stringResource(R.string.data_and_credits)) {
+                    Credits.forEachIndexed { index, (what, who, url) ->
+                        AboutLinkRow(stringResource(what), stringResource(who), open, onClick = { uriHandler.openUri(url) }, index = index, count = Credits.size)
                     }
-                    Text(
-                        stringResource(R.string.privacy_note),
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
+                Text(
+                    stringResource(R.string.privacy_note),
+                    modifier = Modifier.padding(horizontal = Space.S8),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    val count = if (updates == null) 1 else 2
-                    updates?.invoke(count)
-                    SegmentedListItem(
-                        onClick = onAbout,
-                        shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
-                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                        leadingContent = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
-                        supportingContent = { Text(stringResource(R.string.about_summary)) },
-                        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-                    ) { Text(stringResource(R.string.about)) }
-                }
+        }
+        item {
+            SettingsGroup {
+                val count = if (updates == null) 1 else 2
+                updates?.invoke(count)
+                AboutLinkRow(
+                    title = stringResource(R.string.about),
+                    summary = stringResource(R.string.about_summary),
+                    openIcon = painterResource(R.drawable.ic_chevron_right),
+                    onClick = onAbout,
+                    icon = painterResource(R.drawable.ic_info),
+                    index = count - 1,
+                    count = count,
+                )
             }
         }
     }
 }
 
+private const val UnitRows = 3
+
 @Composable
-private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+private fun <T> UnitRow(title: String, options: List<T>, selected: T, label: (T) -> String, index: Int, onSelect: (T) -> Unit) {
     val haptics = LocalHapticFeedback.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(title, Modifier.padding(horizontal = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            options.forEachIndexed { index, option ->
-                ToggleButton(
-                    checked = option == selected,
-                    onCheckedChange = {
-                        if (option != selected) haptics.Tick()
-                        onSelect(option)
-                    },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                ) { Text(label(option), maxLines = 1) }
-            }
+    Surface(Modifier.fillMaxWidth(), shape = ListItemDefaults.segmentedShapes(index, UnitRows).shape, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(start = Space.S16, top = Space.S12, end = Space.S16, bottom = Space.S16), verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            ChoiceButtons(
+                choices = options.map { Choice(label(it)) },
+                selected = options.indexOf(selected),
+                onSelect = {
+                    if (options[it] != selected) haptics.Tick()
+                    onSelect(options[it])
+                },
+            )
         }
     }
 }

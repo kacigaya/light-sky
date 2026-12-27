@@ -23,8 +23,9 @@
     <string name="choose_place">Choisir un lieu</string>
     <string name="allow_location">Autoriser la localisation</string>
     <string name="error_no_location">Light Sky a besoin de votre position approximative, ou d’un lieu de votre choix.</string>
-    <string name="error_no_fix">Votre position n’est pas disponible pour le moment. Réessayez, ou choisissez un lieu.</string>
-    <string name="error_offline">Impossible de joindre le service météo. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_no_fix">Votre position n’est pas disponible pour le moment</string>
+    <string name="error_no_fix_help">Réessayez, ou choisissez un lieu.</string>
+    <string name="error_offline">Impossible de joindre le service météo</string>
 
     <string name="condition_sunny">Ensoleillé</string>
     <string name="condition_clear">Dégagé</string>
@@ -199,6 +200,10 @@
     <string name="remove_place">Supprimer %1$s</string>
 
     <string name="temperature">Température</string>
+    <string name="units">Unités</string>
+    <string name="appearance">Apparence</string>
+    <string name="language">Langue</string>
+    <string name="language_of_device">%1$s, comme l’appareil</string>
     <string name="theme">Thème</string>
     <string name="theme_system">Système</string>
     <string name="theme_light">Clair</string>

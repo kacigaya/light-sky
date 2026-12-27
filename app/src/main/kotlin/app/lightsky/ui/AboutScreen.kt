@@ -36,7 +36,7 @@ private val DataCredits = listOf(
 val LicenseCount = OpenSourceLicenses.sumOf { it.entries.size }
 
 @Composable
-private fun KitListPadding() = PaddingValues(start = Space.ScreenMargin, top = Space.S8, end = Space.ScreenMargin, bottom = Space.S8 + LocalBottomBarSpace.current)
+internal fun KitListPadding() = PaddingValues(start = Space.ScreenMargin, top = Space.S8, end = Space.ScreenMargin, bottom = Space.S8 + LocalBottomBarSpace.current)
 
 @Composable
 fun AboutPage(version: String, onBack: () -> Unit, onLicenses: () -> Unit, onLicense: (title: String, license: String) -> Unit) {

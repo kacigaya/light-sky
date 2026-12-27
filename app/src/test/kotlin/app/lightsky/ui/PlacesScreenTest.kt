@@ -6,6 +6,10 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import app.lightsky.ui.theme.LightSkyTheme
 import org.junit.Rule
@@ -36,5 +40,19 @@ class placesScreenTest {
         searchField.assertIsFocused()
         val keyboard = shadowOf(compose.activity.getSystemService(InputMethodManager::class.java))
         compose.waitUntil(2_000) { keyboard.isSoftInputVisible }
+    }
+
+    @Test
+    fun ClearSearchBringsTheSavedPlacesBack() {
+        compose.setContent {
+            LightSkyTheme(darkTheme = false, dynamicColor = false) {
+                PlacesScreen(SampleSettings, emptyList(), onSearch = {}, onChoose = {}, onRemove = {}, onBack = {})
+            }
+        }
+
+        compose.onNode(hasSetTextAction()).performTextInput("Pots")
+        compose.onNodeWithText("Your places").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.onNodeWithText("Your places").assertExists()
     }
 }

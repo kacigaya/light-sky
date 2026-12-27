@@ -134,3 +134,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### M16 Updates inside the app ✅ (P2)
 - The app looks for a new GitHub release about once a day with kit's `kit-update`, shows the release notes, downloads the APK for the phone's CPU type, checks it and opens the Android installer. Settings has a row to check now.
+
+### M17 kit 0.5.0 ✅ (P2)
+- Light and dark fade with kit's `KitTheme`, without recreating the activity, and the fallback colors have medium and high contrast versions.
+- Settings, the search in Places, pull to refresh, the error page, the notifications message and the loading screens use kit's components. Settings has a language row.

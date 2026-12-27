@@ -23,8 +23,9 @@
     <string name="choose_place">Choose a place</string>
     <string name="allow_location">Allow location</string>
     <string name="error_no_location">Light Sky needs your approximate location, or a place you choose.</string>
-    <string name="error_no_fix">Your location isn\'t available right now. Try again, or choose a place.</string>
-    <string name="error_offline">Can\'t reach the weather service. Check your connection and try again.</string>
+    <string name="error_no_fix">Your location isn\'t available right now</string>
+    <string name="error_no_fix_help">Try again, or choose a place.</string>
+    <string name="error_offline">Can\'t reach the weather service</string>
 
     <string name="condition_sunny">Sunny</string>
     <string name="condition_clear">Clear</string>
@@ -205,6 +206,10 @@
     <string name="remove_place">Remove %1$s</string>
 
     <string name="temperature">Temperature</string>
+    <string name="units">Units</string>
+    <string name="appearance">Appearance</string>
+    <string name="language">Language</string>
+    <string name="language_of_device">%1$s, same as the device</string>
     <string name="theme">Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>

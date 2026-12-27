@@ -275,7 +275,15 @@ class mockupScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "+h1640dp")
     fun SettingsLight() = CaptureScreen("settings-light") { SettingsScreen(SampleSettings, onChange = {}, onBack = {}, onAbout = {}) }
+
+    @Test
+    @Config(qualifiers = "+h1640dp")
+    fun SettingsDark() = CaptureScreen("settings-dark", dark = true) { SettingsScreen(SampleSettings, onChange = {}, onBack = {}, onAbout = {}) }
+
+    @Test
+    fun NowOfflineLight() = Capture("now-offline-light", NowTab, sky = false, state = LoadingState.copy(now = LoadingState.now.copy(error = app.lightsky.R.string.error_offline)))
 
     @Test
     fun AboutLight() = CaptureScreen("about-light") { AboutPage("0.6.0", onBack = {}, onLicenses = {}, onLicense = { _, _ -> }) }

@@ -2,14 +2,9 @@
 
 package app.lightsky.ui
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import app.kit.ui.Bone
+import app.kit.ui.Skeleton
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
@@ -36,30 +30,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-
-@Composable
-fun Skeleton(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val description = stringResource(R.string.loading)
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.45f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "skeleton pulse",
-    )
-    Box(modifier.graphicsLayer { alpha = pulse }.clearAndSetSemantics { contentDescription = description }) { content() }
-}
-
-@Composable
-fun Bone(modifier: Modifier, shape: Shape = CircleShape) {
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, shape))
-}
 
 @Composable
 private fun SkeletonCard(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.extraLarge, content: @Composable () -> Unit) {
@@ -89,7 +63,7 @@ fun HeroSkeleton(badge: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun NowSkeleton(bottom: Dp) {
     val gutter = Modifier.padding(horizontal = 16.dp)
-    Skeleton(Modifier.fillMaxSize()) {
+    Skeleton(stringResource(R.string.loading), Modifier.fillMaxSize()) {
         LazyColumn(
             contentPadding = PaddingValues(top = 8.dp, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -177,7 +151,7 @@ fun ListSkeleton(count: Int, modifier: Modifier = Modifier, title: Boolean = tru
 
 @Composable
 fun RainCardSkeleton() {
-    Skeleton {
+    Skeleton(stringResource(R.string.loading)) {
         SkeletonCard(shape = MaterialTheme.shapes.extraLargeIncreased) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -198,7 +172,7 @@ fun RainCardSkeleton() {
 
 @Composable
 fun RadarPanelSkeleton() {
-    Skeleton {
+    Skeleton(stringResource(R.string.loading)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -218,7 +192,7 @@ fun RadarPanelSkeleton() {
 
 @Composable
 fun PastDaySkeleton() {
-    Skeleton {
+    Skeleton(stringResource(R.string.loading)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             HeroSkeleton(96.dp, Modifier.padding(horizontal = 8.dp))
             SkeletonCard {

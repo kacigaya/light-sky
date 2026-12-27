@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import app.kit.ui.StatusMessage
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import app.lightsky.domain.LikelyRainPercent
@@ -110,7 +111,13 @@ fun DayScreen(
         },
     ) { padding ->
         if (forecast == null || day == null) {
-            ErrorState(stringResource(R.string.no_forecast_for_day), onBack, retryLabel = stringResource(R.string.back), modifier = Modifier.padding(padding))
+            StatusMessage(
+                title = stringResource(R.string.no_forecast_for_day),
+                modifier = Modifier.padding(padding).fillMaxSize(),
+                icon = painterResource(R.drawable.ic_cloud_large),
+                actionLabel = stringResource(R.string.back),
+                onAction = onBack,
+            )
             return@Scaffold
         }
         val units = state.settings

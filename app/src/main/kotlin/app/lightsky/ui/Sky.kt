@@ -1,5 +1,9 @@
 package app.lightsky.ui
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import app.lightsky.ui.theme.LocalDarkness
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,9 +64,34 @@ data class skyTones(val top: Color, val low: Color, val far: Color, val middle: 
 private val WetSky = setOf(skyCondition.Drizzle, skyCondition.Rain, skyCondition.HeavyRain, skyCondition.Sleet, skyCondition.Storm)
 private val OpenSky = setOf(skyCondition.Clear, skyCondition.PartlyCloudy)
 
-fun SkyTones(scheme: ColorScheme, condition: skyCondition, isDay: Boolean): skyTones {
+private const val PageContrast = 2.1f
+
+private fun Color.NearPage(page: Color): Color = (0..10).asSequence().map { lerp(this, page, it / 10f) }.firstOrNull {
+    val tone = it.luminance() + 0.05f
+    val back = page.luminance() + 0.05f
+    maxOf(tone, back) / minOf(tone, back) <= PageContrast
+} ?: page
+
+fun SkyTones(scheme: ColorScheme, condition: skyCondition, isDay: Boolean, darkness: Float = if (scheme.surface.luminance() < 0.5f) 1f else 0f): skyTones = when (darkness) {
+    0f -> TonesOf(scheme, condition, isDay, dark = false)
+    1f -> TonesOf(scheme, condition, isDay, dark = true)
+    else -> Mix(TonesOf(scheme, condition, isDay, dark = false), TonesOf(scheme, condition, isDay, dark = true), darkness)
+}
+
+private fun Mix(light: skyTones, dark: skyTones, darkness: Float) = skyTones(
+    top = lerp(light.top, dark.top, darkness),
+    low = lerp(light.low, dark.low, darkness),
+    far = lerp(light.far, dark.far, darkness),
+    middle = lerp(light.middle, dark.middle, darkness),
+    near = lerp(light.near, dark.near, darkness),
+    glow = lerp(light.glow, dark.glow, darkness),
+    halo = lerp(light.halo, dark.halo, darkness),
+    star = lerp(light.star, dark.star, darkness),
+    rain = lerp(light.rain, dark.rain, darkness),
+)
+
+private fun TonesOf(scheme: ColorScheme, condition: skyCondition, isDay: Boolean, dark: Boolean): skyTones {
     val page = scheme.surface
-    val dark = page.luminance() < 0.5f
     val cool = scheme.secondaryContainer
     val clear = scheme.primaryContainer
     val lit = isDay && condition in OpenSky
@@ -75,21 +104,21 @@ fun SkyTones(scheme: ColorScheme, condition: skyCondition, isDay: Boolean): skyT
             condition in WetSky -> deep(0.8f)
             lit -> if (dark) over(clear, 0.7f) else clear
             else -> deep(if (dark) 0.62f else 0.88f)
-        },
+        }.NearPage(page),
         low = when {
             lit -> if (dark) clear else over(clear, 0.7f)
             !dark -> cool
             else -> over(base, if (isDay) 0.8f else 0.45f)
-        },
+        }.NearPage(page),
         far = when {
             lit -> over(clear, if (dark) 0.72f else 0.75f)
             !dark -> deep(0.9f)
             else -> over(base, if (isDay) 0.88f else 0.34f)
-        },
-        middle = over(base, if (lit) 0.42f else if (!dark) 0.55f else if (isDay) 0.48f else 0.22f),
-        near = over(base, if (lit) 0.16f else 0.18f),
-        glow = if (isDay) scheme.tertiaryContainer else if (dark) cool else scheme.surfaceContainerLowest,
-        halo = if (!dark) scheme.surfaceContainerLowest else if (isDay) scheme.tertiaryContainer else cool,
+        }.NearPage(page),
+        middle = over(base, if (lit) 0.42f else if (!dark) 0.55f else if (isDay) 0.48f else 0.22f).NearPage(page),
+        near = over(base, if (lit) 0.16f else 0.18f).NearPage(page),
+        glow = (if (isDay) scheme.tertiaryContainer else if (dark) cool else scheme.surfaceContainerLowest).NearPage(page),
+        halo = (if (!dark) scheme.surfaceContainerLowest else if (isDay) scheme.tertiaryContainer else cool).NearPage(page),
         star = if (dark) scheme.onSurfaceVariant else scheme.surfaceContainerLowest,
         rain = scheme.primary,
     )
@@ -109,7 +138,7 @@ private val RainLayers = listOf(rainLayer(26, 14f, 1.6f, 0.3f, 1.5f, 4f), rainLa
 
 private val Stars = listOf(70 to 118, 150 to 82, 262 to 176, 286 to 70, 330 to 128, 440 to 92, 210 to 116, 52 to 60)
 
-private fun CacheDrawScope.BankEdge(bank: cloudBank, color: Color, shade: Color): ImageBitmap {
+private fun CacheDrawScope.BankEdge(bank: cloudBank): ImageBitmap {
     val unit = 1.dp.toPx()
     val margin = SkyMargin.toPx()
     val width = size.width
@@ -124,8 +153,8 @@ private fun CacheDrawScope.BankEdge(bank: cloudBank, color: Color, shade: Color)
     }
     return EdgeImage(width + 2 * margin, height) {
         translate(margin, height) {
-            DrawShade(shade) { drawPath(path, it) }
-            drawPath(path, color)
+            DrawShade { drawPath(path, it) }
+            drawPath(path, Color.White)
         }
     }
 }
@@ -146,41 +175,45 @@ fun LazyListState.SheetTop(lead: Float): Float {
     }
 }
 
-private fun DrawScope.DrawShade(color: Color, draw: DrawScope.(Color) -> Unit) {
-    for (index in ShadeSteps downTo 1) translate(top = -index * ShadeStep.toPx()) { draw(color.copy(alpha = ShadeAlpha)) }
+private fun DrawScope.DrawShade(draw: DrawScope.(Color) -> Unit) {
+    for (index in ShadeSteps downTo 1) translate(top = -index * ShadeStep.toPx()) { draw(Color.Black.copy(alpha = ShadeAlpha)) }
 }
 
-private fun DrawScope.SheetEdge(color: Color, shade: Color, radius: Float) {
+private fun EdgeTint(color: Color) = ColorFilter.tint(color, BlendMode.Modulate)
+
+private fun DrawScope.SheetEdge(color: Color, radius: Float) {
     val corner = CornerRadius(radius)
     val area = Size(size.width, 2 * radius + ShadeSteps * ShadeStep.toPx() + EdgeOverlapPx)
-    DrawShade(shade) { drawRoundRect(it, Offset.Zero, area, corner) }
+    DrawShade { drawRoundRect(it, Offset.Zero, area, corner) }
     drawRoundRect(color, Offset.Zero, area, corner)
 }
 
-fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Modifier = drawWithCache {
+fun Modifier.ForecastSheet(list: LazyListState, color: () -> Color): Modifier = drawWithCache {
     val lead = SheetLead.toPx()
     val radius = SheetRadius.toPx()
     val shadow = ceil(ShadeSteps * ShadeStep.toPx())
     val edge = EdgeImage(size.width, shadow + radius) {
-        translate(top = shadow) { SheetEdge(color, shade, radius) }
+        translate(top = shadow) { SheetEdge(Color.White, radius) }
     }
     onDrawBehind {
         val top = list.SheetTop(lead)
         if (top <= 0f) return@onDrawBehind
         val corner = minOf(1f, top / SheetFlattens.toPx()) * radius
+        val tone = color()
         if (corner == radius) {
-            drawImage(edge, Offset(0f, -lead - shadow))
+            drawImage(edge, Offset(0f, -lead - shadow), colorFilter = EdgeTint(tone))
         } else {
-            translate(top = -lead) { SheetEdge(color, shade, corner) }
+            translate(top = -lead) { SheetEdge(tone, corner) }
         }
-        drawRect(color, Offset(0f, corner - lead), Size(size.width, size.height + list.layoutInfo.viewportSize.height))
+        drawRect(tone, Offset(0f, corner - lead), Size(size.width, size.height + list.layoutInfo.viewportSize.height))
     }
 }
 
 @Composable
 fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: Dp, moving: Boolean, drift: () -> Offset, swiping: () -> Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val tones = remember(scheme, condition, isDay) { SkyTones(scheme, condition, isDay) }
+    val darkness = LocalDarkness.current
+    val shown = rememberUpdatedState(remember(scheme, condition, isDay, darkness) { SkyTones(scheme, condition, isDay, darkness) })
     val wet = condition in WetSky
     var fall by remember { mutableFloatStateOf(0f) }
     if (wet && moving) LaunchedEffect(list) {
@@ -196,9 +229,10 @@ fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: D
         modifier.fillMaxSize().drawWithCache {
             val unit = 1.dp.toPx()
             val margin = SkyMargin.toPx()
-            val colors = listOf(tones.far, tones.middle, tones.near)
-            val banks = Banks.mapIndexed { index, bank -> BankEdge(bank, colors[index], scheme.scrim) }
+            val banks = Banks.map { BankEdge(it) }
             onDrawBehind {
+                val tones = shown.value
+                val colors = listOf(tones.far, tones.middle, tones.near)
                 val info = list.layoutInfo
                 val hero = info.visibleItemsInfo.firstOrNull { it.index == 0 } ?: return@onDrawBehind
                 val lead = SheetLead.toPx()
@@ -226,7 +260,7 @@ fun Sky(condition: skyCondition, isDay: Boolean, list: LazyListState, listTop: D
                         translate(-lean.x * bank.depth * unit, y - lean.y * bank.depth * unit / 2) {
                             val edge = banks[index]
                             drawRect(colors[index], Offset(-margin, 0f), Size(size.width + 2 * margin, size.height))
-                            drawImage(edge, Offset(-margin, EdgeOverlapPx - edge.height.toFloat()))
+                            drawImage(edge, Offset(-margin, EdgeOverlapPx - edge.height.toFloat()), colorFilter = EdgeTint(colors[index]))
                         }
                         if (wet) RainLayers.getOrNull(index)?.let { DrawRain(it, tones.rain, fall, horizon, unit, lean, across) }
                     }

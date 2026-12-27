@@ -39,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -494,7 +493,7 @@ fun TileEditor(tiles: List<tileSetting>, onChange: (List<tileSetting>) -> Unit, 
                                 Icon(painterResource(TileIcon(tile.kind)), contentDescription = null)
                             }
                         },
-                        trailingContent = { Switch(checked = tile.shown, onCheckedChange = null) },
+                        trailingContent = { OnOffSwitch(tile.shown) },
                     ) { Text(label) }
                 } }
             }
