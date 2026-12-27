@@ -5,6 +5,7 @@ import { GitHubMark, Symbol } from "./icons";
 import { motionStyle } from "./motion";
 import { latestDownloads } from "./release";
 import { Reveal } from "./reveal";
+import { Screens } from "./screens";
 
 const base = process.env.BASE_PATH;
 const repoUrl = `https://github.com/${site.repo}`;
@@ -55,7 +56,7 @@ export default async function Home() {
 
       <main>
         <section className="hero" aria-labelledby="title">
-          <div className={site.screen ? "panel" : "panel solo"}>
+          <div className={site.screens ? "panel" : "panel solo"}>
             <div className="hero-text rv">
               <h1 id="title">
                 {site.headline.before}
@@ -71,19 +72,7 @@ export default async function Home() {
               <DownloadCard initial={d} />
             </div>
 
-            {site.screen && (
-              <div className="phone">
-                <picture>
-                  {site.screen.dark && <source srcSet={`${base}/${site.screen.dark}`} media="(prefers-color-scheme: dark)" />}
-                  <img
-                    src={`${base}/${site.screen.src}`}
-                    alt={site.screen.alt}
-                    width={site.screen.width}
-                    height={site.screen.height}
-                  />
-                </picture>
-              </div>
-            )}
+            {site.screens && <Screens {...site.screens} base={base ?? ""} />}
           </div>
         </section>
 

@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "mkdir -p public && cp ../assets/icon.svg public/logo.svg",
+    "assets": "mkdir -p public && cp ../assets/icon.svg public/logo.svg && node scripts/phone.mjs",
+    "predev": "npm run assets",
     "dev": "next dev",
-    "prebuild": "mkdir -p public && cp ../assets/icon.svg public/logo.svg",
+    "prebuild": "npm run assets",
     "build": "next build",
     "test": "node --test app/*.test.ts"
   },

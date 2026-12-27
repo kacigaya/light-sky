@@ -17,9 +17,11 @@ Open <http://localhost:3000>. The local server uses no base path by default.
 
 - `app/config.ts` holds all page text: headline, features, privacy table, install steps, and footer.
 - `app/page.tsx`, `app/download.tsx`, `app/reveal.tsx`, `app/motion.ts`, and `app/demo.tsx` come from the template.
+- `app/screens.tsx` is the phone in the hero and the buttons that change its screen. It shows app screenshots first. On a computer, the interactive demo (`phone.html`) then replaces them. On a touch screen, a button starts it, so the phone does not catch the page scroll. Without JavaScript, the buttons change the screenshot.
+- `scripts/phone.mjs` makes `public/phone.html` from `docs/mockups/depth.html` before `dev` and `build`.
 - `app/globals.css` defines the Light Sky color scheme (from `ui/theme/Theme.kt`) as CSS custom properties, light and dark.
 - `app/release.ts` turns the GitHub releases API into the download card data. The card refetches on the client.
-- `public/` holds files copied into the static export: the phone screenshot (`screen.webp`), the social card, `.nojekyll`, and the generated logo.
+- `public/` holds files copied into the static export: the phone screens (`screens/`, made from the app screenshot tests by `tools/site-screens.sh`), the social card, `.nojekyll`, and the generated logo.
 
 ## Checks and static export
 

@@ -12,7 +12,7 @@ export type SiteConfig = {
   minAndroid: string;
   themeColor: { light: string; dark: string };
   ogImage: string | null;
-  screen: { src: string; dark: string | null; alt: string; width: number; height: number } | null;
+  screens: { width: number; height: number; label: string; note: string; start: string; demoTitle: string; items: { name: string; file: string; alt: string }[] } | null;
   demo: { title: string; caption: string; video: string; poster: string; width: number; height: number } | null;
   features: { title: string; items: { name: string; text: string; icon: string }[]; aside: Part[] | null };
   privacy: {
@@ -37,12 +37,25 @@ export const site: SiteConfig = {
   minAndroid: "Android 8.0 or later",
   themeColor: { light: "#faf8fe", dark: "#121317" },
   ogImage: "light-sky-og.png",
-  screen: {
-    src: "screen.webp",
-    dark: "screen-dark.webp",
-    alt: "The Light Sky Now screen: 14° and cloudy in Kreuzberg, 3° warmer than yesterday, a thunderstorm warning, a chart of rain starting in 12 minutes, and the next 24 hours.",
+  screens: {
     width: 564,
     height: 1252,
+    label: "Screen on the phone",
+    note: "An interactive demo with sample weather. Scroll it, tap a day, or swipe to another place.",
+    start: "Try the demo",
+    demoTitle: "Interactive demo of Light Sky",
+    items: [
+      {
+        name: "Now",
+        file: "now",
+        alt: "The Light Sky Now screen under a cloudy sky: 14° in Kreuzberg, 3° warmer than yesterday, a thunderstorm warning, a chart of rain starting in 12 minutes, and the next 24 hours.",
+      },
+      { name: "Sunny", file: "sunny", alt: "The Now screen on a sunny day: a sun with a warm glow over layers of clouds, 14°, the time until sunset, and dry hours." },
+      { name: "Storm", file: "storm", alt: "The Now screen in a thunderstorm: rain falls beside the temperature, with a thunderstorm warning and the rain chart below." },
+      { name: "Night", file: "night", alt: "The Now screen on a clear night: a moon and stars over layers of clouds, 11°, the time of sunrise, and dry hours." },
+      { name: "Radar", file: "radar", alt: "The radar map of Berlin with rain near Kreuzberg, a rain scale, layer buttons, and a time slider set to 20 minutes ahead." },
+      { name: "Alerts", file: "alerts", alt: "The Alerts screen: rain starting in 12 minutes, a thunderstorm warning, and the recent alerts." },
+    ],
   },
   demo: null,
   features: {

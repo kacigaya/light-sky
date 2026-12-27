@@ -89,7 +89,7 @@ class mockupScreenshotTest {
         compose.setContent {
             LightSkyTheme(darkTheme = dark, dynamicColor = false) {
                 val scheme = MaterialTheme.colorScheme
-                DeviceChrome(sky?.let { SkyTones(scheme, it.condition, it.isDay).top } ?: scheme.surface) {
+                DeviceChrome(sky?.let { SkyTones(scheme, it.condition, it.isDay).top } ?: scheme.surface, ClockText(sky?.time ?: SampleNow, SampleForecast.zone, is24Hour = true)) {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         screen()
                     }
@@ -109,14 +109,14 @@ class mockupScreenshotTest {
     }
 
     @Composable
-    private fun DeviceChrome(statusBar: Color, content: @Composable () -> Unit) {
+    private fun DeviceChrome(statusBar: Color, clock: String, content: @Composable () -> Unit) {
         val scheme = MaterialTheme.colorScheme
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().background(statusBar).height(36.dp).padding(horizontal = 28.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("14:20", Modifier.weight(1f), color = scheme.onSurface, style = MaterialTheme.typography.labelLarge)
+                Text(clock, Modifier.weight(1f), color = scheme.onSurface, style = MaterialTheme.typography.labelLarge)
                 Canvas(Modifier.size(width = 24.dp, height = 12.dp)) {
                     val body = Size(size.width - 3.dp.toPx(), size.height)
                     drawRoundRect(scheme.onSurface.copy(alpha = 0.3f), size = body, cornerRadius = CornerRadius(3.dp.toPx()))
@@ -139,15 +139,31 @@ class mockupScreenshotTest {
     @Test
     fun NowLight() = Capture("now-light", NowTab)
 
-    private fun Under(condition: skyCondition, isDay: Boolean) = SampleState.copy(
-        now = SampleState.now.copy(forecast = SampleForecast.copy(current = SampleForecast.current.copy(condition = condition, isDay = isDay))),
-    )
+    private fun Under(condition: skyCondition, isDay: Boolean): appState {
+        val now = if (isDay) SampleNow else SampleNow.plusSeconds(6 * 3600L)
+        val clear = condition == skyCondition.Clear
+        val state = if (clear) ClearState else SampleState
+        val current = SampleForecast.current.copy(time = now, condition = condition, isDay = isDay, temperatureC = if (isDay) 14.0 else 11.0, feelsLikeC = if (isDay) 12.0 else 9.0)
+        val hours = SampleForecast.hourly.map {
+            if (clear && it.time.isBefore(now.plusSeconds(48 * 3600L))) it.copy(condition = skyCondition.Clear, precipitationProbability = 0, precipitationMm = 0.0) else it
+        }
+        return state.copy(now = state.now.copy(forecast = SampleForecast.copy(current = current, fetchedAt = now, hourly = hours)))
+    }
 
     @Test
     fun NowClearLight() = Capture("now-clear-light", NowTab, state = Under(skyCondition.Clear, isDay = true))
 
     @Test
     fun NowStormLight() = Capture("now-storm-light", NowTab, state = Under(skyCondition.Storm, isDay = true))
+
+    @Test
+    fun NowClearDark() = Capture("now-clear-dark", NowTab, dark = true, state = Under(skyCondition.Clear, isDay = true))
+
+    @Test
+    fun NowStormDark() = Capture("now-storm-dark", NowTab, dark = true, state = Under(skyCondition.Storm, isDay = true))
+
+    @Test
+    fun NowNightLight() = Capture("now-night-light", NowTab, state = Under(skyCondition.Clear, isDay = false))
 
     @Test
     fun NowNightDark() = Capture("now-night-dark", NowTab, dark = true, state = Under(skyCondition.Clear, isDay = false))

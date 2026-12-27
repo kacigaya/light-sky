@@ -387,14 +387,81 @@ html.js .rv.in .squiggle {
   line-height: 1.6;
 }
 
-/* A Pixel: flat even bezel, metal edge, power and volume keys on the right, cropped by the panel. */
-.phone {
-  position: relative;
+/* A Pixel: flat even bezel, metal edge, power and volume keys on the right. */
+.screens {
+  display: grid;
+  gap: 24px;
   justify-self: center;
   align-self: end;
   width: 300px;
   max-width: 100%;
-  margin-bottom: -72px;
+  padding-bottom: 32px;
+}
+
+@media (min-width: 1100px) {
+  .screens {
+    width: 340px;
+  }
+}
+
+.note {
+  font-size: 0.875rem;
+  line-height: 1.4rem;
+  text-align: center;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picks legend,
+.picks input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.picks label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-radius var(--fs-ms) var(--fs),
+    background-color var(--de-ms) var(--de),
+    color var(--de-ms) var(--de);
+}
+
+.picks label:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.picks label:has(:checked) {
+  border-radius: 24px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.picks label:has(:focus-visible) {
+  outline: 3px solid var(--md-sys-color-on-primary-container);
+  outline-offset: 3px;
+}
+
+.phone {
+  position: relative;
   padding: 9px;
   border-radius: 44px;
   background: #1b1b1d;
@@ -422,7 +489,13 @@ html.js .rv.in .squiggle {
 }
 
 .phone picture {
-  display: block;
+  animation: screen-in 0.2s;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .phone img {
@@ -432,7 +505,46 @@ html.js .rv.in .squiggle {
   aspect-ratio: 282 / 606;
   object-fit: cover;
   object-position: top;
+}
+
+.display {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 282 / 606;
   border-radius: 35px;
+  overflow: hidden;
+}
+
+/* The demo page is 412 px wide, as the app; tan(atan2()) turns the width of the phone into a scale. */
+.display iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 412px;
+  height: 885.4px;
+  border: 0;
+  opacity: 0;
+  transform: scale(tan(atan2(100cqw, 412px)));
+  transform-origin: 0 0;
+  transition: opacity var(--de-ms) var(--de);
+}
+
+.phone.live iframe {
+  opacity: 1;
+}
+
+.phone.live picture {
+  visibility: hidden;
+}
+
+.try {
+  position: absolute;
+  bottom: 88px;
+  left: 50%;
+  translate: -50% 0;
+  border: 0;
+  font-family: inherit;
+  white-space: nowrap;
 }
 
 /* Download card */
