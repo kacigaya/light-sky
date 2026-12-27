@@ -101,7 +101,7 @@ fun DayScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)) },
+                title = { PageTitle(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)) },
                 subtitle = { Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }

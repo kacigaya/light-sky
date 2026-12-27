@@ -372,6 +372,16 @@
     <string name="outside_fair_now">Correct maintenant, jusqu’à %1$s.</string>
     <string name="outside_good_from">Bon de %1$s à %2$s.</string>
     <string name="outside_fair_from">Correct de %1$s à %2$s.</string>
+    <string name="outside_short_none">Aucun dans les 24 h</string>
+    <string name="outside_short_all">À tout moment</string>
+    <string name="outside_short_until">Jusqu’à %1$s</string>
+    <string name="outside_short_until_tomorrow">Jusqu’à demain %1$s</string>
+    <string name="outside_short_from">Dès %1$s</string>
+    <string name="outside_short_from_tomorrow">Demain dès %1$s</string>
+    <string name="outside_short_between">%1$s–%2$s</string>
+    <string name="outside_short_between_tomorrow">Demain %1$s–%2$s</string>
+    <string name="outside_short_fair">Correct · %1$s</string>
+    <string name="tab_show_all">%1$s. Afficher tous les onglets</string>
     <string name="tomorrow_time">demain %1$s</string>
     <string-array name="outside_levels">
         <item>Médiocre</item>

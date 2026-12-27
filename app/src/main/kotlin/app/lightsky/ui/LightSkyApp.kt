@@ -1,5 +1,21 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.animateFloatAsState
+import android.view.accessibility.AccessibilityManager
 import app.lightsky.work.NeedsDailyWork
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.ui.unit.Dp
@@ -200,6 +216,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
     val askLocation = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
     val activity = LocalActivity.current
     val dayMetadata = remember { mutableMapOf<Long, Map<String, Any>>() }
+    val morph = remember { dayMorph() }
     val haptics = LocalHapticFeedback.current
     var notificationsBlocked by remember { mutableStateOf(false) }
     var checkedLocation by rememberSaveable { mutableStateOf(false) }
@@ -263,6 +280,7 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
             backStack.add(historyKey)
         },
         backStack = backStack,
+        morph = morph,
     ) {
         entry<placesKey> {
             PlacesScreen(
@@ -307,7 +325,10 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
             DayScreen(
                 state = state.now,
                 date = date,
-                onBack = { backStack.removeLastOrNull() },
+                onBack = {
+                    morph.Close(date)
+                    backStack.removeLastOrNull()
+                },
                 uncertainty = state.uncertainty,
                 normal = state.normals[date],
                 onDay = {
@@ -354,6 +375,7 @@ fun HomeScreen(
     radarMap: (@Composable (radarView?, Int, radarCamera, Modifier) -> Unit)? = null,
     clock: () -> Instant = Instant::now,
     backStack: NavBackStack<NavKey> = rememberNavBackStack(*listOfNotNull(homeKey, TopLevel[startTab].takeIf { it != homeKey }).toTypedArray()),
+    morph: dayMorph = remember { dayMorph() },
     details: EntryProviderScope<NavKey>.() -> Unit = {},
 ) {
     val forecast = state.now.forecast
@@ -370,23 +392,29 @@ fun HomeScreen(
         openAlert = null
         show(key)
     }
-    val alertIcon = @Composable {
-        if (state.alerts.isEmpty()) {
-            Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
-        } else {
-            val description = pluralStringResource(R.plurals.active_alerts, state.alerts.size, state.alerts.size)
-            BadgedBox(
-                badge = { Badge { Text("${state.alerts.size}") } },
-                modifier = Modifier.semantics { contentDescription = description },
-            ) {
-                Icon(painterResource(R.drawable.ic_bell), contentDescription = null)
+    val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+    val floating = suiteType == NavigationSuiteType.NavigationBar ||
+        suiteType == NavigationSuiteType.ShortNavigationBarCompact ||
+        suiteType == NavigationSuiteType.ShortNavigationBarMedium
+    val screen = backStack.lastOrNull()
+    var docked by remember { mutableStateOf(false) }
+    LaunchedEffect(screen) { docked = false }
+    val context = LocalContext.current
+    val exploring = remember(context) { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
+    val compact = docked && floating && !exploring
+    val dock = animateFloatAsState(if (compact) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dock")
+    val dockScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                docked = DockAfterScroll(docked, consumed.y, available.y)
+                return Offset.Zero
             }
         }
     }
     val tabs = listOf(
-        Triple(homeKey, stringResource(R.string.now), @Composable { Icon(painterResource(R.drawable.ic_sun_cloud), contentDescription = null) }),
+        Triple(homeKey, stringResource(R.string.now), @Composable { AlertCount(if (compact && selected == homeKey) state.alerts.size else 0, R.drawable.ic_sun_cloud) }),
         Triple(radarKey, stringResource(R.string.radar), @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }),
-        Triple(alertsKey, stringResource(R.string.alerts), alertIcon),
+        Triple(alertsKey, stringResource(R.string.alerts), @Composable { AlertCount(state.alerts.size, R.drawable.ic_bell) }),
     )
     val radarLayer = rememberSaveable { mutableIntStateOf(0) }
     var radarNow by remember { mutableStateOf(clock()) }
@@ -399,123 +427,149 @@ fun HomeScreen(
             RadarScreen(state.now.nowcast, radarNow, zone, state.radar, center, modifier, startOffset = radarOffset, temperatures = state.temperatures, temperaturesLoading = state.temperaturesLoading, unit = state.now.settings.temperature, layerState = radarLayer, map = radarMap, loading = state.radarLoading, precipitation = state.now.settings.precipitation, fullMap = radarFull, onFullMap = { radarFull = it })
         }
     }
-    val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
-    val floating = suiteType == NavigationSuiteType.NavigationBar ||
-        suiteType == NavigationSuiteType.ShortNavigationBarCompact ||
-        suiteType == NavigationSuiteType.ShortNavigationBarMedium
     val bottomSpace = if (floating) {
         FloatingToolbarDefaults.ContainerSize + FloatingToolbarDefaults.ScreenOffset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     } else {
         0.dp
     }
     val backCard = rememberBackCard { backStack.size }
-    val pageCard = remember(backCard) { NavEntryDecorator<NavKey> { entry -> BackCardPage(backCard) { entry.Content() } } }
+    val pageCard = remember(backCard, morph) {
+        NavEntryDecorator<NavKey> { entry -> BackCardPage(backCard) { DayMorphPage(morph, DayMetadata in entry.metadata) { entry.Content() } } }
+    }
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val pageSlide = { side: Int ->
         slideInHorizontally(slide) { it / 6 * side } + fadeIn(fade) togetherWith slideOutHorizontally(slide) { -it / 6 * side } + fadeOut(fade)
     }
-    NavigationSuiteScaffold(
-        navigationItems = {
-            tabs.forEach { (key, label, icon) ->
-                NavigationSuiteItem(selected = selected == key, onClick = { select(key) }, icon = icon, label = { Text(label) }, navigationSuiteType = suiteType)
-            }
-        },
-        navigationSuiteType = if (floating) NavigationSuiteType.None else suiteType,
-        navigationItemVerticalArrangement = Arrangement.Center,
-    ) {
-        CompositionLocalProvider(LocalBottomBarSpace provides bottomSpace) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
-                val radarVisible = selected == radarKey || (twoPane && selected == homeKey)
-                LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) {
-                    while (radarVisible) {
-                        radarNow = clock()
-                        onRadarShown()
-                        delay(RadarRefreshMillis)
-                    }
+    val stack = remember { recede() }
+    val back = animateFloatAsState(if (stack.sheets > 0) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "recede")
+    val moving = rememberMotion()
+    val behind = MaterialTheme.colorScheme.outlineVariant
+    CompositionLocalProvider(LocalRecede provides stack, LocalDayMorph provides morph) {
+        NavigationSuiteScaffold(
+            modifier = Modifier
+                .drawBehind { if (moving && back.value > 0f) drawRect(behind) }
+                .graphicsLayer {
+                    val amount = if (moving) back.value.coerceIn(0f, 1f) else 0f
+                    scaleX = lerp(1f, RecedeScale, amount)
+                    scaleY = scaleX
+                    clip = amount > 0f
+                    shape = RoundedCornerShape(RecedeCorner.toPx() * amount)
+                },
+            navigationItems = {
+                tabs.forEach { (key, label, icon) ->
+                    NavigationSuiteItem(selected = selected == key, onClick = { select(key) }, icon = icon, label = { Text(label) }, navigationSuiteType = suiteType)
                 }
-                NavDisplay(
-                    backStack = backStack,
-                    modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier,
-                    onBack = {
-                        val tab = backStack.lastOrNull { it in TopLevel }
-                        val gesture = backCard.dragging
-                        backStack.removeLastOrNull()
-                        if (!gesture && backStack.lastOrNull { it in TopLevel } != tab) haptics.Tick()
-                    },
-                    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
-                    transitionSpec = { pageSlide(TabSide() ?: DaySide() ?: 1) },
-                    popTransitionSpec = { pageSlide(TabSide() ?: -1) },
-                    predictivePopTransitionSpec = { BackCardTransform },
-                    entryProvider = entryProvider {
-                        entry<homeKey>(metadata = TabEntryMetadata[NowTab]) {
-                            Row(Modifier.fillMaxSize()) {
-                                NowScreen(
-                                    state.now,
-                                    onSearch,
-                                    onSettings,
-                                    onRefresh,
-                                    onOpenDay,
-                                    Modifier.weight(1f),
-                                    onAllowLocation = onAllowLocation,
-                                    needsLocation = state.needsLocation,
-                                    onHistory = onHistory,
-                                    onChoose = onChoose,
-                                    alerts = state.alerts,
-                                    onOpenAlert = {
-                                        openAlert = it.uri
-                                        show(alertsKey)
-                                    },
-                                    onTiles = onTiles,
-                                    onActivity = onActivity,
-                                    onWeekHourly = onWeekHourly,
-                                )
-                                if (twoPane) {
-                                    Box(
-                                        Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
-                                            .clip(RoundedCornerShape(44.dp)),
-                                    ) { radar(Modifier) }
+            },
+            navigationSuiteType = if (floating) NavigationSuiteType.None else suiteType,
+            navigationItemVerticalArrangement = Arrangement.Center,
+        ) {
+            CompositionLocalProvider(LocalBottomBarSpace provides bottomSpace) {
+                BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { morph.page = it }.then(if (floating) Modifier.nestedScroll(dockScroll) else Modifier)) {
+                    val twoPane = maxWidth >= TwoPaneWidth && maxHeight >= TwoPaneHeight
+                    val radarVisible = selected == radarKey || (twoPane && selected == homeKey)
+                    LaunchedEffect(radarVisible, state.now.place?.point ?: forecast?.point) {
+                        while (radarVisible) {
+                            radarNow = clock()
+                            onRadarShown()
+                            delay(RadarRefreshMillis)
+                        }
+                    }
+                    NavDisplay(
+                        backStack = backStack,
+                        modifier = if (floating) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier,
+                        onBack = {
+                            val tab = backStack.lastOrNull { it in TopLevel }
+                            val gesture = backCard.dragging
+                            (backStack.lastOrNull() as? dayKey)?.takeIf { !gesture }?.let { morph.Close(LocalDate.ofEpochDay(it.epochDay)) }
+                            backStack.removeLastOrNull()
+                            if (!gesture && backStack.lastOrNull { it in TopLevel } != tab) haptics.Tick()
+                        },
+                        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageCard),
+                        transitionSpec = { if (morph.bounds != null) BackCardTransform else pageSlide(TabSide() ?: DaySide() ?: 1) },
+                        popTransitionSpec = { if (morph.bounds != null) BackCardTransform else pageSlide(TabSide() ?: -1) },
+                        predictivePopTransitionSpec = { BackCardTransform },
+                        entryProvider = entryProvider {
+                            entry<homeKey>(metadata = TabEntryMetadata[NowTab]) {
+                                Row(Modifier.fillMaxSize()) {
+                                    NowScreen(
+                                        state.now,
+                                        onSearch,
+                                        onSettings,
+                                        onRefresh,
+                                        onOpenDay,
+                                        Modifier.weight(1f),
+                                        onAllowLocation = onAllowLocation,
+                                        needsLocation = state.needsLocation,
+                                        onHistory = onHistory,
+                                        onChoose = onChoose,
+                                        alerts = state.alerts,
+                                        onOpenAlert = {
+                                            openAlert = it.uri
+                                            show(alertsKey)
+                                        },
+                                        onTiles = onTiles,
+                                        onActivity = onActivity,
+                                        onWeekHourly = onWeekHourly,
+                                    )
+                                    if (twoPane) {
+                                        Box(
+                                            Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
+                                                .clip(RoundedCornerShape(44.dp)),
+                                        ) { radar(Modifier) }
+                                    }
                                 }
                             }
+                            entry<radarKey>(metadata = TabEntryMetadata[RadarTab]) { radar(Modifier) }
+                            entry<alertsKey>(metadata = TabEntryMetadata[AlertsTab]) {
+                                AlertsScreen(
+                                    placeTitle = PlaceTitle(LocalResources.current, state.now.place),
+                                    nowcast = state.now.nowcast,
+                                    alerts = state.alerts,
+                                    settings = state.now.settings.alerts,
+                                    recent = state.recent,
+                                    onSettingsChange = onAlertSettings,
+                                    onSnooze = onSnooze,
+                                    onOpenRadar = { select(radarKey) },
+                                    now = forecast?.current?.time ?: Instant.now(),
+                                    loading = forecast == null && state.now.error == null,
+                                    notificationsBlocked = notificationsBlocked,
+                                    onAllowNotifications = onAllowNotifications,
+                                    openAlert = openAlert,
+                                    units = state.now.settings,
+                                    hours = forecast?.hourly.orEmpty(),
+                                    hoursZone = forecast?.zone ?: ZoneId.systemDefault(),
+                                )
+                            }
+                            details()
+                        },
+                    )
+                    if (floating) {
+                        AnimatedVisibility(screen != radarKey, Modifier.align(Alignment.BottomCenter), enter = fadeIn(fade), exit = fadeOut(fade)) {
+                            BarFade(bottomSpace + 40.dp) { dock.value.coerceIn(0f, 1f) }
                         }
-                        entry<radarKey>(metadata = TabEntryMetadata[RadarTab]) { radar(Modifier) }
-                        entry<alertsKey>(metadata = TabEntryMetadata[AlertsTab]) {
-                            AlertsScreen(
-                                placeTitle = PlaceTitle(LocalResources.current, state.now.place),
-                                nowcast = state.now.nowcast,
-                                alerts = state.alerts,
-                                settings = state.now.settings.alerts,
-                                recent = state.recent,
-                                onSettingsChange = onAlertSettings,
-                                onSnooze = onSnooze,
-                                onOpenRadar = { select(radarKey) },
-                                now = forecast?.current?.time ?: Instant.now(),
-                                loading = forecast == null && state.now.error == null,
-                                notificationsBlocked = notificationsBlocked,
-                                onAllowNotifications = onAllowNotifications,
-                                openAlert = openAlert,
-                                units = state.now.settings,
-                                hours = forecast?.hourly.orEmpty(),
-                                hoursZone = forecast?.zone ?: ZoneId.systemDefault(),
+                        AnimatedVisibility(
+                            !(radarFull && selected == radarKey),
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            enter = fadeIn(fade) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
+                            exit = fadeOut(fade) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
+                        ) {
+                            FloatingNavBar(
+                                tabs,
+                                selected,
+                                compact,
+                                dock,
+                                { key ->
+                                    if (compact) {
+                                        haptics.Toggle(true)
+                                        docked = false
+                                    } else {
+                                        select(key)
+                                    }
+                                },
+                                Modifier.navigationBarsPadding().padding(bottom = FloatingToolbarDefaults.ScreenOffset),
                             )
                         }
-                        details()
-                    },
-                )
-                if (floating) {
-                    AnimatedVisibility(
-                        !(radarFull && selected == radarKey),
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        enter = fadeIn(fade) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
-                        exit = fadeOut(fade) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
-                    ) {
-                        FloatingNavBar(
-                            tabs,
-                            selected,
-                            select,
-                            Modifier.navigationBarsPadding().padding(bottom = FloatingToolbarDefaults.ScreenOffset),
-                        )
                     }
                 }
             }
@@ -523,45 +577,100 @@ fun HomeScreen(
     }
 }
 
+private const val DockSlop = 6f
+
+fun DockAfterScroll(docked: Boolean, consumed: Float, available: Float): Boolean = when {
+    consumed < -DockSlop -> true
+    consumed > DockSlop || available > DockSlop -> false
+    else -> docked
+}
+
+@Composable
+private fun AlertCount(count: Int, icon: Int) {
+    if (count == 0) {
+        Icon(painterResource(icon), contentDescription = null)
+        return
+    }
+    val description = pluralStringResource(R.plurals.active_alerts, count, count)
+    BadgedBox(badge = { Badge { Text("$count") } }, modifier = Modifier.semantics { contentDescription = description }) {
+        Icon(painterResource(icon), contentDescription = null)
+    }
+}
+
+@Composable
+private fun BarFade(height: Dp, dock: () -> Float) {
+    val surface = MaterialTheme.colorScheme.surface
+    Spacer(
+        Modifier.fillMaxWidth().height(height).drawBehind {
+            val amount = dock()
+            drawRect(
+                Brush.verticalGradient(
+                    0f to surface.copy(alpha = 0f),
+                    lerp(0.6f, 0.45f, amount) to surface.copy(alpha = lerp(0.45f, 0.8f, amount)),
+                    lerp(1f, 0.8f, amount) to surface.copy(alpha = lerp(0.75f, 1f, amount)),
+                ),
+            )
+        },
+    )
+}
+
 @Composable
 private fun FloatingNavBar(
     tabs: List<Triple<NavKey, String, @Composable () -> Unit>>,
     selected: NavKey?,
+    compact: Boolean,
+    dock: State<Float>,
     onSelect: (NavKey) -> Unit,
     modifier: Modifier,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     HorizontalFloatingToolbar(
         expanded = true,
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
-        expandedShadowElevation = 3.dp,
+        modifier = modifier
+            .graphicsLayer {
+                shape = CircleShape
+                shadowElevation = lerp(6.dp, 3.dp, dock.value.coerceIn(0f, 1f)).toPx()
+            }
+            .then(if (dark) Modifier.border(1.dp, scheme.onSurface.copy(alpha = 0.08f), CircleShape) else Modifier),
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = if (dark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest),
+        expandedShadowElevation = 0.dp,
+        collapsedShadowElevation = 0.dp,
     ) {
-        for ((key, label, icon) in tabs) TabChip(selected == key, label, icon) { onSelect(key) }
+        for ((key, label, icon) in tabs) {
+            AnimatedVisibility(
+                selected == key || !compact,
+                enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+                exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+            ) { TabChip(selected == key, compact, label, icon) { onSelect(key) } }
+        }
     }
 }
 
 @Composable
-private fun TabChip(on: Boolean, label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+private fun TabChip(on: Boolean, compact: Boolean, label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val scheme = MaterialTheme.colorScheme
-    val padding = animateDpAsState(if (on) 20.dp else 12.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tab padding")
+    val padding = animateDpAsState(if (on && !compact) 20.dp else 12.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tab padding")
     val container = animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
     val content by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab content")
     val press = remember { MutableInteractionSource() }
+    val description = if (on && compact) stringResource(R.string.tab_show_all, label) else label
     Box(
         Modifier.height(48.dp)
             .selectable(on, interactionSource = press, indication = null, role = Role.Tab, onClick = onClick)
-            .semantics { contentDescription = label }
+            .semantics { contentDescription = description }
             .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().clip(CircleShape).drawBehind { drawRect(container.value) }.indication(press, ripple()))
-        TabContent(on, label, icon, padding, content, effects)
+        TabContent(on && !compact, label, icon, padding, content, effects)
     }
 }
 
 @Composable
-private fun TabContent(on: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color, effects: FiniteAnimationSpec<Float>) {
+private fun TabContent(labelled: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color, effects: FiniteAnimationSpec<Float>) {
     Row(
         Modifier.fillMaxHeight().layout { measurable, constraints ->
             val side = padding.value.roundToPx()
@@ -572,13 +681,14 @@ private fun TabContent(on: Boolean, label: String, icon: @Composable () -> Unit,
     ) {
         CompositionLocalProvider(LocalContentColor provides content) { icon() }
         AnimatedVisibility(
-            on,
+            labelled,
             enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
             exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
         ) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelLargeEmphasized,
+                fontWeight = FontWeight.Bold,
                 color = content,
                 maxLines = 1,
                 modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {},

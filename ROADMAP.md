@@ -121,3 +121,13 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Next 7 days: a List or Hourly view; the hourly chart shows temperature, rain chance, nights and warnings (`forecast_hours=168`). The list marks the temperature now on today's bar.
 - Places: each saved place shows its next 5 days; a day opens that place's Day screen. One forecast request per place, only while the screen is open.
 - Alerts: condition alerts for cold, high UV and strong wind with a limit each, checked by the daily worker once a day.
+
+### M15 Depth ✅ (P2)
+`docs/mockups/depth.html` is the prototype these changes came from.
+- Page tones: the page is darker than the cards, so the cards come forward.
+- Now: a layered sky for the current condition behind the temperature, with small movement on scroll, place swipe and tilt; the forecast is a sheet that slides over it.
+- The picked hour lifts 4 dp; the Now card label follows its point on the chart.
+- "Good time outside" has one short line, and List and Hourly are icons.
+- Page titles are bold.
+- The floating bar from muzik: brighter, with a fade behind it. It shrinks to the current tab on scroll down.
+- A day opens from its row and returns to it, and the page steps back behind the place and tile sheets.

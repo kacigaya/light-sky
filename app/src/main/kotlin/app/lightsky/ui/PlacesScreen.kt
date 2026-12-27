@@ -2,6 +2,7 @@
 
 package app.lightsky.ui
 
+import androidx.compose.material3.SheetValue
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
@@ -96,7 +97,7 @@ fun PlacesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.places)) },
+                title = { PageTitle(stringResource(R.string.places)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }
                 },
@@ -121,8 +122,8 @@ fun PlacesScreen(
                     onKeyboardAction = { onSearch(text.text.toString()) },
                     shape = SearchBarDefaults.inputFieldShape,
                     colors = searchColors.inputFieldColors.copy(
-                        focusedContainerColor = searchColors.containerColor,
-                        unfocusedContainerColor = searchColors.containerColor,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
@@ -198,6 +199,7 @@ fun PlaceSheet(settings: appSettings, onChoose: (place?) -> Unit, onSearch: () -
             then()
         }
     }
+    if (sheet.targetValue != SheetValue.Hidden) RecedePage()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
@@ -270,6 +272,7 @@ private fun DayRibbon(name: String?, forecast: forecast, settings: appSettings, 
     val scheme = MaterialTheme.colorScheme
     val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
     val title = name ?: stringResource(R.string.current_location)
+    val morph = LocalDayMorph.current
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         forecast.daily.take(RibbonDays).forEach { day ->
             val wet = day.precipitationProbability >= LikelyRainPercent
@@ -284,8 +287,11 @@ private fun DayRibbon(name: String?, forecast: forecast, settings: appSettings, 
                 day.precipitationProbability,
             )
             Surface(
-                onClick = { onOpenDay(day.date) },
-                modifier = Modifier.weight(1f).clearAndSetSemantics {
+                onClick = {
+                    morph?.Open(title to day.date)
+                    onOpenDay(day.date)
+                },
+                modifier = Modifier.weight(1f).DayOrigin(morph, title to day.date).clearAndSetSemantics {
                     contentDescription = description
                     role = Role.Button
                 },

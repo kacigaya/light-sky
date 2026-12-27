@@ -2,6 +2,9 @@
 
 package app.lightsky.ui
 
+import app.lightsky.domain.outsideReason
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
@@ -239,9 +242,9 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
     var picked by rememberSaveable(forecast.point.latitude, forecast.point.longitude) { mutableIntStateOf(-1) }
     val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
     val dateAt = { index: Int -> (hours.getOrNull(index)?.time ?: hours.last().time.plusSeconds(3600)).atZone(forecast.zone).toLocalDate() }
+    fun ClockAt(index: Int) = ClockText(hours.getOrNull(index)?.time ?: hours.last().time.plusSeconds(3600), forecast.zone, is24Hour)
     val timeAt = { index: Int, dayFrom: Int ->
-        val time = hours.getOrNull(index)?.time ?: hours.last().time.plusSeconds(3600)
-        val text = ClockText(time, forecast.zone, is24Hour)
+        val text = ClockAt(index)
         if (dateAt(index) == today || dateAt(index) == dateAt(dayFrom)) text else res.getString(R.string.tomorrow_time, text)
     }
     val at = picked.coerceIn(0, hours.lastIndex)
@@ -251,7 +254,7 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
         picked = index
     }
     Surface(modifier = modifier, shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
-        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val activityLabel = stringResource(R.string.activity)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_clock), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
@@ -278,13 +281,29 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
                     }
                 }
             }
-            Text(OutsideTitle(res, window, hours.size, timeAt), style = MaterialTheme.typography.titleLargeEmphasized)
-            Readout(readout, picked >= 0, onReset = { picked = -1 })
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (picked < 0) {
+                    val full = OutsideTitle(res, window, hours.size, timeAt)
+                    val short = OutsideShortTitle(res, window, hours.size, { ClockAt(it) }, { dateAt(it) != today })
+                    Text(short, Modifier.semantics { contentDescription = full }, style = MaterialTheme.typography.titleLargeEmphasized)
+                } else {
+                    Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = readout }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(ClockAt(at), style = MaterialTheme.typography.titleLargeEmphasized)
+                        Icon(painterResource(ReasonIcon(ratings[at].reason)), contentDescription = null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+                        Text(ReasonValue(ratings[at].reason, settings), style = MaterialTheme.typography.titleLargeEmphasized)
+                    }
+                    IconButton(onClick = {
+                        haptics.Tick()
+                        picked = -1
+                    }) { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.clear_reading), Modifier.size(20.dp)) }
+                }
+            }
             val steps = hours.lastIndex
             val description = stringResource(R.string.outside_chart)
             Canvas(
                 Modifier
                     .fillMaxWidth()
+                    .padding(bottom = 8.dp)
                     .height(56.dp)
                     .Scrub(steps, bars = true, onPick = pick)
                     .ScrubSemantics(description, readout, at, steps, pick),
@@ -328,6 +347,21 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
             }
         }
     }
+}
+
+private fun ReasonIcon(reason: outsideReason?) = when (reason) {
+    null -> R.drawable.ic_check
+    is outsideReason.rain -> R.drawable.ic_umbrella
+    is outsideReason.wind -> R.drawable.ic_wind
+    is outsideReason.feels -> R.drawable.ic_thermometer
+    outsideReason.dark -> R.drawable.ic_moon
+}
+
+private fun ReasonValue(reason: outsideReason?, settings: appSettings) = when (reason) {
+    is outsideReason.rain -> "${reason.percent}%"
+    is outsideReason.wind -> FormatSpeed(reason.kmh, settings.wind)
+    is outsideReason.feels -> FormatTemperature(reason.celsius, settings.temperature)
+    else -> ""
 }
 
 private val BarGap = 2.dp
@@ -385,13 +419,14 @@ fun TileEditor(tiles: List<tileSetting>, onChange: (List<tileSetting>) -> Unit, 
             onChange(MoveTile(current, from, to))
         }
     }
+    if (sheet.targetValue != SheetValue.Hidden) RecedePage()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.tiles), style = MaterialTheme.typography.headlineSmall)
+                PageTitle(stringResource(R.string.tiles), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.tiles_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {

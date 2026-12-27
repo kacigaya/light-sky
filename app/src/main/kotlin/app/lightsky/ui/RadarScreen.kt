@@ -699,7 +699,7 @@ private fun IntensityLegend(unit: precipitationUnit, modifier: Modifier = Modifi
 fun SampleRadarMap(minuteOffset: Float, layer: Int, modifier: Modifier = Modifier, showData: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val colors = mapColors(
-        land = scheme.surfaceContainer,
+        land = scheme.surface,
         park = scheme.surfaceContainerHighest,
         water = scheme.secondaryContainer,
         road = scheme.surfaceBright,

@@ -56,7 +56,7 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
+                title = { PageTitle(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) }
                 },

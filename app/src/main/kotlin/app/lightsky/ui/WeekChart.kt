@@ -90,6 +90,7 @@ fun WeekChart(
     val pickedDay = hour.time.atZone(zone).toLocalDate().takeIf { picked >= 0 }
     val low = hours.minOf { it.temperatureC } - 1
     val high = hours.maxOf { it.temperatureC } + 1
+    val morph = LocalDayMorph.current
     fun X(time: Instant, width: Float) = Duration.between(start, time).seconds / span * width
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -98,8 +99,11 @@ fun WeekChart(
                 days.forEach { day ->
                     val selected = day.date == pickedDay
                     Surface(
-                        onClick = { onOpenDay(day.date) },
-                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            morph?.Open(day.date)
+                            onOpenDay(day.date)
+                        },
+                        modifier = Modifier.weight(1f).DayOrigin(morph, day.date),
                         shape = if (selected) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.medium,
                         color = if (selected) scheme.secondaryContainer else scheme.surfaceContainer,
                     ) {

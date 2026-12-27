@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.outsideWindow
+import app.lightsky.domain.outsideLevel
 import app.lightsky.R
 import app.lightsky.data.alerts.notice
 import app.lightsky.domain.daySummary
@@ -59,9 +61,24 @@ class stringsTest {
         assertEquals(0f, RateAt(null, start))
     }
 
+    private fun Short(window: outsideWindow?) = OutsideShortTitle(res, window, 24, { "%02d:00".format((14 + it) % 24) }, { it >= 10 })
+
+    @Test
+    fun ShortOutsideTitles() {
+        assertEquals("None in 24 hours", Short(null))
+        assertEquals("Any time", Short(outsideWindow(0, 24, outsideLevel.Good)))
+        assertEquals("Until 19:00", Short(outsideWindow(0, 5, outsideLevel.Good)))
+        assertEquals("Until tomorrow 02:00", Short(outsideWindow(0, 12, outsideLevel.Good)))
+        assertEquals("From 17:00", Short(outsideWindow(3, 24, outsideLevel.Good)))
+        assertEquals("Tomorrow from 08:00", Short(outsideWindow(18, 24, outsideLevel.Good)))
+        assertEquals("17:00–20:00", Short(outsideWindow(3, 6, outsideLevel.Good)))
+        assertEquals("Fair · Tomorrow 08:00–11:00", Short(outsideWindow(18, 21, outsideLevel.Fair)))
+    }
+
     @Test
     @Config(qualifiers = "fr-rFR")
     fun FrenchTexts() {
+        assertEquals("Dès 17:00", Short(outsideWindow(3, 24, outsideLevel.Good)))
         assertEquals("Pluie faible dans 12 min, pendant 35 min.", NextHourText(res, nextHour.starting(rainIntensity.Light, 12, 35)))
         assertEquals("Orages après 18:00", DaySummaryText(res, daySummary.after(precipitationKind.Storms, 18)))
         assertEquals("Sud-ouest", CompassLabel(res, 225))

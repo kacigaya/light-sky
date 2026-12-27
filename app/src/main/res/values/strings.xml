@@ -385,6 +385,16 @@
     <string name="outside_fair_now">Fair now, until %1$s.</string>
     <string name="outside_good_from">Good %1$s to %2$s.</string>
     <string name="outside_fair_from">Fair %1$s to %2$s.</string>
+    <string name="outside_short_none">None in 24 hours</string>
+    <string name="outside_short_all">Any time</string>
+    <string name="outside_short_until">Until %1$s</string>
+    <string name="outside_short_until_tomorrow">Until tomorrow %1$s</string>
+    <string name="outside_short_from">From %1$s</string>
+    <string name="outside_short_from_tomorrow">Tomorrow from %1$s</string>
+    <string name="outside_short_between">%1$s–%2$s</string>
+    <string name="outside_short_between_tomorrow">Tomorrow %1$s–%2$s</string>
+    <string name="outside_short_fair">Fair · %1$s</string>
+    <string name="tab_show_all">%1$s. Show all tabs</string>
     <string name="tomorrow_time">tomorrow %1$s</string>
     <string-array name="outside_levels">
         <item>Poor</item>
