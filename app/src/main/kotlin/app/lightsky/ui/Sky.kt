@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -122,13 +121,17 @@ private fun CacheDrawScope.BankEdge(bank: cloudBank, color: Color, shade: Color)
             tile += BankPeriod * unit
         }
     }
-    val image = ImageBitmap(ceil(width + 2 * margin).toInt(), height.toInt() + EdgeOverlapPx)
-    CanvasDrawScope().draw(this, layoutDirection, Canvas(image), Size(image.width.toFloat(), image.height.toFloat())) {
+    return EdgeImage(width + 2 * margin, height) {
         translate(margin, height) {
             DrawShade(shade) { drawPath(path, it) }
             drawPath(path, color)
         }
     }
+}
+
+private fun CacheDrawScope.EdgeImage(width: Float, height: Float, draw: DrawScope.() -> Unit): ImageBitmap {
+    val image = ImageBitmap(ceil(width).toInt().coerceAtLeast(1), ceil(height).toInt() + EdgeOverlapPx)
+    CanvasDrawScope().draw(this, layoutDirection, Canvas(image), Size(image.width.toFloat(), image.height.toFloat()), draw)
     return image
 }
 
@@ -146,17 +149,31 @@ private fun DrawScope.DrawShade(color: Color, draw: DrawScope.(Color) -> Unit) {
     for (index in ShadeSteps downTo 1) translate(top = -index * ShadeStep.toPx()) { draw(color.copy(alpha = ShadeAlpha)) }
 }
 
-fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Modifier = drawBehind {
+private fun DrawScope.SheetEdge(color: Color, shade: Color, radius: Float) {
+    val corner = CornerRadius(radius)
+    val area = Size(size.width, 2 * radius + ShadeSteps * ShadeStep.toPx() + EdgeOverlapPx)
+    DrawShade(shade) { drawRoundRect(it, Offset.Zero, area, corner) }
+    drawRoundRect(color, Offset.Zero, area, corner)
+}
+
+fun Modifier.ForecastSheet(list: LazyListState, color: Color, shade: Color): Modifier = drawWithCache {
     val lead = SheetLead.toPx()
-    val top = list.SheetTop(lead)
-    if (top <= 0f) return@drawBehind
-    val radius = CornerRadius(minOf(1f, top / SheetFlattens.toPx()) * SheetRadius.toPx())
-    val area = Size(size.width, 2 * SheetRadius.toPx() + ShadeSteps * ShadeStep.toPx() + EdgeOverlapPx)
-    clipRect(top = -lead - ShadeSteps * ShadeStep.toPx() - 1f, bottom = -lead + radius.y + 1f) {
-        DrawShade(shade) { drawRoundRect(it, Offset(0f, -lead), area, radius) }
+    val radius = SheetRadius.toPx()
+    val shadow = ceil(ShadeSteps * ShadeStep.toPx())
+    val edge = EdgeImage(size.width, shadow + radius) {
+        translate(top = shadow) { SheetEdge(color, shade, radius) }
     }
-    drawRoundRect(color, Offset(0f, -lead), area, radius)
-    drawRect(color, Offset(0f, radius.y - lead), Size(size.width, size.height + list.layoutInfo.viewportSize.height))
+    onDrawBehind {
+        val top = list.SheetTop(lead)
+        if (top <= 0f) return@onDrawBehind
+        val corner = minOf(1f, top / SheetFlattens.toPx()) * radius
+        if (corner == radius) {
+            drawImage(edge, Offset(0f, -lead - shadow))
+        } else {
+            translate(top = -lead) { SheetEdge(color, shade, corner) }
+        }
+        drawRect(color, Offset(0f, corner - lead), Size(size.width, size.height + list.layoutInfo.viewportSize.height))
+    }
 }
 
 @Composable

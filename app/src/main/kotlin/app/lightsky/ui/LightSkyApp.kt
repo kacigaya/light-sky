@@ -17,7 +17,9 @@ import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
 import android.view.accessibility.AccessibilityManager
 import app.lightsky.work.NeedsDailyWork
-import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.State
 import androidx.compose.material3.ripple
@@ -634,7 +636,6 @@ private fun FloatingNavBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier
@@ -648,18 +649,31 @@ private fun FloatingNavBar(
         collapsedShadowElevation = 0.dp,
     ) {
         for ((key, label, icon) in tabs) {
-            AnimatedVisibility(
-                selected == key || !compact,
-                enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-                exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-            ) { TabChip(selected == key, compact, label, icon) { onSelect(key) } }
+            TabVisibility(selected == key || !compact) { TabChip(selected == key, compact, label, icon) { onSelect(key) } }
         }
     }
 }
 
 @Composable
-private fun TabChip(on: Boolean, compact: Boolean, label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+private fun TabVisibility(visible: Boolean, content: @Composable () -> Unit) {
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    AnimatedVisibility(
+        visible,
+        enter = expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+        exit = shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+    ) {
+        val opacity = transition.animateFloat(transitionSpec = { effects }, label = "tab fade") {
+            if (it == EnterExitState.Visible) 1f else 0f
+        }
+        Box(Modifier.graphicsLayer {
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+            alpha = opacity.value
+        }) { content() }
+    }
+}
+
+@Composable
+private fun TabChip(on: Boolean, compact: Boolean, label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val padding = animateDpAsState(if (on && !compact) 20.dp else 12.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "tab padding")
     val container = animateColorAsState(if (on) scheme.primaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "tab container")
@@ -674,12 +688,12 @@ private fun TabChip(on: Boolean, compact: Boolean, label: String, icon: @Composa
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().clip(CircleShape).drawBehind { drawRect(container.value) }.indication(press, ripple()))
-        TabContent(on && !compact, label, icon, padding, content, effects)
+        TabContent(on && !compact, label, icon, padding, content)
     }
 }
 
 @Composable
-private fun TabContent(labelled: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color, effects: FiniteAnimationSpec<Float>) {
+private fun TabContent(labelled: Boolean, label: String, icon: @Composable () -> Unit, padding: State<Dp>, content: Color) {
     Row(
         Modifier.fillMaxHeight().layout { measurable, constraints ->
             val side = padding.value.roundToPx()
@@ -689,11 +703,7 @@ private fun TabContent(labelled: Boolean, label: String, icon: @Composable () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides content) { icon() }
-        AnimatedVisibility(
-            labelled,
-            enter = fadeIn(effects) + expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-            exit = fadeOut(effects) + shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
-        ) {
+        TabVisibility(labelled) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelLargeEmphasized,
