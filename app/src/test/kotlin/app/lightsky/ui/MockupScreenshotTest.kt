@@ -139,15 +139,25 @@ class mockupScreenshotTest {
     @Test
     fun NowLight() = Capture("now-light", NowTab)
 
-    private fun Under(condition: skyCondition, isDay: Boolean) = SampleState.copy(
-        now = SampleState.now.copy(forecast = SampleForecast.copy(current = SampleForecast.current.copy(condition = condition, isDay = isDay))),
-    )
+    private fun Under(condition: skyCondition, isDay: Boolean): appState {
+        val state = if (condition == skyCondition.Clear) ClearState else SampleState
+        return state.copy(now = state.now.copy(forecast = SampleForecast.copy(current = SampleForecast.current.copy(condition = condition, isDay = isDay))))
+    }
 
     @Test
     fun NowClearLight() = Capture("now-clear-light", NowTab, state = Under(skyCondition.Clear, isDay = true))
 
     @Test
     fun NowStormLight() = Capture("now-storm-light", NowTab, state = Under(skyCondition.Storm, isDay = true))
+
+    @Test
+    fun NowClearDark() = Capture("now-clear-dark", NowTab, dark = true, state = Under(skyCondition.Clear, isDay = true))
+
+    @Test
+    fun NowStormDark() = Capture("now-storm-dark", NowTab, dark = true, state = Under(skyCondition.Storm, isDay = true))
+
+    @Test
+    fun NowNightLight() = Capture("now-night-light", NowTab, state = Under(skyCondition.Clear, isDay = false))
 
     @Test
     fun NowNightDark() = Capture("now-night-dark", NowTab, dark = true, state = Under(skyCondition.Clear, isDay = false))
