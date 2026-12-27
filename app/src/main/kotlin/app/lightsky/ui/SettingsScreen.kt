@@ -96,6 +96,15 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
                             },
                         )
                     },
+                    icon = {
+                        painterResource(
+                            when (it) {
+                                ThemeMode.System -> R.drawable.ic_phone
+                                ThemeMode.Light -> R.drawable.ic_sun
+                                ThemeMode.Dark -> R.drawable.ic_moon
+                            },
+                        )
+                    },
                     index = 0,
                     count = rows,
                 )
