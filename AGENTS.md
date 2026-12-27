@@ -72,9 +72,9 @@ Light Sky: a privacy-focused Android weather app in Jetpack Compose with Materia
 
 ## Testing
 
-- `app/src/test/screenshots/*.png` are the reference images of `mockupScreenshotTest` and `widgetScreenshotTest`. The comparison allows a color distance of 0.02 (`SimpleImageComparator`), because GitHub's x86 runners render anti-aliasing up to 2/255 off from aarch64 Linux, where the references are recorded. After a UI change, record them again, inspect them, then run the normal checks.
+- `app/src/test/screenshots/*.png` are the reference images of `mockupScreenshotTest` and `widgetScreenshotTest`. The comparison allows a color distance of 0.02 (`SimpleImageComparator`), because GitHub's x86 runners render anti-aliasing up to 2/255 off from aarch64 Linux. After a UI change, record them again, inspect them, then run the normal checks.
 - The status bar and gesture handle in the mockups come from `DeviceChrome` in the test. The app does not draw them.
-- `about-{light,dark}`, `licenses-{light,dark}` and `licenses-open-fr-light` were recorded on GitHub's x86 runner, not on aarch64 Linux. The Licenses image changes when the license list changes; record it again then.
+- The `mockupScreenshotTest` images were recorded on GitHub's x86 runner: a failed CI run uploads them as `build/outputs/roborazzi/*_actual.png` in the `reports` artifact. The widget images were recorded on aarch64 Linux. The Licenses image changes when the license list changes; record it again then.
 - Screenshot tests run with the `en-rGB` locale so clocks render in 24 h, matching the mockups. The `now-full-fr-light`, `now-hour-fr-dark` (an hour selected, with the back-to-now button) and `alerts-full-fr-light` mockups use the `fr-rFR` locale.
 - MapLibre does not render under Robolectric, so `RadarScreen` takes the map as a slot and the screenshot tests pass `SampleRadarMap`.
 - `app/src/test/resources/openmeteo/*.json` are real Open-Meteo responses recorded with curl on 2026-12-07. The forecast fixture uses `forecast_days=2`; the app requests 10. Tests never call the network.
