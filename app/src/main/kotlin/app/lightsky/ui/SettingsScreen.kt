@@ -116,7 +116,7 @@ fun SettingsScreen(settings: appSettings, onChange: (suspend (settingsStore) -> 
                     },
                     title = stringResource(R.string.dynamic_color),
                     summary = stringResource(R.string.dynamic_color_summary),
-                    icon = painterResource(R.drawable.ic_sun),
+                    icon = painterResource(R.drawable.ic_palette),
                     index = 1,
                     count = rows,
                 )

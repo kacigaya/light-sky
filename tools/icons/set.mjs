@@ -344,6 +344,11 @@ const interface_ = {
     const globe = circle(12, 12, 8.6);
     return { ink: ink(globe, svgPath("M12 3.4A3.8 8.6 0 0 1 12 20.6A3.8 8.6 0 0 1 12 3.4Z"), line(3.4, 12, 20.6, 12)), tone: inside(globe) };
   },
+  palette() {
+    const board = svgPath("M12 3.4A8.6 8.6 0 0 0 12 20.6C13.7 20.6 14.4 19.4 13.9 18.1C13.3 16.5 14.2 15.4 15.8 15.4H17.4A3.2 3.2 0 0 0 20.6 12.2C20.6 7.3 16.8 3.4 12 3.4Z");
+    const paints = [[8, 12.8], [9.5, 8.4], [14.5, 8.4]].map(([x, y]) => circle(x, y, Wu * 0.62));
+    return { ink: union(outline(board), ...paints), tone: inside(board) };
+  },
   phone() {
     const body = rrect(6.4, 3.4, 11.2, 17.2, 2.8);
     return { ink: ink(body, line(11, 17, 13, 17)), tone: inside(body) };
