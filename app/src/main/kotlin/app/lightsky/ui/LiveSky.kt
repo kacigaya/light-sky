@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.SunBesideText
 import androidx.compose.ui.graphics.drawscope.clipRect
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
@@ -238,7 +239,7 @@ private fun CacheDrawScope.StillSky(look: skyLook, band: skyBand, limited: Boole
     }
     val glow = if (look.moon == 0f && look.night < 1f && look.air.cover < 0.8f) Brush.radialGradient(
         listOf(Color.White.copy(alpha = 0.5f * (1f - look.air.cover)), Color.Transparent),
-        Offset(size.width * (0.5f + look.sunX), horizon - look.sunY * size.width),
+        Offset(size.width * (0.5f + if (limited) SunBesideText(look, horizon / size.width, band.textBottom) else look.sunX), horizon - look.sunY * size.width),
         size.width * 0.16f,
     ) else null
     val showGlow = glow != null && (!limited || horizon / size.width - look.sunY > band.textBottom)

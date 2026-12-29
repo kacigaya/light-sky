@@ -254,7 +254,7 @@ private fun PlaceCard(place: place?, selected: Boolean, forecast: forecast?, set
                         Column(Modifier.weight(1f)) {
                             Text(name, style = MaterialTheme.typography.headlineSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                listOfNotNull(place?.region ?: stringResource(R.string.approximate_location).takeIf { current == null }, current?.let { ConditionLabel(res, it.condition, it.isDay) }).joinToString(" · "),
+                                listOfNotNull(current?.let { ConditionLabel(res, it.condition, it.isDay) }, place?.region ?: stringResource(R.string.approximate_location).takeIf { current == null }).joinToString(" · "),
                                 style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
