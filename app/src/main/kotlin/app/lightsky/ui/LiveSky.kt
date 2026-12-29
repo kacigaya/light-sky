@@ -94,6 +94,7 @@ fun SkyBackdrop(
     moving: Boolean,
     covered: () -> Boolean,
     scrubbing: () -> Boolean = { false },
+    playing: () -> Boolean = { false },
     lean: () -> Offset = { Offset.Zero },
 ) {
     if (stage.heroHeight == 0) return
@@ -114,6 +115,7 @@ fun SkyBackdrop(
         },
         paused = { covered() || list.isScrollInProgress },
         scrubbing = scrubbing,
+        playing = playing,
         lean = lean,
     )
 }
@@ -151,6 +153,7 @@ fun LiveSky(
     modifier: Modifier = Modifier,
     paused: () -> Boolean = { false },
     scrubbing: () -> Boolean = { false },
+    playing: () -> Boolean = { false },
     lean: () -> Offset = { Offset.Zero },
 ) {
     var failed by remember { mutableStateOf(false) }
@@ -169,7 +172,7 @@ fun LiveSky(
             val density = LocalDensity.current.density
             val input by rememberUpdatedState {
                 val pose = if (moving) lean() else Offset.Zero
-                skyInput(scene(), band(), moving && active, paused(), scrubbing(), pose.x, pose.y)
+                skyInput(scene(), band(), moving && active, paused(), scrubbing(), playing(), pose.x, pose.y)
             }
             LaunchedEffect(painter) { snapshotFlow { input() }.collect { painter.Set(it) } }
             AndroidView(
