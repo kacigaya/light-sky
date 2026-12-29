@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import java.util.concurrent.atomic.AtomicInteger
 import app.lightsky.BuildConfig
 import androidx.core.content.edit
 import android.content.Context
@@ -151,7 +152,9 @@ object skyPace {
     var weak by mutableStateOf(false)
         internal set
 
-    @Volatile var hold = false
+    @Volatile var scrolling = false
+    val pagesMoving = AtomicInteger()
+    val hold get() = scrolling || pagesMoving.get() > 0
 
     private var loaded = false
 
