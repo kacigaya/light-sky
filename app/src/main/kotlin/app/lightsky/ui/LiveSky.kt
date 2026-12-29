@@ -157,7 +157,7 @@ fun rememberActive(): Boolean {
 fun rememberFlow(moving: Boolean): Boolean {
     val context = LocalContext.current
     val live = LocalLiveSky.current
-    remember(context) { if (live) skyPace.Load(context) }
+    remember(context) { live && skyPace.Load(context) }
     LaunchedEffect(skyPace.weak) { if (live && skyPace.weak) skyPace.Save(context) }
     return moving && !skyPace.weak && !rememberPowerSave()
 }

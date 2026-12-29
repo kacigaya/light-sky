@@ -155,10 +155,10 @@ object skyPace {
 
     private var loaded = false
 
-    fun Load(context: Context) {
-        if (loaded) return
+    fun Load(context: Context): Boolean {
+        if (!loaded) weak = Store(context).getInt(WeakSince, 0) == BuildConfig.VERSION_CODE
         loaded = true
-        weak = Store(context).getInt(WeakSince, 0) == BuildConfig.VERSION_CODE
+        return weak
     }
 
     fun Save(context: Context) = Store(context).edit { putInt(WeakSince, BuildConfig.VERSION_CODE) }
