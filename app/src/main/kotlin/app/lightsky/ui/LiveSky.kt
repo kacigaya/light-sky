@@ -328,7 +328,7 @@ private fun PictureSky(scene: () -> skyScene, band: () -> skyBand, waiting: () -
             last = wanted to place
             val before = pictures.value.second ?: KeptFor(kept)
             kept?.let { Kept = keptSky(it, image) }
-            if (ready != null && (before == null || before === ready)) {
+            if (ready != null && before === ready) {
                 pictures.value = null to image
                 fade.snapTo(1f)
                 return@collect
