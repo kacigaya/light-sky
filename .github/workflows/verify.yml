@@ -1,0 +1,67 @@
+name: Living sky verification
+on:
+  push:
+    branches: [verify/living-sky]
+permissions:
+  contents: read
+concurrency:
+  group: living-sky-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: apk
+            run: ./gradlew :app:assembleRelease
+          - name: unit
+            run: ./gradlew :app:testDebugUnitTest -PskipScreens
+          - name: screens
+            run: ./gradlew :app:testDebugUnitTest --tests '*mockupScreenshotTest' --tests '*widgetScreenshotTest' -Proborazzi.test.record=true
+          - name: lint
+            run: ./gradlew :app:lintDebug
+          - name: base
+            run: ./gradlew :app:assembleRelease
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.name == 'base' && 'main' || github.sha }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: false
+      - name: Install Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Separate app for profiling
+        if: matrix.name == 'apk' || matrix.name == 'base'
+        run: |
+          sed -i 's/applicationId = "app.lightsky"/applicationId = "app.lightsky.${{ matrix.name }}"/' app/build.gradle.kts
+          sed -i 's#<activity$#<profileable android:shell="true" />\n        <activity#' app/src/main/AndroidManifest.xml
+      - name: Leave screenshots to the screens job
+        if: matrix.name == 'unit'
+        run: rm app/src/test/kotlin/app/lightsky/ui/MockupScreenshotTest.kt app/src/test/kotlin/app/lightsky/ui/WidgetScreenshotTest.kt
+      - run: ${{ matrix.run }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.name == 'apk' || matrix.name == 'base'
+        with:
+          name: ${{ matrix.name }}
+          path: app/build/outputs/apk/release/*arm64-v8a*.apk
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.name == 'screens'
+        with:
+          name: screens
+          path: app/src/test/screenshots/
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: reports-${{ matrix.name }}
+          path: app/build/reports/
+          retention-days: 1
