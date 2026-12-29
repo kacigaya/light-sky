@@ -123,7 +123,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Alerts: condition alerts for cold, high UV and strong wind with a limit each, checked by the daily worker once a day.
 
 ### M15 Depth ✅ (P2)
-`docs/mockups/depth.html` is the prototype these changes came from.
+The Today view of `docs/mockups/living-sky.html` shows the prototype these changes came from.
 - Page tones: the page is darker than the cards, so the cards come forward.
 - Now: a layered sky for the current condition behind the temperature, with small movement on scroll, place swipe and tilt; the forecast is a sheet that slides over it. The sky caches cloud edges and shadows, and the sheet reuses its rounded edge and shadow until the corners flatten.
 - The picked hour lifts 4 dp; the Now card label follows its point on the chart.
