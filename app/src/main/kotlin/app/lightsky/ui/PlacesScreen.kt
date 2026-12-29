@@ -239,7 +239,6 @@ private fun PlaceCard(place: place?, selected: Boolean, forecast: forecast?, set
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val name = place?.name ?: stringResource(R.string.current_location)
-    val region = place?.region ?: stringResource(R.string.approximate_location).takeIf { place == null }
     val current = forecast?.current
     Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer, border = if (selected) BorderStroke(3.dp, scheme.primary) else null) {
         Column {
@@ -254,7 +253,12 @@ private fun PlaceCard(place: place?, selected: Boolean, forecast: forecast?, set
                     Row(Modifier.heightIn(min = PlacePicture).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(name, style = MaterialTheme.typography.headlineSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(region, current?.let { ConditionLabel(res, it.condition, it.isDay) }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                listOfNotNull(place?.region ?: stringResource(R.string.approximate_location).takeIf { current == null }, current?.let { ConditionLabel(res, it.condition, it.isDay) }).joinToString(" · "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                         if (current != null) Text(FormatTemperature(current.temperatureC, settings.temperature), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.displayMediumEmphasized, maxLines = 1)
                         if (onRemove != null) IconButton(onClick = {

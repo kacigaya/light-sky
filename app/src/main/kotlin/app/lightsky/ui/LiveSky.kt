@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
@@ -203,22 +204,22 @@ private fun SkyTexture(context: Context, painter: skyEngine.skyPainter, density:
 
 private fun FloatArray.ToColor() = Color(this[0], this[1], this[2], 1f, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
 
-fun StillSkyColor(look: skyLook, band: skyBand?, y: Float, ratio: Float): Color {
-    val horizon = 1f - (band?.horizon ?: 0.2f)
+fun StillSkyColor(look: skyLook, band: skyBand, y: Float, ratio: Float, limited: Boolean = true): Color {
+    val horizon = 1f - band.horizon
     val height = (horizon * ratio - y).coerceAtLeast(0f)
-    val limit = band?.let { SkyLimit(y, it.textBottom, it.hoursTop) } ?: 1f
+    val limit = if (limited) SkyLimit(y, band.textBottom, band.hoursTop) else 1f
     return SkyColorAt(look, height, limit).ToColor()
 }
 
-private fun CacheDrawScope.StillSky(look: skyLook, band: skyBand?): DrawScope.() -> Unit {
+private fun CacheDrawScope.StillSky(look: skyLook, band: skyBand, limited: Boolean = true): DrawScope.() -> Unit {
     val ratio = size.height / size.width.coerceAtLeast(1f)
     val stops = Array(SkyStops + 1) { index ->
         val share = index / SkyStops.toFloat()
-        share to StillSkyColor(look, band, share * ratio, ratio)
+        share to StillSkyColor(look, band, share * ratio, ratio, limited)
     }
     val sky = Brush.verticalGradient(*stops)
-    val horizon = (1f - (band?.horizon ?: 0.2f)) * size.height
-    val ground = StillSkyColor(look, band, ratio, ratio)
+    val horizon = (1f - band.horizon) * size.height
+    val ground = StillSkyColor(look, band, ratio, ratio, limited)
     val hills = List(4) { layer ->
         val lift = size.width * 0.05f * look.relief
         Path().apply {
@@ -237,13 +238,15 @@ private fun CacheDrawScope.StillSky(look: skyLook, band: skyBand?): DrawScope.()
         Offset(size.width * (0.5f + look.sunX), horizon - look.sunY * size.width),
         size.width * 0.16f,
     ) else null
-    val showGlow = glow != null && (band == null || horizon / size.width - look.sunY > band.textBottom)
+    val showGlow = glow != null && (!limited || horizon / size.width - look.sunY > band.textBottom)
     return {
         drawRect(sky)
         if (showGlow) drawRect(glow!!)
-        hills.forEach { (path, shade) ->
-            drawPath(path, ground, alpha = 0.35f)
-            drawPath(path, shade)
+        clipRect {
+            hills.forEach { (path, shade) ->
+                drawPath(path, ground, alpha = 0.35f)
+                drawPath(path, shade)
+            }
         }
     }
 }
@@ -294,7 +297,7 @@ fun SkyPicture(shot: skyShot, modifier: Modifier = Modifier, fadeTop: Float = 0f
     Spacer(
         modifier.onSizeChanged { size = it }.drawWithCache {
             val look = if (known) null else SkyLook(shot.scene)
-            val still = if (look == null || shot.moonRadius > 0f) null else StillSky(look, null)
+            val still = if (look == null || shot.moonRadius > 0f) null else StillSky(look, skyBand(shot.textBottom ?: 3f, 4f, shot.horizon), limited = shot.textBottom != null)
             val fade = if (fadeTop > 0f) Brush.verticalGradient(listOf(container, container.copy(alpha = 0f)), 0f, this.size.height * fadeTop) else null
             onDrawBehind {
                 val share = if (known) 1f else appear.value
