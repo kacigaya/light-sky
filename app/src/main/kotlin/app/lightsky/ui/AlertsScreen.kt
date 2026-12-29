@@ -191,7 +191,7 @@ fun AlertsScreen(
                         }
                     }
                     if (nowcast == null && loading) RainCardSkeleton()
-                    alerts.forEach { WarningCard(it, zone, is24Hour, forecast, startOpen = it.uri == openAlert) }
+                    alerts.forEach { WarningCard(it, forecast?.zone ?: zone, is24Hour, forecast, startOpen = it.uri == openAlert) }
                 }
             }
             if (recent.isNotEmpty()) item {

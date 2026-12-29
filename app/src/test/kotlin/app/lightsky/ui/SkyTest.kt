@@ -8,8 +8,10 @@ import app.lightsky.domain.HoursLuminance
 import app.lightsky.domain.SkyAir
 import app.lightsky.domain.SkyLook
 import app.lightsky.domain.SkySceneAt
+import app.lightsky.domain.SunBesideText
 import app.lightsky.domain.TextLuminance
 import app.lightsky.domain.skyCondition
+import app.lightsky.domain.skyScene
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -65,6 +67,15 @@ class skyTest {
         val xs = (1..6).map { SkyLook(SkySceneAt(SampleForecast, day.sunrise!!.plusSeconds(it * 3600L), skyCondition.Clear, 0.0)).sunX }
         assertEquals(xs.sorted(), xs)
         assertTrue(SkySceneAt(SampleForecast, day.sunset!!.plusSeconds(60), skyCondition.Clear, 0.0).dayShare < 0f)
+    }
+
+    @Test
+    fun AHighSunStaysBesideTheText() {
+        val noon = skyScene(80f, 0.5f, true, 0f, 0f, SkyAir(skyCondition.Clear), 0f)
+        assertTrue(SkyLook(noon).sunX < 0.3f)
+        assertEquals(0.36f, SunBesideText(SkyLook(noon), 1.35f, 0.9f), 0.001f)
+        val low = SkyLook(noon.copy(elevation = 5f))
+        assertEquals(low.sunX, SunBesideText(low, 1.35f, 0.9f), 0.001f)
     }
 
     @Test

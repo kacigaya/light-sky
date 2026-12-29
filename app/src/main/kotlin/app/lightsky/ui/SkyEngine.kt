@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.SunBesideText
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -596,6 +597,7 @@ object skyEngine {
             return skyValues(
                 look, time, windX, windY, input.band.horizon, input.band.textBottom, input.band.hoursTop, limited = true, side = true,
                 leanX = input.leanX, leanY = -input.leanY * 0.5f,
+                sunX = SunBesideText(look, (1f - input.band.horizon) * heightDp / widthDp, input.band.textBottom),
                 flash = if (live && look.air.storm > 0.6f && since < 0.9f) 0.8f * exp(-since * 6f) else 0f, flashAt = flashAt,
             )
         }

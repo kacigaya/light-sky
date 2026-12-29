@@ -217,6 +217,14 @@ fun SkyLimit(y: Float, textBottom: Float, hoursTop: Float): Float {
     return minOf(open, 1f + (HoursLuminance - 1f) * Smooth(hoursTop - 0.15f, hoursTop, y))
 }
 
+private const val ClearOfText = 0.36f
+
+fun SunBesideText(look: skyLook, horizonY: Float, textBottom: Float): Float {
+    val y = horizonY - look.sunY
+    val beside = 1f - Smooth(textBottom + 0.04f, textBottom + 0.2f, y)
+    return look.sunX + maxOf(0f, ClearOfText - look.sunX) * beside
+}
+
 private fun Smooth(from: Float, to: Float, value: Float): Float {
     val t = ((value - from) / (to - from).coerceAtLeast(0.0001f)).coerceIn(0f, 1f)
     return t * t * (3 - 2 * t)
