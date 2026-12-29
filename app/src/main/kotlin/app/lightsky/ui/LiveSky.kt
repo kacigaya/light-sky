@@ -175,6 +175,7 @@ private fun rememberPowerSave(): Boolean {
 
 private const val PageSettleMillis = 420L
 private const val PictureSettleMillis = 350L
+private const val FirstPictureMillis = 700L
 private const val SkyPictureScale = 0.9f
 
 private class keptSky(val key: Any, val image: ImageBitmap)
@@ -236,7 +237,7 @@ private fun PictureSky(scene: () -> skyScene, band: () -> skyBand, waiting: () -
     val read by rememberUpdatedState { if (waiting() || pageMoving() || size == IntSize.Zero) null else scene() to band() }
     LaunchedEffect(size) {
         snapshotFlow { read() }.filterNotNull().distinctUntilChanged().conflate().collect { (wanted, place) ->
-            delay(if (playing()) 0L else PictureSettleMillis)
+            delay(if (playing()) 0L else if (pictures.value.second == null) FirstPictureMillis else PictureSettleMillis)
             if (read() != wanted to place) return@collect
             val shot = skyShot(wanted, place.horizon, textBottom = place.textBottom, hoursTop = place.hoursTop)
             val image = skyEngine.Picture(resources, shot, size.width / density, size.height / density, SkyPictureScale)?.asImageBitmap() ?: return@collect
