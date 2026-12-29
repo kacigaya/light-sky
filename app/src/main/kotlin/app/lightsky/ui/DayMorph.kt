@@ -1,6 +1,5 @@
 package app.lightsky.ui
 
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
@@ -94,7 +93,6 @@ fun DayMorphPage(morph: dayMorph, day: Boolean, content: @Composable () -> Unit)
                 if (from == null || shown == null) return@graphicsLayer
                 val open = shown.value
                 clip = true
-                compositingStrategy = CompositingStrategy.Offscreen
                 if (day) {
                     val start = from.width / size.width
                     val scale = lerp(start, 1f, open)

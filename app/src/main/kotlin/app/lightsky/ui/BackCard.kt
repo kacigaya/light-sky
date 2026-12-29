@@ -1,6 +1,5 @@
 package app.lightsky.ui
 
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
@@ -119,7 +118,6 @@ fun BackCardPage(card: BackCard, content: @Composable () -> Unit) {
             Modifier.fillMaxSize()
                 .graphicsLayer {
                     if (!armed) return@graphicsLayer
-                    compositingStrategy = CompositingStrategy.Offscreen
                     val pull = card.pull
                     val settle = card.settle
                     val amount = if (leaving) pull else pull * (1f - settle)
