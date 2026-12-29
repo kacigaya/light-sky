@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import java.time.Instant
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.material3.IconToggleButtonShapes
 import android.content.res.Resources
@@ -108,6 +110,7 @@ private val ShortWindow = 640.dp
 private const val HoursPerSecond = 1f
 private const val HourStepMillis = 1000L
 private const val Glass = 0.16f
+private const val TextEndGap = 0.02f
 private val PlayShapes = IconToggleButtonShapes(shape = CircleShape, pressedShape = RoundedCornerShape(percent = 25), checkedShape = RoundedCornerShape(percent = 33))
 
 @Stable
@@ -188,21 +191,27 @@ fun NowHero(
     placeIndex: Int,
     onStep: (Int) -> Unit,
     height: Dp,
-    onMeasured: (textBottom: Float, hoursTop: Float) -> Unit,
+    onMeasured: (textBottom: Float, textEnd: Float, hoursTop: Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val measured by rememberUpdatedState(onMeasured)
     var textBottom by remember { mutableIntStateOf(0) }
+    var textEnd by remember { mutableFloatStateOf(1f) }
+    val mirror = LocalLayoutDirection.current == LayoutDirection.Rtl
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Column(modifier.fillMaxWidth().heightIn(min = height)) {
-            Column(Modifier.padding(horizontal = SkyGutter).onPlaced { textBottom = (it.positionInParent().y + it.size.height).roundToInt() }) {
+            Column(Modifier.padding(horizontal = SkyGutter).onPlaced {
+                textBottom = (it.positionInParent().y + it.size.height).roundToInt()
+                val width = it.parentLayoutCoordinates?.size?.width ?: 0
+                textEnd = if (mirror || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + TextEndGap
+            }) {
                 if (places > 1) PlaceDots(places, placeIndex, onStep, Modifier.padding(start = 4.dp, bottom = 12.dp), Color.White, Color.White.copy(alpha = 0.55f))
                 HeroText(forecast, hours, strip, nowcast, settings, is24Hour, short = height < ShortWindow)
             }
-            warning?.let { WarningPill(it, forecast.zone, is24Hour, { onOpenAlert(it) }, Modifier.padding(start = SkyGutter, top = 12.dp, end = SkyGutter)) }
+            warning?.let { WarningPill(it, forecast.current.time, forecast.zone, is24Hour, { onOpenAlert(it) }, Modifier.padding(start = SkyGutter, top = 12.dp, end = SkyGutter)) }
             Spacer(Modifier.weight(1f))
             if (hours.isNotEmpty()) {
-                Column(Modifier.onPlaced { measured(textBottom.toFloat(), it.positionInParent().y) }) {
+                Column(Modifier.onPlaced { measured(textBottom.toFloat(), textEnd, it.positionInParent().y) }) {
                     HourStrip(hours, forecast, strip, settings, is24Hour, moving)
                 }
             }
@@ -248,39 +257,49 @@ private fun HeroText(forecast: forecast, hours: List<hourForecast>, strip: hourS
             style = type.bodyLarge,
         )
     }
-    val settled = hours.getOrNull(strip.settled)?.takeIf { strip.settled > 0 }
-    Box(Modifier.semantics {
-        liveRegion = LiveRegionMode.Polite
-        if (settled != null) contentDescription = listOf(
-            When(res, forecast, settled, is24Hour),
+    val settled = hours.getOrNull(strip.settled)
+    if (settled != null) {
+        val spoken = listOf(
+            if (strip.settled == 0) stringResource(R.string.now) else When(res, forecast, settled, is24Hour),
             ConditionLabel(res, settled.condition, settled.isDay),
             FormatTemperature(settled.temperatureC, unit),
         ).joinToString(", ")
-    })
+        Box(Modifier.size(1.dp).semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = spoken
+        })
+    }
 }
 
 @Composable
-private fun WarningPill(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val time = alert.start?.atZone(zone)?.let { "${it.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0])} ${ClockText(alert.start, zone, is24Hour)}" }
+private fun WarningPill(alert: weatherAlert, now: Instant, zone: ZoneId, is24Hour: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val res = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    val time = when {
+        alert.start != null && alert.start.isAfter(now) -> "${alert.start.atZone(zone).dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} ${ClockText(alert.start, zone, is24Hour)}"
+        alert.end != null -> stringResource(R.string.until, "${alert.end.atZone(zone).dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} ${ClockText(alert.end, zone, is24Hour)}")
+        else -> null
+    }
+    val label = listOfNotNull(stringResource(R.string.warning), SeverityLabel(res, alert.severity)).joinToString(", ")
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Row(Modifier.heightIn(min = 40.dp).padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(R.drawable.ic_warning), contentDescription = stringResource(R.string.warning), Modifier.size(20.dp))
-            Text(alert.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(painterResource(R.drawable.ic_warning), contentDescription = label, Modifier.size(20.dp))
+            Text(alert.title, Modifier.weight(1f, fill = false).padding(vertical = 8.dp), style = MaterialTheme.typography.labelLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (time != null) Text(time, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, Modifier.size(18.dp))
         }
     }
 }
 
-private class hourCell(val index: Int, val marks: List<stripItem>)
+internal data class hourCell(val index: Int, val marks: List<stripItem>)
 
-private fun Cells(items: List<stripItem>): List<hourCell> {
+internal fun Cells(items: List<stripItem>): List<hourCell> {
     val cells = mutableListOf<Pair<Int, MutableList<stripItem>>>()
     items.forEach { item -> if (item is stripItem.hour) cells += item.index to mutableListOf() else cells.lastOrNull()?.second?.add(item) }
     return cells.map { (index, marks) -> hourCell(index, marks) }
@@ -337,7 +356,7 @@ private fun HourStrip(hours: List<hourForecast>, forecast: forecast, strip: hour
             checked = strip.playing,
             onCheckedChange = {
                 haptics.Toggle(it)
-                strip.playing = it
+                if (it) strip.playing = true else seek(strip.index)
             },
             shapes = PlayShapes,
             colors = IconButtonDefaults.filledIconToggleButtonColors(

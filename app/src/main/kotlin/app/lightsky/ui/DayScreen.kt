@@ -121,7 +121,7 @@ fun DayScreen(
     val header by animateFloatAsState(if (covered || day == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
     val moving = rememberMotion()
     val stage = remember { skyStage() }
-    var picked by rememberSaveable(date.toEpochDay()) { mutableStateOf<Int?>(null) }
+    var picked by rememberSaveable(date.toEpochDay(), forecast?.hourly?.firstOrNull()?.time?.epochSecond) { mutableStateOf<Int?>(null) }
     LightStatusIcons(day != null && header < 0.5f)
     Scaffold(
         topBar = {
@@ -166,6 +166,7 @@ fun DayScreen(
         val sheet = remember(list) { Modifier.ForecastSheet(list) { sheetColor.value } }
         val gutter = Modifier.padding(horizontal = SkyGutter)
         BoxWithConstraints { SkyBackdrop({ shown.value }, stage, list, padding.calculateTopPadding(), maxWidth, DaySpacing, moving, { covered }) }
+        StatusStrip()
         LazyColumn(
             state = list,
             modifier = Modifier.padding(top = padding.calculateTopPadding()).pointerInput(date, dates, rtl) {
@@ -190,7 +191,11 @@ fun DayScreen(
                 val chips = rememberLazyListState((forecast.daily.indexOfFirst { it.date == date } - 1).coerceAtLeast(0))
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     Column(Modifier.padding(bottom = 16.dp).onSizeChanged { stage.heroHeight = it.height }) {
-                        Column(gutter.fillMaxWidth().semantics(mergeDescendants = true) {}.onPlaced { stage.textBottom = it.positionInParent().y + it.size.height }) {
+                        Column(gutter.semantics(mergeDescendants = true) {}.onPlaced {
+                            val width = it.parentLayoutCoordinates?.size?.width ?: 0
+                            stage.textBottom = it.positionInParent().y + it.size.height
+                            stage.textEnd = if (rtl || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + 0.02f
+                        }) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 val size = with(LocalDensity.current) { (88.dp * fontScale.coerceAtMost(1.3f)).toSp() }
                                 Text(

@@ -199,13 +199,6 @@ fun DrawScope.DrawCursor(x: Float, y: Float, top: Float, bottom: Float, color: C
     drawCircle(color, 5.5.dp.toPx(), Offset(x, y), style = Stroke(3.dp.toPx()))
 }
 
-fun Modifier.Bleed(side: Dp): Modifier = layout { measurable, constraints ->
-    val extra = side.roundToPx() * 2
-    val width = constraints.maxWidth + extra
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
-}
-
 @Composable
 fun Readout(text: String, picked: Boolean, onReset: () -> Unit, modifier: Modifier = Modifier, elevation: Dp = 0.dp) {
     val reset = stringResource(R.string.clear_reading)

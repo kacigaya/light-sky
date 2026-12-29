@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-data class skyBand(val textBottom: Float, val hoursTop: Float, val horizon: Float)
+data class skyBand(val textBottom: Float, val hoursTop: Float, val horizon: Float, val textEnd: Float = 1f)
 
 data class skyInput(
     val scene: skyScene,
@@ -56,6 +56,7 @@ data class skyShot(
     val trees: Boolean = false,
     val textBottom: Float? = null,
     val hoursTop: Float? = null,
+    val textEnd: Float = 1f,
     val flash: Float = 0f,
     val moonRadius: Float = 0f,
     val drift: Float = 0f,
@@ -134,6 +135,7 @@ private class skyValues(
     val horizon: Float,
     val textBottom: Float = 3f,
     val hoursTop: Float = 4f,
+    val textEnd: Float = 1f,
     val limited: Boolean = false,
     val side: Boolean = false,
     val leanX: Float = 0f,
@@ -226,6 +228,11 @@ object skyEngine {
         return GLES30.glGetError() == GLES30.GL_NO_ERROR
     }
 
+    private fun Fail() {
+        ready = false
+        current = EGL14.EGL_NO_SURFACE
+    }
+
     private fun Use(surface: EGLSurface): Boolean {
         if (current == surface) return true
         val done = EGL14.eglMakeCurrent(display, surface, surface, context)
@@ -291,10 +298,10 @@ object skyEngine {
         One("uNight", look.night)
         One("uLim", if (values.limited) 1f else 0f)
         One("uMode", if (values.moonRadius > 0f) 1f else 0f)
-        One("uGround", 1f)
         One("uStars", look.stars)
         One("uGlass", values.glass)
         One("uSide", if (values.side) 1f else 0f)
+        One("uEnd", values.textEnd)
         One("uTrees", if (values.trees) 1f else 0f)
         One("uSeed", look.seed)
         One("uRel", look.relief)
@@ -331,6 +338,8 @@ object skyEngine {
         GLES30.glDeleteSync(fence)
     }
 
+    private var waitedMillis = 0
+
     private fun GiveWay() {
         WaitUntilDrawn()
         var waited = 0
@@ -338,6 +347,7 @@ object skyEngine {
             Thread.sleep(HoldStepMillis)
             waited += HoldStepMillis.toInt()
         }
+        waitedMillis += waited
     }
 
     private fun DrawCloudsInSlices(target: skyTarget, values: skyValues) = repeat(Slices) {
@@ -378,15 +388,19 @@ object skyEngine {
         Post(work = work)
     }
 
-    private fun Paint(shot: skyShot, widthDp: Float, heightDp: Float, scale: Float): Bitmap {
-        Use(bench)
+    private fun Paint(shot: skyShot, widthDp: Float, heightDp: Float, scale: Float): Bitmap? {
+        if (!Use(bench)) {
+            Fail()
+            return null
+        }
+        while (GLES30.glGetError() != GLES30.GL_NO_ERROR) Unit
         val width = (widthDp * scale).roundToInt().coerceIn(1, MaxPicture)
         val height = (heightDp * scale).roundToInt().coerceIn(1, MaxPicture)
         val look = SkyLook(shot.scene)
         val moon = shot.moonRadius > 0f
         val values = skyValues(
             look, time = 20f + shot.drift, windX = shot.drift * 0.31f, windY = shot.drift * 0.17f, horizon = shot.horizon,
-            textBottom = shot.textBottom ?: 3f, hoursTop = shot.hoursTop ?: 4f, limited = shot.textBottom != null, side = shot.hoursTop != null, flash = shot.flash, flashAt = 0.42f,
+            textBottom = shot.textBottom ?: 3f, hoursTop = shot.hoursTop ?: 4f, limited = shot.textBottom != null, side = shot.hoursTop != null, textEnd = shot.textEnd, flash = shot.flash, flashAt = 0.42f,
             glass = shot.glass ?: look.air.wet, fog = shot.fog ?: look.air.fog, trees = shot.trees,
             sunX = when {
                 moon -> 0.5f - MoonFromEnd / widthDp
@@ -405,7 +419,7 @@ object skyEngine {
             cloud?.let { DrawCloudsInSlices(it, values) }
             DrawSceneInSlices(drawn, values, cloud?.texture ?: empty)
             DrawFinal(done.frame, width, height, values, drawn)
-            return ReadBitmap(width, height)
+            return ReadBitmap(width, height).takeIf { GLES30.glGetError() == GLES30.GL_NO_ERROR }
         } finally {
             cloud?.Release()
             drawn.Release()
@@ -489,6 +503,11 @@ object skyEngine {
             old.release()
         }
 
+        private fun Stop() {
+            Fail()
+            onFailed()
+        }
+
         private fun Keep() {
             val source = picture ?: return
             val values = drawnValues ?: return
@@ -547,9 +566,10 @@ object skyEngine {
             val target = texture ?: return
             if (widthDp <= 0f || heightDp <= 0f || skyPace.weak) return
             val fresh = level != quality
-            if (fresh && !Open(target)) return onFailed()
+            if (fresh && !Open(target)) return Stop()
             if (!fresh && input.paused) return
-            if (!Use(surface)) return onFailed()
+            if (!Use(surface)) return Stop()
+            waitedMillis = 0
             val started = SystemClock.elapsedRealtimeNanos()
             val seconds = if (last == 0L) 0f else ((started - last) / 1e9f).coerceIn(0f, 0.1f)
             last = started
@@ -579,9 +599,9 @@ object skyEngine {
             drawnValues = values
             val (width, height) = SurfaceSize(picture!!)
             DrawFinal(0, width, height, values, picture!!)
-            if (!EGL14.eglSwapBuffers(display, surface)) return onFailed()
+            if (!EGL14.eglSwapBuffers(display, surface)) return Stop()
             WaitUntilDrawn()
-            val cost = (SystemClock.elapsedRealtimeNanos() - started) / 1e6f
+            val cost = (SystemClock.elapsedRealtimeNanos() - started) / 1e6f - waitedMillis
             Judge(cost, fresh)
             if (!skyPace.weak && (!input.paused || level != quality)) Schedule(Wait(values, input, cost))
         }
@@ -623,7 +643,7 @@ object skyEngine {
             }
             val since = time - flashFrom
             return skyValues(
-                look, time, windX, windY, input.band.horizon, input.band.textBottom, input.band.hoursTop, limited = true, side = true,
+                look, time, windX, windY, input.band.horizon, input.band.textBottom, input.band.hoursTop, input.band.textEnd, limited = true, side = true,
                 leanX = input.leanX, leanY = -input.leanY * 0.5f,
                 sunX = SunBesideText(look, (1f - input.band.horizon) * heightDp / widthDp, input.band.textBottom),
                 flash = if (look.air.storm > 0.6f && since < 0.9f) 0.8f * exp(-since * 6f) else 0f, flashAt = flashAt,

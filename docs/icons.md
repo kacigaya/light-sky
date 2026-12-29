@@ -21,7 +21,7 @@ Drawn for Light Sky; no icon library. The style is "outline + tint", chosen on 2
 |---|---|---|---|---|
 | 24 dp (also 18 and 20 dp inline) | 24 | 2 | 1.5 | all |
 | 48 dp (the error state) | 48 | 3 | 2.5 | `ic_cloud_large` only |
-| 104 to 120 dp (hero condition on Now, Day and Past weather, without a container) | 120 | 6 | 4.5 | weather conditions only, `tools/icons/hero.mjs` |
+| 104 to 120 dp (hero condition on Past weather, without a container) | 120 | 6 | 4.5 | weather conditions only, `tools/icons/hero.mjs` |
 
 The large drawing reuses the 24-unit geometry scaled by 2, with a relatively thinner stroke and wider gaps. The other 48-unit condition drawings were removed on 2026-12-09, when the hero drawings replaced the condition badge.
 

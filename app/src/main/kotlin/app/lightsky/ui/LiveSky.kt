@@ -1,10 +1,17 @@
 package app.lightsky.ui
 
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.background
+import android.content.IntentFilter
+import android.content.Intent
+import android.content.BroadcastReceiver
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.Canvas
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.conflate
 import androidx.compose.runtime.State
 import androidx.compose.animation.core.Animatable
@@ -90,7 +97,12 @@ class skyStage {
     var textBottom by mutableFloatStateOf(0f)
     var hoursTop by mutableFloatStateOf(0f)
     var heroHeight by mutableIntStateOf(0)
+    var textEnd by mutableFloatStateOf(1f)
 }
+
+fun LazyListState.ScrollPastHero(heroHeight: Int): Float = (firstVisibleItemScrollOffset - Overflow(heroHeight)).coerceAtLeast(0).toFloat()
+
+private fun LazyListState.Overflow(heroHeight: Int) = (heroHeight - layoutInfo.viewportSize.height).coerceAtLeast(0)
 
 @Composable
 fun SkyBackdrop(
@@ -113,14 +125,16 @@ fun SkyBackdrop(
     val band = with(density) {
         val above = (top + HeroTop).toPx()
         val line = if (stage.hoursTop > 0f) stage.hoursTop else stage.heroHeight.toFloat()
-        skyBand((above + stage.textBottom + 2.dp.toPx()) / width.toPx(), (above + line) / width.toPx(), 1f - (above + line + 6.dp.toPx()) / height.toPx())
+        skyBand((above + stage.textBottom + 2.dp.toPx()) / width.toPx(), (above + line) / width.toPx(), 1f - (above + line + 6.dp.toPx()) / height.toPx(), stage.textEnd)
     }
     LiveSky(
         scene = scene,
         band = { band },
         moving = moving,
         modifier = Modifier.fillMaxWidth().height(height).graphicsLayer {
-            translationY = -(if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset else stage.heroHeight) * if (moving) SkyHold else 1f
+            val scrolled = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset else stage.heroHeight
+            val held = if (moving && list.firstVisibleItemIndex == 0) list.ScrollPastHero(stage.heroHeight) * (1f - SkyHold) else if (moving) stage.heroHeight * (1f - SkyHold) else 0f
+            translationY = held - scrolled
             alpha = if (covered()) 0f else 1f
         },
         paused = { covered() || list.isScrollInProgress },
@@ -135,12 +149,25 @@ fun SkyBackdrop(
 fun LightStatusIcons(on: Boolean) {
     val view = LocalView.current
     val dark = LocalDarkness.current > 0.5f
-    DisposableEffect(view, on, dark) {
-        val window = view.context.FindActivity()?.window
-        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (on) bars?.isAppearanceLightStatusBars = false
-        onDispose { if (on) bars?.isAppearanceLightStatusBars = !dark }
+    val shown = on && LocalBottomBarSpace.current > 0.dp
+    DisposableEffect(view, shown, dark) {
+        val bars = view.context.FindActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
+        if (shown) {
+            SkiesShown++
+            bars?.isAppearanceLightStatusBars = false
+        }
+        onDispose {
+            if (shown && --SkiesShown == 0) bars?.isAppearanceLightStatusBars = !dark
+        }
     }
+}
+
+private var SkiesShown = 0
+
+@Composable
+fun StatusStrip() {
+    if (LocalBottomBarSpace.current > 0.dp) return
+    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.colorScheme.surface))
 }
 
 private tailrec fun Context.FindActivity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.FindActivity()
@@ -168,9 +195,16 @@ fun rememberFlow(moving: Boolean): Boolean {
 private fun rememberPowerSave(): Boolean {
     val context = LocalContext.current
     var saving by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(context) {
-        saving = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
-        onPauseOrDispose {}
+    DisposableEffect(context) {
+        val power = context.getSystemService(PowerManager::class.java)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                saving = power?.isPowerSaveMode == true
+            }
+        }
+        saving = power?.isPowerSaveMode == true
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
     }
     return saving
 }
@@ -218,7 +252,10 @@ fun LiveSky(
                     if (kept != null) DrawPicture(kept) else still?.invoke(this)
                 }
             })
-            if (live && settled) FlowingSky(scene, band, paused, scrubbing, lean, keep, appear, onDrawn = { drawn = true }, onFailed = { failed = true })
+            if (live && settled) FlowingSky(scene, band, paused, scrubbing, lean, keep, appear, onDrawn = { drawn = true }, onFailed = {
+                drawn = false
+                failed = true
+            })
         }
     }
 }
@@ -238,14 +275,18 @@ private fun PictureSky(scene: () -> skyScene, band: () -> skyBand, waiting: () -
     val fade = remember { Animatable(1f) }
     val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val read by rememberUpdatedState { if (waiting() || pageMoving() || size == IntSize.Zero) null else scene() to band() }
+    val kept by rememberUpdatedState(keep)
     LaunchedEffect(size) {
-        snapshotFlow { read() }.filterNotNull().distinctUntilChanged().conflate().collect { (wanted, place) ->
+        var last: Pair<skyScene, skyBand>? = null
+        snapshotFlow { read() }.filterNotNull().conflate().collect { (wanted, place) ->
+            if (last == wanted to place) return@collect
             delay(if (playing()) 0L else if (pictures.value.second == null) FirstPictureMillis else PictureSettleMillis)
             if (read() != wanted to place) return@collect
-            val shot = skyShot(wanted, place.horizon, textBottom = place.textBottom, hoursTop = place.hoursTop)
+            val shot = skyShot(wanted, place.horizon, textBottom = place.textBottom, hoursTop = place.hoursTop, textEnd = place.textEnd)
             val image = skyEngine.Picture(resources, shot, size.width / density, size.height / density, SkyPictureScale)?.asImageBitmap() ?: return@collect
-            pictures.value = (pictures.value.second ?: KeptFor(keep)) to image
-            if (keep != null) Kept = keptSky(keep, image)
+            last = wanted to place
+            pictures.value = (pictures.value.second ?: KeptFor(kept)) to image
+            kept?.let { Kept = keptSky(it, image) }
             fade.snapTo(0f)
             fade.animateTo(1f, spec)
         }
@@ -277,7 +318,8 @@ private fun FlowingSky(
     val resources = LocalResources.current
     val density = LocalDensity.current.density
     val active = rememberActive()
-    val painter = remember { skyEngine.skyPainter(resources, onKeep = { if (keep != null) Kept = keptSky(keep, it.asImageBitmap()) }, onFailed) }
+    val place by rememberUpdatedState(keep)
+    val painter = remember { skyEngine.skyPainter(resources, onKeep = { image -> place?.let { Kept = keptSky(it, image.asImageBitmap()) } }, onFailed) }
     val input by rememberUpdatedState {
         val pose = lean()
         skyInput(scene(), band(), paused() || !active, scrubbing(), pose.x, pose.y)
@@ -412,7 +454,7 @@ fun SkyPicture(shot: skyShot, modifier: Modifier = Modifier, fadeTop: Float = 0f
     Spacer(
         modifier.onSizeChanged { size = it }.drawWithCache {
             val look = if (known) null else SkyLook(shot.scene)
-            val still = if (look == null || shot.moonRadius > 0f) null else StillSky(look, skyBand(shot.textBottom ?: 3f, 4f, shot.horizon), limited = shot.textBottom != null)
+            val still = if (look == null) null else if (shot.moonRadius > 0f) PlainMoon(shot.scene.moonAge) else StillSky(look, skyBand(shot.textBottom ?: 3f, 4f, shot.horizon), limited = shot.textBottom != null)
             val fade = if (fadeTop > 0f) Brush.verticalGradient(listOf(container, container.copy(alpha = 0f)), 0f, this.size.height * fadeTop) else null
             onDrawBehind {
                 val share = if (known) 1f else appear.value

@@ -20,7 +20,7 @@
 <summary><b>All features</b></summary>
 
 - Forecasts for your location and for saved places: current conditions, the next 24 hours, and 10 days. Search places by name. Swipe Now left or right to change the place, and compare the next 5 days of every saved place.
-- Tiles that you can order and turn off: a good time to walk, run or ride in the next 24 hours, wind, humidity, UV, visibility, the moon phase, pollen (Europe) and air quality. A line under the temperature compares it with yesterday.
+- Tiles that you can order and turn off: a good time to walk, run or ride in the next 24 hours, wind, humidity, UV, visibility, the moon phase, pollen (Europe) and air quality. A line under the temperature tells when rain starts or stops in the next hour, or compares with yesterday.
 - The next 7 days as a list or as one hourly chart with temperature, rain chance, nights and warnings.
 - A live sky for the weather at your place, drawn on your phone. Drag the next 24 hours, or press play, and the light, clouds and rain follow.
 - Minute-by-minute rain for the next hour. Light Sky uses MET Norway radar in the Nordics, LibreWXR radar and radar nowcast elsewhere, and Open-Meteo where there is no radar.
@@ -80,7 +80,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 - **Background work**: WorkManager for rain alerts every 15 minutes and the daily summary.
 - **Widget**: Jetpack Glance.
 - **Tablets and foldables**: a navigation rail from 600 dp wide, and Now and Radar side by side from 840 dp.
-- **Startup**: a baseline profile for app start, the forecast list and the radar.
+- **Startup**: a baseline profile for app start, the forecast, the hours, the Day page and the radar.
 - **Requirements**: no account, no ads, no analytics. Android 8.0 or later.
 
 </details>

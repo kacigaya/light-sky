@@ -101,8 +101,8 @@ void main(){
         vec3 l=pow(max(c,0.),vec3(2.2));
         float L=dot(l,vec3(.2126,.7152,.0722));
         vec2 sn=vec2(uSun.x+.5,(1.-uHz)*uRes.y/uRes.x-uSun.y);
-        float glow=exp(-9.*length(vec2(uv.x,yt)-sn))*max(smoothstep(.66,.80,uv.x)*smoothstep(.26,.34,yt),smoothstep(uBand.x,uBand.x+.12,yt));
-        float side=uSide*(.44*exp(-17.*(1.04-uv.x)*(1.04-uv.x)-2.2*(yt-.66)*(yt-.66))*smoothstep(.20,.42,yt)+1.1*glow*glow+.35*glow);
+        float glow=exp(-9.*length(vec2(uv.x,yt)-sn))*max(smoothstep(uEnd,uEnd+.16,uv.x)*smoothstep(.26,.34,yt),smoothstep(uBand.x,uBand.x+.12,yt));
+        float side=uSide*smoothstep(uEnd,uEnd+.16,uv.x)*(.44*exp(-17.*(1.04-uv.x)*(1.04-uv.x)-2.2*(yt-.66)*(yt-.66))*smoothstep(.20,.42,yt)+1.1*glow*glow+.35*glow);
         float lim=min(mix(.136+side,.85+.15*glow,smoothstep(uBand.x,uBand.x+.36,yt)),1.);
         lim=min(lim,mix(1.,.105,smoothstep(uBand.y-.15,uBand.y+.01,yt)));
         float kk=mix(1./(1.+L*(1./lim-1.)),min(1.,lim*pow(max(L,1e-4),-.42)),smoothstep(.2,.6,uCover));

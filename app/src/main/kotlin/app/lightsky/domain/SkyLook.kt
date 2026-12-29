@@ -2,6 +2,7 @@ package app.lightsky.domain
 
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -56,7 +57,12 @@ data class skyScene(
     val windKmh: Float,
     val seed: Float = 0f,
     val relief: Float = 1f,
+    val south: Boolean = false,
 )
+
+private const val DayMinutes = 1440f
+
+private fun Around(minutes: Float) = (minutes + DayMinutes / 2).mod(DayMinutes) - DayMinutes / 2
 
 fun Mix(a: skyScene, b: skyScene, share: Float): skyScene {
     fun Between(from: Float, to: Float) = from + (to - from) * share
@@ -65,23 +71,32 @@ fun Mix(a: skyScene, b: skyScene, share: Float): skyScene {
         dayShare = if (a.dayShare >= 0f && b.dayShare >= 0f) Between(a.dayShare, b.dayShare) else if (share < 0.5f) a.dayShare else b.dayShare,
         evening = if (share < 0.5f) a.evening else b.evening,
         moonAge = b.moonAge,
-        minutesFromNoon = if (abs(b.minutesFromNoon - a.minutesFromNoon) < 720f) Between(a.minutesFromNoon, b.minutesFromNoon) else b.minutesFromNoon,
+        minutesFromNoon = a.minutesFromNoon + Around(b.minutesFromNoon - a.minutesFromNoon) * share,
         air = Mix(a.air, b.air, share),
         windKmh = Between(a.windKmh, b.windKmh),
         seed = b.seed,
         relief = b.relief,
+        south = b.south,
     )
+}
+
+private fun SunTimes(forecast: forecast, date: LocalDate): Pair<Instant, Instant>? {
+    val day = forecast.daily.minByOrNull { abs(it.date.toEpochDay() - date.toEpochDay()) } ?: return null
+    val shift = (date.toEpochDay() - day.date.toEpochDay()) * 86_400
+    val rise = day.sunrise?.plusSeconds(shift) ?: return null
+    val set = day.sunset?.plusSeconds(shift) ?: return null
+    return if (set.isAfter(rise)) rise to set else null
 }
 
 fun SkySceneAt(forecast: forecast, time: Instant, condition: skyCondition, windKmh: Double): skyScene {
     val date = time.atZone(forecast.zone).toLocalDate()
-    val day = forecast.daily.firstOrNull { it.date == date } ?: forecast.daily.minByOrNull { abs(it.date.toEpochDay() - date.toEpochDay()) }
-    val shift = if (day == null) 0L else (date.toEpochDay() - day.date.toEpochDay()) * 86_400
-    val rise = day?.sunrise?.plusSeconds(shift)
-    val set = day?.sunset?.plusSeconds(shift)
+    val today = SunTimes(forecast, date)
+    val sun = SunTimes(forecast, date.minusDays(1))?.takeIf { today != null && !time.isAfter(it.second) } ?: today
+    val rise = sun?.first
+    val set = sun?.second
     val elevation = SunElevationDegrees(forecast.point, time).toFloat()
     val noon = if (rise != null && set != null) rise.plusSeconds(Duration.between(rise, set).seconds / 2) else date.atTime(12, 0).atZone(forecast.zone).toInstant()
-    val minutes = Duration.between(noon, time).seconds / 60f
+    val minutes = Around(Duration.between(noon, time).seconds / 60f)
     val share = when {
         rise == null || set == null -> if (elevation > 0f) 0.5f + minutes / 1440f else -1f
         time.isBefore(rise) || time.isAfter(set) -> -1f
@@ -98,6 +113,7 @@ fun SkySceneAt(forecast: forecast, time: Instant, condition: skyCondition, windK
         windKmh = windKmh.toFloat(),
         seed = ((point.latitude * 7.3 + point.longitude * 3.1).mod(97.0)).toFloat(),
         relief = if (abs(point.latitude) < 15) 0.5f else 0.7f + 0.3f * ((point.latitude * 13.7).mod(1.0)).toFloat(),
+        south = point.latitude < 0,
     )
 }
 
@@ -168,9 +184,9 @@ fun SkyLook(scene: skyScene): skyLook {
     val thin = 1f - 0.86f * minOf(1f, maxOf(0f, air.cover - 0.55f) * 2.6f)
     val path = if (scene.dayShare >= 0f) scene.dayShare.pow(0.42f) else if (scene.evening) 1.05f else -0.05f
     val up = maxOf(0f, scene.elevation)
-    val sinceTransit = (scene.minutesFromNoon - scene.moonAge * MoonDayMinutes + 744f).mod(MoonDayMinutes) - 744f
-    val rise = cos(sinceTransit / MoonDayMinutes * 2 * PI * 1.45).toFloat()
-    val moon = if (night > 0.25f && abs(sinceTransit) < 400f && rise > 0f && air.cover < 0.6f) night else 0f
+    val sinceTransit = Around(scene.minutesFromNoon - scene.moonAge * DayMinutes)
+    val rise = cos(sinceTransit / DayMinutes * 2 * PI).toFloat()
+    val moon = if (night > 0.25f && rise > 0f && air.cover < 0.6f) night else 0f
     return skyLook(
         zenith = Dull(Mix(low.zenith, high.zenith, share), gray * 0.85f).Times(shade * (1f - gray * 0.15f)),
         horizon = Dull(Mix(low.horizon, high.horizon, share), gray * 0.72f).Times(shade),
@@ -181,14 +197,12 @@ fun SkyLook(scene: skyScene): skyLook {
         night = night,
         stars = night * (1f - minOf(1f, air.cover * 1.7f)),
         moon = moon,
-        moonAge = scene.moonAge,
+        moonAge = if (scene.south) 1f - scene.moonAge else scene.moonAge,
         air = air,
         seed = scene.seed,
         relief = scene.relief,
     )
 }
-
-private const val MoonDayMinutes = 1488f
 
 const val TextLuminance = 0.136f
 const val HoursLuminance = 0.105f

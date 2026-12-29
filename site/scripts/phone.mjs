@@ -20,6 +20,7 @@ addEventListener("message", e => {
   const [tab, sky] = SCREENS[e.data];
   if ($("#over").firstChild) Sheet(false);
   if (sky !== undefined) { S.sky = sky; S.place = 0; S.hour = 0; S.card = null; }
+  LapseSet(false);
   S.tab = tab;
   Show();
   $("#view .screen").scrollTop = 0;

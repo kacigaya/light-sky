@@ -1,6 +1,12 @@
 package app.lightsky.ui
 
 import android.view.Surface
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
+import app.lightsky.domain.MoonAt
+import app.lightsky.domain.geoPoint
+import app.lightsky.domain.hourForecast
+import java.time.Duration
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -80,9 +86,57 @@ class skyTest {
 
     @Test
     fun AWarningShowsTheWorstSkyOfItsHours() {
-        val shot = WarningShot(SampleForecast, SampleAlerts.first())!!
-        assertEquals(1f, shot.scene.air.storm, 0.001f)
-        assertTrue(shot.flash > 0f)
+        val alert = SampleAlerts.first()
+        val start = alert.start!!
+        fun Shot(change: (hourForecast) -> hourForecast) = WarningShot(SampleForecast.copy(hourly = SampleForecast.hourly.map(change)), alert)!!
+        val storm = Shot { if (it.time == start.plusSeconds(3600)) it.copy(condition = skyCondition.Storm) else it }
+        assertEquals(1f, storm.scene.air.storm, 0.001f)
+        assertTrue(storm.flash > 0f)
+        val calm = Shot { if (it.time.isBefore(start.minusSeconds(7200))) it.copy(condition = skyCondition.Storm) else it.copy(condition = skyCondition.Fog) }
+        assertEquals(SkyAir(skyCondition.Fog), calm.scene.air)
+        assertEquals(0f, calm.flash, 0.001f)
+        val later = WarningShot(SampleForecast.copy(hourly = emptyList()), alert.copy(end = null))!!
+        assertEquals(1f, later.scene.air.storm, 0.001f)
+    }
+
+    @Test
+    fun TheMoonMovesEvenlyPastMidnight() {
+        val evening = SampleNow.plusSeconds(8 * 3600L)
+        val full = (0..29).map { evening.plusSeconds(it * 86_400L) }.first { MoonAt(it).age in 0.48..0.52 }
+        val forecast = SampleForecast.copy(daily = SampleForecast.daily.map { it.copy(date = it.date.plusDays(Duration.between(evening, full).toDays()), sunrise = it.sunrise!!.plus(Duration.between(evening, full)), sunset = it.sunset!!.plus(Duration.between(evening, full))) })
+        val xs = (0..12).map { SkyLook(SkySceneAt(forecast, full.plusSeconds(it * 900L), skyCondition.Clear, 0.0)) }
+        assertTrue(xs.all { it.moon > 0f })
+        val steps = xs.zipWithNext { a, b -> b.sunX - a.sunX }
+        assertTrue("$steps", steps.all { it in 0.005f..0.03f })
+    }
+
+    @Test
+    fun PolarNightKeepsMiddayDark() {
+        val north = SampleForecast.copy(
+            point = geoPoint(78.2, 15.6),
+            daily = SampleForecast.daily.map { it.copy(sunrise = it.sunset, sunset = it.sunset) },
+        )
+        val noon = SkyLook(SkySceneAt(north, SampleNow, skyCondition.Clear, 0.0))
+        assertEquals(1f, noon.night, 0.2f)
+        assertTrue(noon.sunX.isFinite() && noon.sunY.isFinite())
+    }
+
+    @Test
+    fun SunAndDayMarksStayWithTheHourBeforeThem() {
+        val hours = HoursFromNow(SampleForecast)
+        val cells = Cells(StripItems(hours, SampleForecast.daily, SampleNow, SampleForecast.zone))
+        assertEquals(hours.indices.toList(), cells.map { it.index })
+        assertTrue(cells[1].marks.single() is stripItem.sun)
+        assertTrue(cells.any { cell -> cell.marks.any { it is stripItem.day } })
+    }
+
+    @Test
+    fun OnlyTheOuterCornersOfAListAreLarge() {
+        val corner = { index: Int, count: Int -> ListShape(index, count).run { listOf(topStart, bottomStart).map { it.toPx(Size(100f, 100f), Density(1f)) } } }
+        assertEquals(listOf(28f, 28f), corner(0, 1))
+        assertEquals(listOf(28f, 8f), corner(0, 3))
+        assertEquals(listOf(8f, 8f), corner(1, 3))
+        assertEquals(listOf(8f, 28f), corner(2, 3))
     }
 
     @Test
