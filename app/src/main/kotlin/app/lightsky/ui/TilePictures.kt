@@ -95,7 +95,7 @@ private fun Modifier.WhileSeen(moving: Boolean, onSecond: (Float) -> Unit): Modi
     return onGloballyPositioned { seen = it.boundsInWindow().height > 0f }
 }
 
-private class meadow(private val area: Size, unit: Float, private val light: Float) {
+private class meadow(private val area: Size, private val unit: Float, light: Float) {
     private class blade(val x: Float, val tall: Float, val width: Float, val sway: Float, val lean: Float, val layer: Int, val tone: Int)
 
     private val blades = buildList {
@@ -122,7 +122,6 @@ private class meadow(private val area: Size, unit: Float, private val light: Flo
     private val points = FloatArray(blades.size * rows * 4)
     private val colors = IntArray(points.size / 2 * if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) 2 else 1)
     private val order = ShortArray(blades.size * BladeSteps * 6)
-    private val pixel = unit
 
     init {
         blades.forEachIndexed { index, blade ->
@@ -143,7 +142,7 @@ private class meadow(private val area: Size, unit: Float, private val light: Flo
     fun Draw(scope: DrawScope, time: Float, wind: Float, toLeft: Boolean) {
         var at = 0
         blades.forEach { blade ->
-            val along = blade.x / pixel
+            val along = blade.x / unit
             val gust = 0.5f + 0.32f * sin(time * (1 + wind * 0.05f) - along * 0.032f + blade.layer) + 0.18f * sin(time * (2.3f + wind * 0.08f) - along * 0.09f + blade.sway)
             val bend = blade.tall * minOf(1.05f, 0.05f + wind / 34f * gust) + blade.lean
             val rise = sqrt(maxOf(blade.tall * blade.tall - bend * bend * 0.8f, blade.tall * blade.tall * 0.12f))
@@ -151,7 +150,7 @@ private class meadow(private val area: Size, unit: Float, private val light: Flo
                 val share = row / BladeSteps.toFloat()
                 val x = blade.x + bend * share * share
                 val x2 = if (toLeft) area.width - x else x
-                val y = area.height + pixel - rise * (share * (1.35f - 0.35f * share))
+                val y = area.height + unit - rise * (share * (1.35f - 0.35f * share))
                 val half = blade.width * (1f - share)
                 points[at++] = x2 - half
                 points[at++] = y
@@ -206,7 +205,7 @@ fun GrassPicture(windKmh: Double, windFrom: Int, isDay: Boolean, moving: Boolean
     )
 }
 
-private fun Picture(area: Size, draw: DrawScope.() -> Unit): ImageBitmap {
+fun Picture(area: Size, draw: DrawScope.() -> Unit): ImageBitmap {
     val image = ImageBitmap(ceil(area.width).toInt().coerceAtLeast(1), ceil(area.height).toInt().coerceAtLeast(1))
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), area, draw)
     return image
@@ -262,9 +261,6 @@ fun PollenPicture(level: Int, isDay: Boolean, moving: Boolean, modifier: Modifie
 private fun MoonShare(age: Double, south: Boolean) = ((if (south) 1 - age else age) * 100).roundToInt() / 100f
 
 fun MoonShot(age: Double, south: Boolean) = skyShot(skyScene(-40f, -1f, true, MoonShare(age, south), 600f, SkyAir(skyCondition.Clear), 0f), horizon = 0.5f, moonRadius = MoonSize)
-
-@Composable
-fun MoonPicture(age: Double, south: Boolean, modifier: Modifier) = SkyPicture(MoonShot(age, south), modifier)
 
 fun CacheDrawScope.PlainMoon(phase: Float): DrawScope.() -> Unit {
     val radius = MoonSize.dp.toPx()
