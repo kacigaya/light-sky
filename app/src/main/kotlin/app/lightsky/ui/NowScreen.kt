@@ -2,6 +2,7 @@
 
 package app.lightsky.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -13,7 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import app.lightsky.domain.SkySceneAt
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.BoxWithConstraints
 import app.kit.ui.RefreshBox
@@ -175,13 +175,14 @@ fun NowScreen(
     val compact by remember(density) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > with(density) { CompactAfter.toPx() } } }
     val covered by remember(density) { derivedStateOf { list.SheetTop(with(density) { SheetLead.toPx() }) <= 0f } }
     val scheme = MaterialTheme.colorScheme
-    val header by animateFloatAsState(if (covered || state.forecast == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val header = animateFloatAsState(if (covered || state.forecast == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val overSky by remember(state.forecast == null) { derivedStateOf { state.forecast != null && header.value < 0.5f } }
+    val stages = rememberPageStages(state.forecast == null)
     val moving = rememberMotion()
     val tilt = rememberTilt(moving && !covered && state.forecast != null)
-    val overSky = state.forecast != null && header < 0.5f
     LightStatusIcons(overSky)
-    val ink = lerp(Color.White, scheme.onSurface, header)
-    val quietInk = lerp(Color.White, scheme.onSurfaceVariant, header)
+    val ink = if (overSky) Color.White else scheme.onSurface
+    val quietInk = if (overSky) Color.White else scheme.onSurfaceVariant
     val shift = remember { Animatable(0f) }
     val reach = with(density) { SwipeThreshold.toPx() }
     val drift = { tilt().let { Offset((it.x - if (moving) shift.value / reach else 0f).coerceIn(-1f, 1f), it.y) } }
@@ -191,8 +192,9 @@ fun NowScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
+                modifier = Modifier.drawBehind { drawRect(scheme.surface, alpha = header.value) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.surface.copy(alpha = header),
+                    containerColor = Color.Transparent,
                     titleContentColor = ink,
                     subtitleContentColor = quietInk,
                     actionIconContentColor = quietInk,
@@ -254,9 +256,11 @@ fun NowScreen(
             val hours = remember(forecast) { forecast?.let(::HoursFromNow).orEmpty() }
             val peek = maxOf(LocalBottomBarSpace.current + 12.dp, SheetPeek)
             val heroHeight = (maxHeight - top - HeroTop - ForecastSpacing + SheetLead - peek).coerceIn(0.dp, HeroMax)
-            if (forecast != null && strip != null) SkyBackdrop({ SkySceneAt(forecast, hours, strip.position) }, stage, list, top, maxWidth, ForecastSpacing, moving, { covered }, { strip.busy }, { strip.playing }, drift, forecast.point)
+            if (forecast != null && strip != null) CompositionLocalProvider(LocalPageStages provides stages) {
+                SkyBackdrop({ SkySceneAt(forecast, hours, strip.position) }, stage, list, top, maxWidth, ForecastSpacing, moving, { covered }, { strip.busy }, { strip.playing }, drift, forecast.point)
+            }
             if (forecast != null) StatusStrip()
-            CompositionLocalProvider(LocalPageMoving provides remember(list) { { list.isScrollInProgress } }) {
+            CompositionLocalProvider(LocalPageMoving provides remember(list) { { list.isScrollInProgress } }, LocalPageStages provides stages) {
                 RefreshBox(
                     refreshing = state.isRefreshing,
                     onRefresh = {
@@ -293,6 +297,8 @@ fun NowScreen(
 
 private val CompactAfter = 60.dp
 private val SectionGap = 20.dp
+private val CardGuess = 340.dp
+private val DayRowHeight = 88.dp
 private val HeroFades = 90.dp
 private val HeroFadeLength = 180.dp
 private val SheetPeek = 96.dp
@@ -356,8 +362,10 @@ private fun ForecastList(
             skyPace.scrolling = false
         }
     }
+    val stages = LocalPageStages.current
     LaunchedEffect(tiles.shots, live, tileWidth) {
         if (!live) return@LaunchedEffect
+        snapshotFlow { stages?.open != false }.first { it }
         delay(PrepareAfterMillis)
         tiles.shots.forEach {
             snapshotFlow { list.isScrollInProgress || strip.busy }.first { moving -> !moving }
@@ -369,6 +377,7 @@ private fun ForecastList(
         state = list,
         contentPadding = PaddingValues(top = HeroTop, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(ForecastSpacing),
+        cacheWindow = PreparedItems(list),
     ) {
         item {
             NowHero(
@@ -387,10 +396,10 @@ private fun ForecastList(
         }
         item {
             Box(Modifier.fillMaxWidth().then(sheet)) {
-                MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter)
+                Later(CardGuess) { MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter) }
             }
         }
-        itemsIndexed(tiles.rows) { index, row -> TileRow(row, gutter.padding(top = if (index == 0) SectionGap else 0.dp)) }
+        itemsIndexed(tiles.rows) { index, row -> Later(TileHeight) { TileRow(row, gutter.padding(top = if (index == 0) SectionGap else 0.dp)) } }
         item { EditTilesButton(onClick = { editing = true }, gutter.padding(top = 8.dp)) }
         if (forecast.daily.isNotEmpty()) item { WeekList(forecast, state.settings, onOpenDay, alerts, onWeekHourly, is24Hour, gutter.padding(top = 36.dp, bottom = 8.dp)) }
         item {
@@ -500,6 +509,7 @@ private fun WeekList(
     val res = LocalResources.current
     val hourly = settings.weekHourly && forecast.hourly.size > 24
     val morph = LocalDayMorph.current
+    val hoursOf = remember(forecast) { forecast.hourly.groupBy { it.time.atZone(forecast.zone).toLocalDate() } }
     val count = if (hourly) WeekDays.coerceAtMost(days.size) else days.size
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -516,35 +526,37 @@ private fun WeekList(
         if (hourly) WeekChart(forecast, settings, alerts, is24Hour, onOpenDay)
         else Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             days.forEachIndexed { index, day ->
-                SegmentedListItem(
-                    onClick = {
-                        morph?.Open(day.date)
-                        onOpenDay(day.date)
-                    },
-                    modifier = Modifier.heightIn(min = 88.dp).DayOrigin(morph, day.date),
-                    verticalAlignment = Alignment.CenterVertically,
-                    shapes = ListShapes(index, days.size),
-                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    leadingContent = {
-                        Column(Modifier.widthIn(min = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(painterResource(ConditionIcon(day.condition)), contentDescription = ConditionLabel(res, day.condition, true))
-                            if (day.precipitationProbability >= LikelyRainPercent) {
-                                Text("${day.precipitationProbability}%", style = MaterialTheme.typography.labelSmallEmphasized, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
+                Later(DayRowHeight, light = true) {
+                    SegmentedListItem(
+                        onClick = {
+                            morph?.Open(day.date)
+                            onOpenDay(day.date)
+                        },
+                        modifier = Modifier.heightIn(min = DayRowHeight).DayOrigin(morph, day.date),
+                        verticalAlignment = Alignment.CenterVertically,
+                        shapes = ListShapes(index, days.size),
+                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        leadingContent = {
+                            Column(Modifier.widthIn(min = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(painterResource(ConditionIcon(day.condition)), contentDescription = ConditionLabel(res, day.condition, true))
+                                if (day.precipitationProbability >= LikelyRainPercent) {
+                                    Text("${day.precipitationProbability}%", style = MaterialTheme.typography.labelSmallEmphasized, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
+                                }
                             }
-                        }
-                    },
-                    supportingContent = { Text(DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone))) },
-                    trailingContent = {
-                        Column(Modifier.width(88.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(FormatTemperature(day.minC, settings.temperature), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                Text(FormatTemperature(day.maxC, settings.temperature), style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        },
+                        supportingContent = { Text(DaySummaryText(res, DaySummary(day, hoursOf[day.date].orEmpty(), forecast.zone))) },
+                        trailingContent = {
+                            Column(Modifier.width(88.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(FormatTemperature(day.minC, settings.temperature), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                    Text(FormatTemperature(day.maxC, settings.temperature), style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                                }
+                                TemperatureRangeBar(day.minC, day.maxC, weekLow, weekHigh, Modifier.fillMaxWidth(), now = forecast.current.temperatureC.takeIf { day.date == today })
                             }
-                            TemperatureRangeBar(day.minC, day.maxC, weekLow, weekHigh, Modifier.fillMaxWidth(), now = forecast.current.temperatureC.takeIf { day.date == today })
-                        }
-                    },
-                ) {
-                    Text(if (day.date == today) stringResource(R.string.today) else day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, LocalConfiguration.current.locales[0]).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMediumEmphasized)
+                        },
+                    ) {
+                        Text(if (day.date == today) stringResource(R.string.today) else day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, LocalConfiguration.current.locales[0]).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMediumEmphasized)
+                    }
                 }
             }
         }

@@ -15,6 +15,8 @@ import app.kit.theme.setAppNightMode
 import app.lightsky.domain.themeMode
 import app.lightsky.ui.LightSkyApp
 import app.lightsky.ui.LocalLiveSky
+import app.lightsky.ui.LocalPowerSave
+import app.lightsky.ui.rememberPowerSave
 import app.lightsky.ui.theme.LightSkyTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,7 +34,7 @@ class mainActivity : ComponentActivity() {
             val dark = if (theme == ThemeMode.System) isSystemInDarkTheme() else theme == ThemeMode.Dark
             LaunchedEffect(theme) { setAppNightMode(this@mainActivity, theme) }
             SystemBarIcons(theme)
-            CompositionLocalProvider(LocalLiveSky provides true) {
+            CompositionLocalProvider(LocalLiveSky provides true, LocalPowerSave provides rememberPowerSave()) {
                 LightSkyTheme(darkTheme = dark, dynamicColor = settings.dynamicColor) { LightSkyApp() }
             }
         }

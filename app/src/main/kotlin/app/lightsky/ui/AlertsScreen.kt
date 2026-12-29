@@ -2,6 +2,8 @@
 
 package app.lightsky.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.lazy.rememberLazyListState
 import app.lightsky.domain.skyCondition
 import app.lightsky.domain.forecast
 import app.lightsky.domain.SkySceneAt
@@ -115,6 +117,8 @@ private fun KindIcon(kind: alertKind) = when (kind) {
 }
 
 private const val RecentLimit = 3
+private val CardGuess = 200.dp
+private val RowGuess = 88.dp
 
 @Composable
 fun AlertsScreen(
@@ -146,6 +150,8 @@ fun AlertsScreen(
     val scheme = MaterialTheme.colorScheme
     var older by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val list = rememberLazyListState()
+    val stages = rememberPageStages()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -157,137 +163,147 @@ fun AlertsScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = SkyGutter,
-                top = padding.calculateTopPadding() + 8.dp,
-                end = SkyGutter,
-                bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(40.dp),
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (notificationsBlocked && anyOn) Banner(
-                        text = stringResource(R.string.notifications_off_text),
-                        icon = painterResource(R.drawable.ic_bell),
-                        title = stringResource(R.string.notifications_off),
-                        actionLabel = stringResource(R.string.allow_notifications),
-                        onAction = onAllowNotifications,
-                    )
-                    nowcast?.let {
-                        val next = NextHour(it.ratesMmPerHour)
-                        val snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) }
-                        if (next == nextHour.dry && snoozedUntil == null && alerts.isEmpty()) {
-                            AllClearCard(placeTitle, onOpenRadar)
-                        } else {
-                            RainAlertCard(
-                                summary = NextHourText(res, next),
-                                snoozedUntil = snoozedUntil,
-                                onOpenRadar = onOpenRadar,
-                                onSnooze = onSnooze,
-                                onUndo = { onSettingsChange(settings.copy(snoozedUntil = null)) },
-                            )
-                        }
-                    }
-                    if (nowcast == null && loading) RainCardSkeleton()
-                    alerts.forEach { WarningCard(it, forecast?.zone ?: zone, is24Hour, forecast, startOpen = it.uri == openAlert) }
-                }
-            }
-            if (recent.isNotEmpty()) item {
-                val today = now.atZone(zone).toLocalDate()
-                val shown = if (older) recent else recent.take(RecentLimit)
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle(stringResource(R.string.recent))
-                    shown.groupBy { it.time.atZone(zone).toLocalDate() }.values.forEach { day ->
-                        Text(
-                            RelativeDay(res, day.first().time, zone, today),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = scheme.onSurfaceVariant,
+        CompositionLocalProvider(LocalPageStages provides stages) {
+            LazyColumn(
+                state = list,
+                cacheWindow = PreparedItems(list),
+                contentPadding = PaddingValues(
+                    start = SkyGutter,
+                    top = padding.calculateTopPadding() + 8.dp,
+                    end = SkyGutter,
+                    bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(40.dp),
+            ) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (notificationsBlocked && anyOn) Banner(
+                            text = stringResource(R.string.notifications_off_text),
+                            icon = painterResource(R.drawable.ic_bell),
+                            title = stringResource(R.string.notifications_off),
+                            actionLabel = stringResource(R.string.allow_notifications),
+                            onAction = onAllowNotifications,
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                            day.forEachIndexed { index, sent ->
-                                SegmentedListItem(
-                                    shapes = ListShapes(index, day.size),
-                                    colors = ListItemDefaults.segmentedColors(containerColor = scheme.surfaceContainer),
-                                    leadingContent = { Icon(painterResource(KindIcon(sent.kind)), contentDescription = null) },
-                                    supportingContent = { Text("${ClockText(sent.time, zone, is24Hour)} · ${sent.detail}") },
-                                ) {
-                                    Text(sent.title)
+                        nowcast?.let {
+                            val next = NextHour(it.ratesMmPerHour)
+                            val snoozedUntil = settings.snoozedUntil?.takeIf { until -> until.isAfter(now) }?.let { until -> ClockText(until, zone, is24Hour) }
+                            Later(CardGuess) {
+                                if (next == nextHour.dry && snoozedUntil == null && alerts.isEmpty()) {
+                                    AllClearCard(placeTitle, onOpenRadar)
+                                } else {
+                                    RainAlertCard(
+                                        summary = NextHourText(res, next),
+                                        snoozedUntil = snoozedUntil,
+                                        onOpenRadar = onOpenRadar,
+                                        onSnooze = onSnooze,
+                                        onUndo = { onSettingsChange(settings.copy(snoozedUntil = null)) },
+                                    )
+                                }
+                            }
+                        }
+                        if (nowcast == null && loading) RainCardSkeleton()
+                        alerts.forEach { Later(CardGuess) { WarningCard(it, forecast?.zone ?: zone, is24Hour, forecast, startOpen = it.uri == openAlert) } }
+                    }
+                }
+                if (recent.isNotEmpty()) item {
+                    Later(CardGuess) {
+                        val today = now.atZone(zone).toLocalDate()
+                        val shown = if (older) recent else recent.take(RecentLimit)
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SectionTitle(stringResource(R.string.recent))
+                            shown.groupBy { it.time.atZone(zone).toLocalDate() }.values.forEach { day ->
+                                Text(
+                                    RelativeDay(res, day.first().time, zone, today),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                                    day.forEachIndexed { index, sent ->
+                                        SegmentedListItem(
+                                            shapes = ListShapes(index, day.size),
+                                            colors = ListItemDefaults.segmentedColors(containerColor = scheme.surfaceContainer),
+                                            leadingContent = { Icon(painterResource(KindIcon(sent.kind)), contentDescription = null) },
+                                            supportingContent = { Text("${ClockText(sent.time, zone, is24Hour)} · ${sent.detail}") },
+                                        ) {
+                                            Text(sent.title)
+                                        }
+                                    }
+                                }
+                            }
+                            if (recent.size > RecentLimit) {
+                                OutlinedButton(onClick = {
+                                    older = !older
+                                    haptics.Toggle(older)
+                                }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(if (older) R.string.hide_older_alerts else R.string.show_older_alerts))
                                 }
                             }
                         }
                     }
-                    if (recent.size > RecentLimit) {
-                        OutlinedButton(onClick = {
-                            older = !older
-                            haptics.Toggle(older)
-                        }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(if (older) R.string.hide_older_alerts else R.string.show_older_alerts))
-                        }
-                    }
                 }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle(stringResource(R.string.notify_me_about))
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                        AlertTypes.forEachIndexed { index, (icon, title, summary) ->
-                            Column {
-                                val shapes = ListShapes(index, AlertTypes.size + if (settings.dailySummary) 1 else 0)
-                                SegmentedListItem(
-                                    checked = enabled[index],
-                                    onCheckedChange = { on ->
-                                        haptics.Toggle(on)
-                                        onSettingsChange(
-                                            when (index) {
-                                                0 -> settings.copy(rainStarting = on)
-                                                1 -> settings.copy(rainStopping = on)
-                                                2 -> settings.copy(severeWeather = on)
-                                                else -> settings.copy(dailySummary = on)
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SectionTitle(stringResource(R.string.notify_me_about))
+                        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                            AlertTypes.forEachIndexed { index, (icon, title, summary) ->
+                                Later(RowGuess, light = true) {
+                                    Column {
+                                        val shapes = ListShapes(index, AlertTypes.size + if (settings.dailySummary) 1 else 0)
+                                        SegmentedListItem(
+                                            checked = enabled[index],
+                                            onCheckedChange = { on ->
+                                                haptics.Toggle(on)
+                                                onSettingsChange(
+                                                    when (index) {
+                                                        0 -> settings.copy(rainStarting = on)
+                                                        1 -> settings.copy(rainStopping = on)
+                                                        2 -> settings.copy(severeWeather = on)
+                                                        else -> settings.copy(dailySummary = on)
+                                                    },
+                                                )
                                             },
-                                        )
-                                    },
-                                    shapes = shapes.copy(selectedShape = shapes.shape),
-                                    colors = ListItemDefaults.segmentedColors(
-                                        containerColor = scheme.surfaceContainer,
-                                        selectedContainerColor = scheme.surfaceContainer,
-                                        selectedContentColor = scheme.onSurface,
-                                        selectedLeadingContentColor = scheme.onSurfaceVariant,
-                                        selectedSupportingContentColor = scheme.onSurfaceVariant,
-                                    ),
-                                    leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-                                    supportingContent = {
-                                        Text(if (index == 3) stringResource(summary, MinuteText(settings.summaryMinute, is24Hour)) else stringResource(summary))
-                                    },
-                                    trailingContent = { OnOffSwitch(enabled[index]) },
-                                ) {
-                                    Text(stringResource(title))
-                                }
-                                if (index == 0) AnimatedVisibility(settings.rainStarting) {
-                                    Surface(
-                                        modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
-                                        shape = ListShape(1, AlertTypes.size),
-                                        color = scheme.surfaceContainer,
-                                    ) {
-                                        ChoiceGroup(
-                                            Sensitivities,
-                                            selected = settings.sensitivity.ordinal,
-                                            onSelect = { onSettingsChange(settings.copy(sensitivity = rainSensitivity.entries[it])) },
-                                            description = stringResource(R.string.alert_me_for),
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
-                                        )
-                                    }
-                                }
-                                if (index == 3) AnimatedVisibility(settings.dailySummary) {
-                                    Surface(
-                                        modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
-                                        shape = ListShape(AlertTypes.size, AlertTypes.size + 1),
-                                        color = scheme.surfaceContainer,
-                                    ) {
-                                        SummaryTime(settings.summaryMinute, is24Hour) {
-                                            haptics.Tick()
-                                            onSettingsChange(settings.copy(summaryMinute = it))
+                                            shapes = shapes.copy(selectedShape = shapes.shape),
+                                            colors = ListItemDefaults.segmentedColors(
+                                                containerColor = scheme.surfaceContainer,
+                                                selectedContainerColor = scheme.surfaceContainer,
+                                                selectedContentColor = scheme.onSurface,
+                                                selectedLeadingContentColor = scheme.onSurfaceVariant,
+                                                selectedSupportingContentColor = scheme.onSurfaceVariant,
+                                            ),
+                                            leadingContent = { Icon(painterResource(icon), contentDescription = null) },
+                                            supportingContent = {
+                                                Text(if (index == 3) stringResource(summary, MinuteText(settings.summaryMinute, is24Hour)) else stringResource(summary))
+                                            },
+                                            trailingContent = { OnOffSwitch(enabled[index]) },
+                                        ) {
+                                            Text(stringResource(title))
+                                        }
+                                        if (index == 0) AnimatedVisibility(settings.rainStarting) {
+                                            Surface(
+                                                modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
+                                                shape = ListShape(1, AlertTypes.size),
+                                                color = scheme.surfaceContainer,
+                                            ) {
+                                                ChoiceGroup(
+                                                    Sensitivities,
+                                                    selected = settings.sensitivity.ordinal,
+                                                    onSelect = { onSettingsChange(settings.copy(sensitivity = rainSensitivity.entries[it])) },
+                                                    description = stringResource(R.string.alert_me_for),
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+                                                )
+                                            }
+                                        }
+                                        if (index == 3) AnimatedVisibility(settings.dailySummary) {
+                                            Surface(
+                                                modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
+                                                shape = ListShape(AlertTypes.size, AlertTypes.size + 1),
+                                                color = scheme.surfaceContainer,
+                                            ) {
+                                                SummaryTime(settings.summaryMinute, is24Hour) {
+                                                    haptics.Tick()
+                                                    onSettingsChange(settings.copy(summaryMinute = it))
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -295,9 +311,9 @@ fun AlertsScreen(
                         }
                     }
                 }
-            }
-            item {
-                ConditionAlerts(settings, units, hours, hoursZone, is24Hour, onSettingsChange)
+                item {
+                    Later(CardGuess) { ConditionAlerts(settings, units, hours, hoursZone, is24Hour, onSettingsChange) }
+                }
             }
         }
     }

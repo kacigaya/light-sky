@@ -107,6 +107,8 @@ private val ChipWidth = 64.dp
 private val ChipHeight = 128.dp
 private val ChipGap = 4.dp
 private val ShortWindow = 640.dp
+private val HeroTextGuess = 220.dp
+private val StripGuess = 180.dp
 private const val HoursPerSecond = 1f
 private const val HourStepMillis = 1000L
 private const val Glass = 0.16f
@@ -206,13 +208,13 @@ fun NowHero(
                 textEnd = if (mirror || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + TextEndGap
             }) {
                 if (places > 1) PlaceDots(places, placeIndex, onStep, Modifier.padding(start = 4.dp, bottom = 12.dp), Color.White, Color.White.copy(alpha = 0.55f))
-                HeroText(forecast, hours, strip, nowcast, settings, is24Hour, short = height < ShortWindow)
+                Later(HeroTextGuess) { HeroText(forecast, hours, strip, nowcast, settings, is24Hour, short = height < ShortWindow) }
             }
             warning?.let { WarningPill(it, forecast.current.time, forecast.zone, is24Hour, { onOpenAlert(it) }, Modifier.padding(start = SkyGutter, top = 12.dp, end = SkyGutter)) }
             Spacer(Modifier.weight(1f))
             if (hours.isNotEmpty()) {
                 Column(Modifier.onPlaced { measured(textBottom.toFloat(), textEnd, it.positionInParent().y) }) {
-                    HourStrip(hours, forecast, strip, settings, is24Hour, moving)
+                    Later(StripGuess) { Column { HourStrip(hours, forecast, strip, settings, is24Hour, moving) } }
                 }
             }
         }

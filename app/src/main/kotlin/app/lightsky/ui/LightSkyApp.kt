@@ -325,7 +325,10 @@ fun LightSkyApp(viewModel: weatherViewModel = viewModel(factory = weatherViewMod
         }
         entry<dayKey>(metadata = { dayMetadata.getOrPut(it.epochDay) { mapOf(DayMetadata to it.epochDay) } }) { key ->
             val date = LocalDate.ofEpochDay(key.epochDay)
-            LaunchedEffect(date, state.now.forecast?.point) { viewModel.LoadDay(date) }
+            LaunchedEffect(date, state.now.forecast?.point) {
+                delay(SETTLE_MILLIS.toLong())
+                viewModel.LoadDay(date)
+            }
             DayScreen(
                 state = state.now,
                 date = date,
@@ -403,11 +406,13 @@ fun HomeScreen(
         suiteType == NavigationSuiteType.ShortNavigationBarMedium
     val screen = backStack.lastOrNull()
     var docked by remember { mutableStateOf(false) }
-    LaunchedEffect(screen) { docked = false }
+    LaunchedEffect(screen) {
+        delay(SETTLE_MILLIS.toLong())
+        docked = false
+    }
     val context = LocalContext.current
     val exploring = remember(context) { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
-    val compact = docked && floating && !exploring
-    val dock = animateFloatAsState(if (compact) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dock")
+    val compact = remember(floating, exploring) { { docked && floating && !exploring } }
     val dockScroll = remember {
         object : NestedScrollConnection {
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
@@ -417,7 +422,7 @@ fun HomeScreen(
         }
     }
     val tabs = listOf(
-        Triple(homeKey, stringResource(R.string.now), @Composable { AlertCount(if (compact && selected == homeKey) state.alerts.size else 0, R.drawable.ic_sun_cloud) }),
+        Triple(homeKey, stringResource(R.string.now), @Composable { AlertCount(if (compact() && selected == homeKey) state.alerts.size else 0, R.drawable.ic_sun_cloud) }),
         Triple(radarKey, stringResource(R.string.radar), @Composable { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) }),
         Triple(alertsKey, stringResource(R.string.alerts), @Composable { AlertCount(state.alerts.size, R.drawable.ic_bell) }),
     )
@@ -552,7 +557,7 @@ fun HomeScreen(
                     )
                     if (floating) {
                         AnimatedVisibility(screen != radarKey && maxHeight >= TwoPaneHeight, Modifier.align(Alignment.BottomCenter), enter = fadeIn(fade), exit = fadeOut(fade)) {
-                            BarFade(bottomSpace + 40.dp) { dock.value.coerceIn(0f, 1f) }
+                            BarFade(bottomSpace + 40.dp, compact)
                         }
                         AnimatedVisibility(
                             !(radarFull && selected == radarKey),
@@ -564,9 +569,8 @@ fun HomeScreen(
                                 tabs,
                                 selected,
                                 compact,
-                                dock,
                                 { key ->
-                                    if (compact) {
+                                    if (compact()) {
                                         haptics.Toggle(true)
                                         docked = false
                                     } else {
@@ -605,11 +609,15 @@ private fun AlertCount(count: Int, icon: Int) {
 }
 
 @Composable
-private fun BarFade(height: Dp, dock: () -> Float) {
+private fun rememberDock(compact: Boolean) = animateFloatAsState(if (compact) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dock")
+
+@Composable
+private fun BarFade(height: Dp, compact: () -> Boolean) {
     val surface = MaterialTheme.colorScheme.surface
+    val dock = rememberDock(compact())
     Spacer(
         Modifier.fillMaxWidth().height(height).drawBehind {
-            val amount = dock()
+            val amount = dock.value.coerceIn(0f, 1f)
             drawRect(
                 Brush.verticalGradient(
                     0f to surface.copy(alpha = 0f),
@@ -625,11 +633,12 @@ private fun BarFade(height: Dp, dock: () -> Float) {
 private fun FloatingNavBar(
     tabs: List<Triple<NavKey, String, @Composable () -> Unit>>,
     selected: NavKey?,
-    compact: Boolean,
-    dock: State<Float>,
+    docked: () -> Boolean,
     onSelect: (NavKey) -> Unit,
     modifier: Modifier,
 ) {
+    val compact = docked()
+    val dock = rememberDock(compact)
     val scheme = MaterialTheme.colorScheme
     val darkness = LocalDarkness.current
     HorizontalFloatingToolbar(
