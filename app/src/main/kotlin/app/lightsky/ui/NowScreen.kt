@@ -344,6 +344,13 @@ private fun ForecastList(
     val resources = LocalResources.current
     val live = LocalLiveSky.current
     val tileWidth = (width - SkyGutter * 2 - TileGap) / 2
+    LaunchedEffect(list, strip) {
+        try {
+            snapshotFlow { list.isScrollInProgress || strip.busy }.collect { skyPace.hold = it }
+        } finally {
+            skyPace.hold = false
+        }
+    }
     LaunchedEffect(tiles.shots, live, tileWidth) {
         if (!live) return@LaunchedEffect
         delay(PrepareAfterMillis)

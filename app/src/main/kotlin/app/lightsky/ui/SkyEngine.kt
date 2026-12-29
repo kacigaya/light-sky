@@ -74,6 +74,8 @@ private const val EaseRate = 5f
 private const val SettleMillis = 350L
 private const val PlayMillis = 600L
 private const val Slices = 16
+private const val HoldStepMillis = 16L
+private const val LongestHoldMillis = 4_000
 private const val PictureScale = 1.5f
 const val MoonFromEnd = 62f
 const val MoonFromBottom = 44f
@@ -143,6 +145,13 @@ private class skyValues(
     val moonRadius: Float = 0f,
 )
 
+object skyPace {
+    var weak by mutableStateOf(false)
+        internal set
+
+    @Volatile var hold = false
+}
+
 object skyEngine {
     private val thread by lazy { HandlerThread("sky", Process.THREAD_PRIORITY_DEFAULT + 4 * Process.THREAD_PRIORITY_LESS_FAVORABLE).apply { start() } }
     private val handler by lazy { Handler(thread.looper) }
@@ -158,8 +167,6 @@ object skyEngine {
     private var ready: Boolean? = null
     private var current: EGLSurface = EGL14.EGL_NO_SURFACE
     private var quality = 0
-    var weak by mutableStateOf(false)
-        private set
 
     internal fun Post(delayMillis: Long = 0, work: Runnable) {
         handler.postDelayed(work, delayMillis)
@@ -298,18 +305,38 @@ object skyEngine {
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
     }
 
-    private fun DrawCloudsInSlices(target: skyTarget, values: skyValues) = repeat(Slices) {
-        DrawClouds(target, values, it / Slices.toFloat(), (it + 1) / Slices.toFloat())
+    private fun GiveWay() {
         GLES30.glFinish()
+        var waited = 0
+        while (skyPace.hold && waited < LongestHoldMillis) {
+            Thread.sleep(HoldStepMillis)
+            waited += HoldStepMillis.toInt()
+        }
     }
 
-    private fun DrawScene(target: skyTarget, values: skyValues, cloud: Int, next: Int, mix: Float) {
+    private fun DrawCloudsInSlices(target: skyTarget, values: skyValues) = repeat(Slices) {
+        DrawClouds(target, values, it / Slices.toFloat(), (it + 1) / Slices.toFloat())
+        GiveWay()
+    }
+
+    private fun DrawSceneInSlices(target: skyTarget, values: skyValues, cloud: Int) {
+        GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+        repeat(Slices) {
+            val from = target.height * it / Slices
+            GLES30.glScissor(0, from, target.width, target.height * (it + 1) / Slices - from)
+            DrawScene(target, values, cloud, cloud, 0f, mips = it == Slices - 1)
+            GiveWay()
+        }
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+    }
+
+    private fun DrawScene(target: skyTarget, values: skyValues, cloud: Int, next: Int, mix: Float, mips: Boolean = true) {
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, target.frame)
         GLES30.glViewport(0, 0, target.width, target.height)
         Bind(scene, values, target.width, target.height, listOf("uNoise" to noise, "uCloud" to cloud, "uCloudNext" to next))
         GLES30.glUniform1f(scene.Place("uMix"), mix)
         Fill()
-        if (values.glass > GlassFloor) target.FillMips()
+        if (mips && values.glass > GlassFloor) target.FillMips()
     }
 
     private fun DrawFinal(frame: Int, width: Int, height: Int, values: skyValues, source: skyTarget) {
@@ -345,8 +372,7 @@ object skyEngine {
         val done = skyTarget(width, height, mips = false)
         try {
             cloud?.let { DrawCloudsInSlices(it, values) }
-            val texture = cloud?.texture ?: empty
-            DrawScene(drawn, values, texture, texture, 0f)
+            DrawSceneInSlices(drawn, values, cloud?.texture ?: empty)
             DrawFinal(done.frame, width, height, values, drawn)
             val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
             GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
@@ -541,7 +567,7 @@ object skyEngine {
         private fun Judge(cost: Float, whole: Boolean) {
             if (quality != level || !Qualities[quality].live) return
             Grade(cost, whole)
-            if (!Qualities[quality].live) weak = true
+            if (!Qualities[quality].live) skyPace.weak = true
         }
 
         private fun Grade(cost: Float, whole: Boolean) {
