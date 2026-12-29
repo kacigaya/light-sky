@@ -63,6 +63,23 @@ private fun MacrobenchmarkScope.ShowTabs() {
     check(device.wait(Until.hasObject(By.desc("Radar")), WaitMillis)) { "Tabs did not come back" }
 }
 
+fun MacrobenchmarkScope.OpenAlerts() {
+    device.findObject(By.desc("Alerts")).click()
+    check(device.wait(Until.hasObject(By.text("Notify me about")), WaitMillis)) { "Alerts did not open" }
+    ScrollForecast()
+    ShowTabs()
+    device.findObject(By.desc("Now")).click()
+    device.wait(Until.hasObject(By.textContains("pdated")), WaitMillis)
+}
+
+fun MacrobenchmarkScope.OpenPlaces() {
+    device.findObject(By.desc("Places"))?.click()
+    device.wait(Until.hasObject(By.clazz("android.widget.EditText")), WaitMillis)
+    Thread.sleep(1_500)
+    device.pressBack()
+    device.wait(Until.hasObject(By.textContains("pdated")), WaitMillis)
+}
+
 fun MacrobenchmarkScope.OpenRadar() {
     device.findObject(By.desc("Radar")).click()
     check(device.wait(Until.hasObject(By.desc("Play radar")), WaitMillis)) { "Radar did not load" }
