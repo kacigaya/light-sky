@@ -407,6 +407,7 @@ fun HomeScreen(
     val screen = backStack.lastOrNull()
     var docked by remember { mutableStateOf(false) }
     LaunchedEffect(screen) {
+        if (!docked) return@LaunchedEffect
         delay(SETTLE_MILLIS.toLong())
         docked = false
     }
