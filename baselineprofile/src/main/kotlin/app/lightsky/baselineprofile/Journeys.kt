@@ -48,12 +48,13 @@ fun MacrobenchmarkScope.DragHours() {
 fun MacrobenchmarkScope.OpenDay() {
     repeat(6) { device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 10) }
     device.waitForIdle()
-    val day = device.findObjects(By.clickable(true)).lastOrNull { it.hasObject(By.textContains("day")) } ?: return ShowTabs()
-    day.click()
-    Thread.sleep(2_000)
-    device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 10)
-    device.pressBack()
-    device.waitForIdle()
+    val day = listOf("Thursday", "Wednesday", "Tuesday", "Monday", "Sunday", "Saturday", "Friday").firstNotNullOfOrNull { device.findObject(By.text(it)) }
+    day?.click()
+    if (day != null && device.wait(Until.hasObject(By.desc("Back")), WaitMillis)) {
+        Thread.sleep(1_500)
+        device.findObject(By.desc("Back"))?.click()
+        device.waitForIdle()
+    }
     ShowTabs()
 }
 
