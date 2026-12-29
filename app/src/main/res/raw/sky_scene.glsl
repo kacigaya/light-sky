@@ -9,7 +9,6 @@ float Tree(vec2 p,float sd){
         float ht=.7+1.7*r.x*r.x+.5*r.y,x=abs(p.x-(id+.5+(r.z-.5)*.7)),y=p.y;
         float saw=fract((ht-y)*(3.4+r.y));
         float w=max((ht-y)*.23,0.)*(.55+.6*saw)+.02*step(y,ht);
-        w*=step(y,ht);
         float e=fwidth(p.x)*1.2+.02;
         c=max(c,(1.-smoothstep(w-e,w+e*.3,x))*step(y,ht));
     }
@@ -18,11 +17,10 @@ float Tree(vec2 p,float sd){
 vec3 Moon(vec2 q,float f,out float a){
     float r=length(q);
     a=1.-smoothstep(.985,1.01,r);
-    float z=sqrt(max(1.-r*r,0.));
-    vec3 n=vec3(q,z);
+    if(a==0.)return vec3(0.);
     float th=6.28318*f;
     vec3 l=vec3(sin(th),0.,-cos(th));
-    vec3 b=vec3(0.);
+    vec2 bumps=vec2(0.);
     float alb=.0;
     vec2 u=q*(1.+.25*r*r);
     float m=smoothstep(.40,.56,F2(u*1.7+vec2(3.3,8.1)))*.42;
@@ -38,12 +36,12 @@ vec3 Moon(vec2 q,float f,out float a){
             if(e<1.5){
                 float rim=smoothstep(.55,1.,e)*(1.-smoothstep(1.,1.45,e));
                 float w=1./(1.+float(k)*.45);
-                b.xy+=v/R*(e<1.?-1.:.6)*rim*w*.55;
+                bumps+=v/R*(e<1.?-1.:.6)*rim*w*.55;
                 alb+=rim*.07*w-(1.-smoothstep(0.,.9,e))*.045*w;
             }
         }
     }
-    n=normalize(n+vec3(b.xy,0.));
+    vec3 n=normalize(vec3(q+bumps,sqrt(max(1.-r*r,0.))));
     alb+=.80-m+.20*(F2(u*9.)-.47);
     float ray=pow(max(0.,1.-length(u-vec2(-.12,-.62))*1.1),2.)*.22;
     alb+=ray*(.6+.8*N2(vec2(atan(u.y+.62,u.x+.12)*9.,2.)));
@@ -58,12 +56,10 @@ vec3 Tone(vec3 c){
 void main(){
     vec2 s=Scr();
     float px=1./uRes.x;
-    if(uMode>.5){
-        vec2 q=(gl_FragCoord.xy-.5*uRes)/uRes.x;
+    if(uMoon.w>.5){
         float a;
-        vec2 c=(q-uSun)/uMoon.y;
-        float t=.35;
-        c=mat2(cos(t),-sin(t),sin(t),cos(t))*c;
+        vec2 c=((gl_FragCoord.xy-.5*uRes)/uRes.x-uSun)/uMoon.y;
+        c=mat2(cos(.35),-sin(.35),sin(.35),cos(.35))*c;
         vec3 m=Moon(c,uMoon.z,a);
         vec3 bg=vec3(.004,.006,.012);
         vec2 g=gl_FragCoord.xy/uRes.x*26.;
@@ -106,55 +102,48 @@ void main(){
     vec2 uv=gl_FragCoord.xy/uRes;
     vec4 k=mix(textureLod(uCloud,uv,0.),textureLod(uCloudNext,uv,0.),uMix);
     c=c*(1.-k.a)+k.rgb*k.rgb*4.;
-    if(uFlash>.01)c+=vec3(.75,.82,1.)*uFlash*k.a*(.15+k.rgb.g)*1.1*exp(-3.2*length(vec2(s.x-uFx*.35,s.y-.42)));
+    if(uFlash.x>.01)c+=vec3(.75,.82,1.)*uFlash.x*k.a*(.15+k.rgb.g)*1.1*exp(-3.2*length(vec2(s.x-uFlash.y*.35,s.y-.42)));
     if(uMoon.x<.01)c+=uSunC*(1.-uNight)*.16*exp(-sunR*5.5)*(1.-.75*uDark);
-    if(uFlash>.01){
-        float y=s.y,x=uFx*.35+(F2(vec2(y*5.,uFx*9.))-.47)*.42+(N2(vec2(y*34.,uFx*5.))-.5)*.035;
+    if(uFlash.x>.01){
+        float y=s.y,x=uFlash.y*.35+(F2(vec2(y*5.,uFlash.y*9.))-.47)*.42+(N2(vec2(y*34.,uFlash.y*5.))-.5)*.035;
         float w=abs(s.x-x);
         float on=smoothstep(.0,.03,y)*smoothstep(.56,.50,y);
-        c+=uFlash*on*(vec3(.8,.87,1.)*(.0011/(w+.0007))+vec3(.35,.42,.8)*.016/(w+.05));
-        c+=uFlash*vec3(.10,.12,.18);
+        c+=uFlash.x*on*(vec3(.8,.87,1.)*(.0011/(w+.0007))+vec3(.35,.42,.8)*.016/(w+.05));
+        c+=uFlash.x*vec3(.10,.12,.18);
     }
     float fg=smoothstep(.30,.0,s.y)*(.12*min(1.,uCover*2.)+.88*uFog);
     c=mix(c,uHor*(1.-.25*uDark),fg*.8);
-    {
-        vec3 lit=uAmb*.55+uSunC*(.10+.25*max(uSun.y,0.));
-        vec3 haze=uHor*(1.-.22*uDark);
-        vec3 g1=mix(vec3(.10,.13,.16),vec3(.75,.80,.88),uSnow*.8),g2=mix(vec3(.055,.085,.062),vec3(.50,.56,.62),uSnow*.7),g3=mix(vec3(.030,.052,.034),vec3(.26,.30,.34),uSnow*.6);
-        float X=uSeed+s.x+uCam.x*.02,h,m;
-        h=.055*uRel+.20*uRel*Ridge(X,2.2,3.7)+.03*Ridge(X,11.,8.);
+    vec3 lit=uAmb*.55+uSunC*(.10+.25*max(uSun.y,0.));
+    vec3 haze=uHor*(1.-.22*uDark);
+    vec3 g1=mix(vec3(.10,.13,.16),vec3(.75,.80,.88),uSnow*.8);
+    vec3 g2=mix(vec3(.055,.085,.062),vec3(.50,.56,.62),uSnow*.7);
+    vec3 g3=mix(vec3(.030,.052,.034),vec3(.26,.30,.34),uSnow*.6);
+    float X=uSeed+s.x+uCam.x*.02,h,m;
+    h=.055*uRel+.20*uRel*Ridge(X,2.2,3.7)+.03*Ridge(X,11.,8.);
+    m=1.-smoothstep(-px,px,s.y-h);
+    c=mix(c,mix(g1*lit,haze,.70-.12*smoothstep(h-.10,h,s.y)),m);
+    X=uSeed+s.x+uCam.x*.035;
+    h=.005+.22*uRel*Ridge(X,2.9,12.3)+.04*Ridge(X,16.,2.);
+    m=1.-smoothstep(-px,px,s.y-h);
+    c=mix(c,mix(g1*lit*.8,haze,clamp(.50+(h-s.y)*1.6+uFog*.3,0.,.92)),m);
+    if(uNight>.2){
+        vec2 g=vec2(X,s.y-h)*90.;
+        vec3 r=H3(floor(g));
+        float on=step(.80,r.z)*smoothstep(-.10,-.02,s.y-h)*step(s.y-h,-.006)*smoothstep(.45,.6,F2(vec2(X*5.,3.)));
+        c+=uNight*on*smoothstep(.34,.0,length(fract(g)-.5))*vec3(1.,.62,.28)*(.8+.9*r.x)*(.85+.15*sin(uT*2.+r.y*50.));
+    }
+    for(int layer=0; layer<7; layer++){
+        bool nearHill=layer>=3;
+        float k=float(nearHill?layer-3:layer);
+        X=uSeed+s.x+uCam.x*(nearHill?.10:.06);
+        h=nearHill?-.150-.045*k+.20*uRel*Ridge(X+k*.11,1.9,33.1):-.050-.030*k+.24*uRel*Ridge(X+k*.07,2.4,21.7);
+        float scale=nearHill?34.-4.5*k:70.-8.*k;
         m=1.-smoothstep(-px,px,s.y-h);
-        c=mix(c,mix(g1*lit,haze,.70-.12*smoothstep(h-.10,h,s.y)),m);
-        X=uSeed+s.x+uCam.x*.035;
-        h=.005+.22*uRel*Ridge(X,2.9,12.3)+.04*Ridge(X,16.,2.);
-        m=1.-smoothstep(-px,px,s.y-h);
-        c=mix(c,mix(g1*lit*.8,haze,clamp(.50+(h-s.y)*1.6+uFog*.3,0.,.92)),m);
-        if(uNight>.2){
-            vec2 g=vec2(X*90.,(s.y-h)*90.);
-            vec3 r=H3(floor(g));
-            float on=step(.80,r.z)*smoothstep(-.10,-.02,s.y-h)*step(s.y-h,-.006)*smoothstep(.45,.6,F2(vec2(X*5.,3.)));
-            c+=uNight*on*smoothstep(.34,.0,length(fract(g)-.5))*vec3(1.,.62,.28)*(.8+.9*r.x)*(.85+.15*sin(uT*2.+r.y*50.));
-        }
-        float bk=uFog*.5;
-        X=uSeed+s.x+uCam.x*.06;
-        for(int i=0; i<3; i++){
-            float k=float(i);
-            h=-.050-.030*k+.24*uRel*Ridge(X+k*.07,2.4,21.7);
-            float S=70.-8.*k;
-            m=1.-smoothstep(-px,px,s.y-h);
-            if(uTrees>.5)m=max(m,Tree(vec2(X*S+k*7.3,(s.y-h)*S+.3),1.+k));
-            c=mix(c,mix(g2*lit*(1.-.12*k),haze,clamp(.42-.10*k+bk+(h-s.y)*2.2,0.,.86)),m);
-        }
-        X=uSeed+s.x+uCam.x*.10;
-        for(int i=0; i<4; i++){
-            float k=float(i);
-            h=-.150-.045*k+.20*uRel*Ridge(X+k*.11,1.9,33.1);
-            float S=34.-4.5*k;
-            m=1.-smoothstep(-px,px,s.y-h);
-            if(uTrees>.5)m=max(m,Tree(vec2(X*S+k*5.1,(s.y-h)*S+.35),5.+k));
-            float tx=.75+.5*N2(vec2(X*190.,s.y*120.));
-            c=mix(c,mix(g3*lit*(1.-.17*k)*tx,haze,clamp(.17-.055*k+bk*.6+(h-s.y)*.9,0.,.6)),m);
-        }
+        vec2 tree=vec2(X,s.y-h)*scale+(nearHill?vec2(k*5.1,.35):vec2(k*7.3,.3));
+        if(uTrees>.5)m=max(m,Tree(tree,nearHill?5.+k:1.+k));
+        vec3 tint=nearHill?g3*lit*(1.-.17*k)*(.75+.5*N2(vec2(X*190.,s.y*120.))):g2*lit*(1.-.12*k);
+        float fog=nearHill?clamp(.17-.055*k+uFog*.5*.6+(h-s.y)*.9,0.,.6):clamp(.42-.10*k+uFog*.5+(h-s.y)*2.2,0.,.86);
+        c=mix(c,mix(tint,haze,fog),m);
     }
     o=vec4(Tone(c),1.);
 }

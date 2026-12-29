@@ -1,3 +1,7 @@
+vec3 Drop(vec2 v,float radius){
+    float e=length(v)/max(radius,.001);
+    return e<1.?vec3(v/radius,1.-e*e):vec3(0.);
+}
 vec3 Bead(vec2 p,float S,float sd,float amt){
     vec2 g=p*S+sd,id=floor(g),f=fract(g)-.5;
     vec3 r=H3(id+sd);
@@ -6,14 +10,12 @@ vec3 Bead(vec2 p,float S,float sd,float amt){
     vec2 v=f-(r.xy-.5)*(1.-2.*R)*.9;
     v.y*=.88;
     v.x*=1.+.15*sin(r.x*30.+atan(v.y,v.x)*2.);
-    float e=length(v)/max(R,.001);
-    return e<1.?vec3(v/R,1.-e*e):vec3(0.);
+    return Drop(v,R);
 }
 vec3 Run(vec2 p,float S,float sd,float amt,out float clr){
     clr=0.;
     vec2 g=vec2(p.x*S,p.y*S*.22);
-    float col=floor(g.x);
-    float r0=H1(col+sd);
+    float r0=H1(floor(g.x)+sd);
     g.y+=uT*(.10+.12*r0)+r0*9.;
     vec3 r=H3(floor(g)+sd);
     if(r.z>amt)return vec3(0.);
@@ -25,17 +27,14 @@ vec3 Run(vec2 p,float S,float sd,float amt,out float clr){
     float R=.13+.07*r.y;
     vec2 v=vec2(offset,(y-yc)/.22);
     v.y*=v.y>0.?.62:1.;
-    float e=length(v)/R;
     float tr=smoothstep(yc,yc+.03,y)*smoothstep(yc+.55,yc+.08,y);
     clr=tr*smoothstep(.16,.09,abs(offset));
-    vec3 a=e<1.?vec3(v/R,1.-e*e):vec3(0.);
+    vec3 a=Drop(v,R);
     if(a.z<=0.&&tr>.02){
         float by=p.y*S*1.9;
-        vec3 q=H3(vec2(floor(by),col));
+        vec3 q=H3(vec2(floor(by),floor(g.x)));
         vec2 w=vec2(offset-(q.x-.5)*.09,(fract(by)-.5)/1.9);
-        float rr=.025+.05*q.y;
-        float ee=length(w)/rr;
-        if(ee<1.&&q.z>.35)a=vec3(w/rr,(1.-ee*ee)*tr);
+        if(q.z>.35)a=Drop(w,.025+.05*q.y)*vec3(1.,1.,tr);
     }
     return a;
 }
@@ -61,8 +60,7 @@ void main(){
         if(drop.z<=0.)drop=Bead(p,26.,2.,am*.5);
         if(drop.z<=0.)drop=Bead(p,48.,8.,am*.42);
         clr=max(c1,c2);
-        lod=mix(0.,2.5,uGlass)*(1.-clr*.8);
-        lod=max(lod-1.*step(uRes.x,300.),0.);
+        lod=max(2.5*uGlass*(1.-clr*.8)-step(uRes.x,300.),0.);
     }
     vec3 c=textureLod(uScene,uv,lod).rgb;
     if(uGlass>.01)c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.10*uGlass*(1.-clr))+.018*uGlass*(1.-clr);
@@ -73,8 +71,7 @@ void main(){
         vec2 u=uv-n*(1.2-z)*vec2(.34,.30)*uRes.x/uRes.yy;
         u.y=mix(u.y,uHz+.24,.25);
         vec3 q=textureLod(uScene,clamp(u,.01,.99),1.2).rgb;
-        float rim=smoothstep(.0,.45,drop.z);
-        q*=mix(.38,1.08,rim);
+        q*=mix(.38,1.08,smoothstep(.0,.45,drop.z));
         q*=1.-.28*n.y*(1.-z*.5);
         q+=.55*smoothstep(.30,.0,length(n-vec2(-.34,.46)))*max(max(uHor.r,uHor.g),.05);
         c=mix(c,q,smoothstep(0.,.12,drop.z));
@@ -98,8 +95,9 @@ void main(){
         vec3 l=pow(max(c,0.),vec3(2.2));
         float L=dot(l,vec3(.2126,.7152,.0722));
         vec2 sn=vec2(uSun.x+.5,(1.-uHz)*uRes.y/uRes.x-uSun.y);
-        float glow=exp(-9.*length(vec2(uv.x,yt)-sn))*max(smoothstep(uEnd,uEnd+.16,uv.x)*smoothstep(.26,.34,yt),smoothstep(uBand.x,uBand.x+.12,yt));
-        float side=uSide*smoothstep(uEnd,uEnd+.16,uv.x)*(.44*exp(-17.*(1.04-uv.x)*(1.04-uv.x)-2.2*(yt-.66)*(yt-.66))*smoothstep(.20,.42,yt)+1.1*glow*glow+.35*glow);
+        float beside=smoothstep(uBand.z,uBand.z+.16,uv.x);
+        float glow=exp(-9.*length(vec2(uv.x,yt)-sn))*max(beside*smoothstep(.26,.34,yt),smoothstep(uBand.x,uBand.x+.12,yt));
+        float side=uSide*beside*(.44*exp(-17.*(1.04-uv.x)*(1.04-uv.x)-2.2*(yt-.66)*(yt-.66))*smoothstep(.20,.42,yt)+1.1*glow*glow+.35*glow);
         float lim=min(mix(.136+side,.85+.15*glow,smoothstep(uBand.x,uBand.x+.36,yt)),1.);
         lim=min(lim,mix(1.,.105,smoothstep(uBand.y-.15,uBand.y+.01,yt)));
         float kk=mix(1./(1.+L*(1./lim-1.)),min(1.,lim*pow(max(L,1e-4),-.42)),smoothstep(.2,.6,uCover));

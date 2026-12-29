@@ -77,28 +77,27 @@ fun Mix(a: skyScene, b: skyScene, share: Float): skyScene {
     )
 }
 
-private fun SunTimes(forecast: forecast, date: LocalDate): Pair<Instant, Instant>? {
+private fun SunTimes(forecast: forecast, date: LocalDate): ClosedRange<Instant>? {
     val day = forecast.daily.minByOrNull { abs(it.date.toEpochDay() - date.toEpochDay()) } ?: return null
     val shift = (date.toEpochDay() - day.date.toEpochDay()) * 86_400
     val rise = day.sunrise?.plusSeconds(shift) ?: return null
     val set = day.sunset?.plusSeconds(shift) ?: return null
-    return if (set.isAfter(rise)) rise to set else null
+    return (rise..set).takeIf { set > rise }
 }
 
 fun SkySceneAt(forecast: forecast, time: Instant, condition: skyCondition, windKmh: Double): skyScene {
     val date = time.atZone(forecast.zone).toLocalDate()
-    val today = SunTimes(forecast, date)
-    val sun = SunTimes(forecast, date.minusDays(1))?.takeIf { today != null && !time.isAfter(it.second) } ?: today
-    val rise = sun?.first
-    val set = sun?.second
+    val sun = SunTimes(forecast, date)?.let { today ->
+        SunTimes(forecast, date.minusDays(1))?.takeIf { time <= it.endInclusive } ?: today
+    }
     val elevation = SunElevationDegrees(forecast.point, time).toFloat()
-    val daylight = if (rise != null && set != null) Duration.between(rise, set).seconds else 0L
-    val noon = rise?.plusSeconds(daylight / 2) ?: date.atTime(12, 0).atZone(forecast.zone).toInstant()
+    val daylight = sun?.let { Duration.between(it.start, it.endInclusive).seconds } ?: 0L
+    val noon = sun?.start?.plusSeconds(daylight / 2) ?: date.atTime(12, 0).atZone(forecast.zone).toInstant()
     val minutes = Around(Duration.between(noon, time).seconds / 60f)
     val share = when {
-        rise == null || set == null -> if (elevation > 0f) 0.5f + minutes / DayMinutes else -1f
-        time.isBefore(rise) || time.isAfter(set) -> -1f
-        else -> Duration.between(rise, time).seconds.toFloat() / daylight.coerceAtLeast(1)
+        sun == null -> if (elevation > 0f) 0.5f + minutes / DayMinutes else -1f
+        time in sun -> Duration.between(sun.start, time).seconds.toFloat() / daylight.coerceAtLeast(1)
+        else -> -1f
     }
     val point = forecast.point
     return skyScene(
@@ -157,22 +156,20 @@ private fun Tint(low: FloatArray, high: FloatArray, share: Float, dull: Float, f
     return color
 }
 
-private fun FloatArray.Times(factor: Float) = FloatArray(3) { this[it] * factor }
-
 fun SkyLook(scene: skyScene) = skyLook(scene)
 
 class skyLook(scene: skyScene) {
     val air = scene.air
     val seed = scene.seed
     val relief = scene.relief
-    private val above = Lights.indexOfFirst { it.elevation >= scene.elevation }.let { if (it < 0) Lights.lastIndex else it.coerceAtLeast(1) }
+    private val above = Lights.indexOfLast { it.elevation < scene.elevation }.coerceIn(0, Lights.lastIndex - 1) + 1
     private val low = Lights[above - 1]
     private val high = Lights[above]
     private val share = ((scene.elevation - low.elevation) / (high.elevation - low.elevation)).coerceIn(0f, 1f)
     val night = ((-scene.elevation - 2f) / 9f).coerceIn(0f, 1f)
     private val gray = minOf(1f, air.cover * air.cover * 1.15f)
     private val shade = 1f - 0.34f * air.dark
-    private val thin = 1f - 0.86f * minOf(1f, maxOf(0f, air.cover - 0.55f) * 2.6f)
+    private val thin = 1f - 0.86f * ((air.cover - 0.55f) * 2.6f).coerceIn(0f, 1f)
     private val path = if (scene.dayShare >= 0f) scene.dayShare.pow(0.42f) else if (scene.evening) 1.05f else -0.05f
     private val up = maxOf(0f, scene.elevation)
     private val sinceTransit = Around(scene.minutesFromNoon - scene.moonAge * DayMinutes)
@@ -195,12 +192,13 @@ private const val OpenLuminance = 0.6f
 fun SkyColorAt(look: skyLook, height: Float, limit: Float): FloatArray {
     val climb = (height / sqrt(1f + height * height) * 1.5f).coerceIn(0f, 1f)
     val mixed = Mix(look.horizon, look.zenith, climb.pow(0.55f))
-    val grayed = Mix(mixed, look.ambient, look.air.cover * 0.6f)
-    val toned = FloatArray(3) { Tone(grayed[it]) }
-    val light = Relative(toned)
+    val toned = Mix(mixed, look.ambient, look.air.cover * 0.6f)
+    for (i in toned.indices) toned[i] = Tone(toned[i])
+    val light = toned[0] * 0.2126f + toned[1] * 0.7152f + toned[2] * 0.0722f
     if (light <= 0f) return toned
     val held = light / (1f + light * (1f / limit - 1f))
-    return toned.Times(held / light)
+    for (i in toned.indices) toned[i] *= held / light
+    return toned
 }
 
 private fun Tone(value: Float): Float {
@@ -208,19 +206,15 @@ private fun Tone(value: Float): Float {
     return ((v * (2.51f * v + 0.03f)) / (v * (2.43f * v + 0.59f) + 0.14f)).coerceIn(0f, 1f)
 }
 
-private fun Relative(linear: FloatArray) = linear[0] * 0.2126f + linear[1] * 0.7152f + linear[2] * 0.0722f
-
 fun SkyLimit(y: Float, textBottom: Float, hoursTop: Float): Float {
     val open = exp(ln(TextLuminance) + (ln(OpenLuminance) - ln(TextLuminance)) * Smooth(textBottom, textBottom + 0.36f, y))
     return minOf(open, 1f + (HoursLuminance - 1f) * Smooth(hoursTop - 0.15f, hoursTop, y))
 }
 
-private const val ClearOfText = 0.36f
-
 fun SunBesideText(look: skyLook, horizonY: Float, textBottom: Float): Float {
     val y = horizonY - look.sunY
     val beside = 1f - Smooth(textBottom + 0.04f, textBottom + 0.2f, y)
-    return look.sunX + maxOf(0f, ClearOfText - look.sunX) * beside
+    return look.sunX + maxOf(0f, 0.36f - look.sunX) * beside
 }
 
 private fun Smooth(from: Float, to: Float, value: Float): Float {

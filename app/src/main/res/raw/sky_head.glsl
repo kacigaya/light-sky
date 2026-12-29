@@ -1,9 +1,10 @@
 #version 300 es
 precision highp float;
 out vec4 o;
-uniform vec2 uRes, uCam, uSun, uW, uBand;
-uniform float uHz, uT, uCover, uDens, uDark, uWet, uSnow, uFog, uFlash, uFx, uNight, uLim, uMode, uStars, uGlass, uSide, uEnd, uTrees, uSeed, uRel;
-uniform vec3 uZen, uHor, uSunC, uAmb, uMoon;
+uniform vec2 uRes, uCam, uSun, uW, uFlash;
+uniform float uHz, uT, uCover, uDens, uDark, uWet, uSnow, uFog, uNight, uLim, uStars, uGlass, uSide, uTrees, uSeed, uRel;
+uniform vec3 uZen, uHor, uSunC, uAmb, uBand;
+uniform vec4 uMoon;
 uniform sampler2D uNoise, uCloud, uCloudNext, uScene;
 uniform float uMix;
 float H1(float n){
