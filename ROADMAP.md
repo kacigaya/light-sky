@@ -146,3 +146,4 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Tiles with pictures: grass bends with the wind, haze hides the hills, drops show the humidity, and the moon has tonight's phase.
 - Day, Places and Alerts use the same sky. More space, and one corner size for the cards on these screens.
 - The sky draws on its own thread, lowers its quality on slow phones, and falls back to a still sky.
+- Pages build over several frames, and the lists prepare the next rows while the app is idle, so tabs and days open without a long frame.
