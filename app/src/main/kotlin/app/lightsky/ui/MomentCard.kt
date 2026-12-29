@@ -79,7 +79,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val MomentChartHeight = 64.dp
+private val MomentChartHeight = 104.dp
 private val ReadoutGap = 16.dp
 private val MomentIcons = listOf(
     momentCard.Rain to (R.drawable.ic_umbrella to R.string.layer_rain),
@@ -329,10 +329,10 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
     val titleLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2
     val height = with(LocalDensity.current) {
         maxOf(48.dp, type.labelLarge.lineHeight.toDp()) + type.headlineSmallEmphasized.lineHeight.toDp() * titleLines +
-            type.labelLarge.lineHeight.toDp() + 12.dp + MomentChartHeight + type.labelMedium.lineHeight.toDp() + 8.dp * 3 + 28.dp
+            type.labelLarge.lineHeight.toDp() + 12.dp + MomentChartHeight + type.labelMedium.lineHeight.toDp() + 12.dp * 3 + 40.dp
     }
-    Surface(modifier = modifier.fillMaxWidth().heightIn(min = height), shape = MaterialTheme.shapes.extraLargeIncreased, color = container, contentColor = content, shadowElevation = 1.dp) {
-        Column(Modifier.padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 16.dp)) {
+    Surface(modifier = modifier.fillMaxWidth().heightIn(min = height), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content) {
+        Column(Modifier.padding(start = 24.dp, top = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(chart.label, Modifier.weight(1f), style = type.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 MomentIcons.forEach { (card, look) ->
@@ -355,7 +355,7 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                     }
                 }
             }
-            Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(chart.title, style = type.headlineSmallEmphasized, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
                 if (chart.steps > 0) {
                     val point = animateFloatAsState(chart.place(at), MaterialTheme.motionScheme.fastEffectsSpec(), label = "point")

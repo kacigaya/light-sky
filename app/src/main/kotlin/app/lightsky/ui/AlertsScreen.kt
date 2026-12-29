@@ -2,6 +2,12 @@
 
 package app.lightsky.ui
 
+import app.lightsky.domain.skyCondition
+import app.lightsky.domain.forecast
+import app.lightsky.domain.SkySceneAt
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import app.kit.ui.Banner
 import java.util.Locale
 import java.time.format.TextStyle
@@ -19,7 +25,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -42,8 +46,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -58,7 +60,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import android.content.res.Resources
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -134,6 +135,7 @@ fun AlertsScreen(
     units: appSettings = appSettings(),
     hours: List<hourForecast> = emptyList(),
     hoursZone: ZoneId = ZoneId.systemDefault(),
+    forecast: forecast? = null,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val enabled = listOf(settings.rainStarting, settings.rainStopping, settings.severeWeather, settings.dailySummary)
@@ -148,8 +150,8 @@ fun AlertsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
-                title = { PageTitle(stringResource(R.string.alerts)) },
-                subtitle = { Text(placeTitle) },
+                title = { PageTitle(stringResource(R.string.alerts), Modifier.padding(start = 8.dp)) },
+                subtitle = { Text(placeTitle, Modifier.padding(start = 8.dp)) },
                 colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = scheme.surface),
                 scrollBehavior = scrollBehavior,
             )
@@ -157,15 +159,15 @@ fun AlertsScreen(
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(
-                start = 16.dp,
+                start = SkyGutter,
                 top = padding.calculateTopPadding() + 8.dp,
-                end = 16.dp,
+                end = SkyGutter,
                 bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(40.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (notificationsBlocked && anyOn) Banner(
                         text = stringResource(R.string.notifications_off_text),
                         icon = painterResource(R.drawable.ic_bell),
@@ -189,25 +191,24 @@ fun AlertsScreen(
                         }
                     }
                     if (nowcast == null && loading) RainCardSkeleton()
-                    alerts.forEach { WarningCard(it, zone, is24Hour, startOpen = it.uri == openAlert) }
+                    alerts.forEach { WarningCard(it, zone, is24Hour, forecast, startOpen = it.uri == openAlert) }
                 }
             }
             if (recent.isNotEmpty()) item {
                 val today = now.atZone(zone).toLocalDate()
                 val shown = if (older) recent else recent.take(RecentLimit)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 8.dp))
+                    SectionTitle(stringResource(R.string.recent))
                     shown.groupBy { it.time.atZone(zone).toLocalDate() }.values.forEach { day ->
                         Text(
                             RelativeDay(res, day.first().time, zone, today),
-                            Modifier.padding(horizontal = 8.dp),
                             style = MaterialTheme.typography.labelLarge,
                             color = scheme.onSurfaceVariant,
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                             day.forEachIndexed { index, sent ->
                                 SegmentedListItem(
-                                    shapes = ListItemDefaults.segmentedShapes(index = index, count = day.size),
+                                    shapes = ListShapes(index, day.size),
                                     colors = ListItemDefaults.segmentedColors(containerColor = scheme.surfaceContainer),
                                     leadingContent = { Icon(painterResource(KindIcon(sent.kind)), contentDescription = null) },
                                     supportingContent = { Text("${ClockText(sent.time, zone, is24Hour)} · ${sent.detail}") },
@@ -229,11 +230,11 @@ fun AlertsScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle(stringResource(R.string.notify_me_about), Modifier.padding(horizontal = 8.dp))
+                    SectionTitle(stringResource(R.string.notify_me_about))
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         AlertTypes.forEachIndexed { index, (icon, title, summary) ->
                             Column {
-                                val shapes = ListItemDefaults.segmentedShapes(index = index, count = AlertTypes.size + if (settings.dailySummary) 1 else 0)
+                                val shapes = ListShapes(index, AlertTypes.size + if (settings.dailySummary) 1 else 0)
                                 SegmentedListItem(
                                     checked = enabled[index],
                                     onCheckedChange = { on ->
@@ -266,7 +267,7 @@ fun AlertsScreen(
                                 if (index == 0) AnimatedVisibility(settings.rainStarting) {
                                     Surface(
                                         modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
-                                        shape = ListItemDefaults.segmentedShapes(index = 1, count = AlertTypes.size).shape,
+                                        shape = ListShape(1, AlertTypes.size),
                                         color = scheme.surfaceContainer,
                                     ) {
                                         ChoiceGroup(
@@ -281,7 +282,7 @@ fun AlertsScreen(
                                 if (index == 3) AnimatedVisibility(settings.dailySummary) {
                                     Surface(
                                         modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
-                                        shape = ListItemDefaults.segmentedShapes(index = AlertTypes.size, count = AlertTypes.size + 1).shape,
+                                        shape = ListShape(AlertTypes.size, AlertTypes.size + 1),
                                         color = scheme.surfaceContainer,
                                     ) {
                                         SummaryTime(settings.summaryMinute, is24Hour) {
@@ -310,12 +311,12 @@ private fun ConditionAlerts(settings: alertSettings, units: appSettings, hours: 
     val parts = conditionKind.entries.flatMap { kind -> listOf(kind to false) + if (settings.conditions.getValue(kind).on) listOf(kind to true) else emptyList() }
     val update = { kind: conditionKind, alert: conditionAlert -> onSettingsChange(settings.copy(conditions = settings.conditions + (kind to alert))) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(stringResource(R.string.conditions), Modifier.padding(horizontal = 8.dp))
-        Text(stringResource(R.string.conditions_note), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        SectionTitle(stringResource(R.string.conditions))
+        Text(stringResource(R.string.conditions_note), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             conditionKind.entries.forEach { kind ->
                 val alert = settings.conditions.getValue(kind)
-                val shapes = ListItemDefaults.segmentedShapes(index = parts.indexOf(kind to false), count = parts.size)
+                val shapes = ListShapes(parts.indexOf(kind to false), parts.size)
                 SegmentedListItem(
                     checked = alert.on,
                     onCheckedChange = { on ->
@@ -335,7 +336,7 @@ private fun ConditionAlerts(settings: alertSettings, units: appSettings, hours: 
                     trailingContent = { OnOffSwitch(alert.on) },
                 ) { Text(stringResource(ConditionName(kind))) }
                 AnimatedVisibility(alert.on) {
-                    Surface(shape = ListItemDefaults.segmentedShapes(index = parts.indexOf(kind to true).coerceAtLeast(0), count = parts.size).shape, color = scheme.surfaceContainer) {
+                    Surface(shape = ListShape(parts.indexOf(kind to true).coerceAtLeast(0), parts.size), color = scheme.surfaceContainer) {
                         Column(Modifier.padding(bottom = 12.dp)) {
                             LimitStepper(kind, alert.limit, units) {
                                 haptics.Tick()
@@ -417,7 +418,7 @@ private fun SummaryTime(minute: Int, is24Hour: Boolean, onChange: (Int) -> Unit)
 @Composable
 private fun AllClearCard(placeTitle: String, onOpenRadar: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.extraLargeIncreased, color = scheme.surfaceContainer) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(
@@ -444,7 +445,7 @@ private fun AllClearCard(placeTitle: String, onOpenRadar: () -> Unit) {
 private fun RainAlertCard(summary: String, snoozedUntil: String?, onOpenRadar: () -> Unit, onSnooze: () -> Unit, onUndo: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-    Surface(shape = MaterialTheme.shapes.extraLargeIncreased, color = scheme.primaryContainer) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.primaryContainer) {
         if (snoozedUntil != null) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 24.dp, top = 12.dp, end = 16.dp, bottom = 12.dp),
@@ -493,7 +494,7 @@ private fun RainAlertCard(summary: String, snoozedUntil: String?, onOpenRadar: (
 }
 
 @Composable
-private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, startOpen: Boolean = false) {
+private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, forecast: forecast?, startOpen: Boolean = false) {
     val res = LocalResources.current
     var open by rememberSaveable(alert.uri) { mutableStateOf(startOpen) }
     val haptics = LocalHapticFeedback.current
@@ -507,26 +508,39 @@ private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, st
                     open = !open
                     haptics.Toggle(open)
                 }
-                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .padding(8.dp)
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Icon(painterResource(R.drawable.ic_warning), contentDescription = stringResource(R.string.warning))
-                Column(Modifier.weight(1f)) {
-                    Text(alert.title, style = MaterialTheme.typography.titleLargeEmphasized)
-                    if (headline.isNotEmpty()) Text(headline, style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Icon(painterResource(R.drawable.ic_warning), contentDescription = stringResource(R.string.warning))
+                    Column(Modifier.weight(1f)) {
+                        Text(alert.title, style = MaterialTheme.typography.titleLargeEmphasized)
+                        if (headline.isNotEmpty()) Text(headline, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.graphicsLayer { rotationZ = turn.value })
                 }
-                Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.graphicsLayer { rotationZ = turn.value })
+                if (alert.description.isNotBlank()) {
+                    Text(alert.description, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (open && alert.regions.isNotBlank()) {
+                    Text(stringResource(R.string.alert_area, alert.regions), style = MaterialTheme.typography.bodyMedium)
+                }
             }
-            if (alert.description.isNotBlank()) {
-                Text(alert.description, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
-            }
-            if (open && alert.regions.isNotBlank()) {
-                Text(stringResource(R.string.alert_area, alert.regions), style = MaterialTheme.typography.bodyMedium)
-            }
+            val shot = remember(alert, forecast) { forecast?.let { WarningShot(it, alert) } }
+            if (shot != null) SkyPicture(shot, Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(20.dp)))
         }
     }
+}
+
+fun WarningShot(forecast: forecast, alert: weatherAlert): skyShot? {
+    val start = maxOf(alert.start ?: forecast.current.time, forecast.current.time)
+    val end = alert.end?.takeIf { it.isAfter(start) } ?: start.plusSeconds(3600)
+    val hours = forecast.hourly.filter { !it.time.isBefore(start.minusSeconds(1800)) && it.time.isBefore(end) }
+    val day = forecast.daily.firstOrNull { it.date == start.atZone(forecast.zone).toLocalDate() }
+    val condition = (hours.map { it.condition } + listOfNotNull(day?.condition)).maxByOrNull { it.ordinal } ?: return null
+    val storm = condition == skyCondition.Storm
+    return skyShot(SkySceneAt(forecast, start, condition, 0.0), horizon = 0.12f, glass = if (storm) 0f else null, flash = if (storm) 0.9f else 0f, drift = 7f)
 }
 
 fun SeverityLabel(res: Resources, severity: alertSeverity): String? = when (severity) {

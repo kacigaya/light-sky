@@ -57,10 +57,10 @@ class dayMorphTest {
             }
         }
         compose.mainClock.autoAdvance = false
-        compose.onNode(hasText("Tue") and hasClickAction()).performClick()
+        compose.onNode(hasText("Tuesday") and hasClickAction()).performClick()
         compose.mainClock.advanceTimeBy(100)
         assertNotNull(morph.bounds)
-        compose.onNodeWithText("Tuesday").assertExists()
+        compose.onNodeWithText("8 December 2026").assertExists()
         compose.mainClock.advanceTimeBy(2000)
         assertNull(morph.bounds)
         assertEquals(2, backStack.size)
@@ -72,6 +72,6 @@ class dayMorphTest {
         assertNotNull(morph.bounds)
         compose.mainClock.advanceTimeBy(2000)
         assertNull(morph.bounds)
-        compose.onNodeWithText("Tuesday").assertDoesNotExist()
+        compose.onNodeWithText("8 December 2026").assertDoesNotExist()
     }
 }

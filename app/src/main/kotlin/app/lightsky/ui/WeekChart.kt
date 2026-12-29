@@ -92,8 +92,8 @@ fun WeekChart(
     val high = hours.maxOf { it.temperatureC } + 1
     val morph = LocalDayMorph.current
     fun X(time: Instant, width: Float) = Duration.between(start, time).seconds / span * width
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Readout(readout, picked >= 0, onReset = { picked = -1 })
             Row(Modifier.fillMaxWidth()) {
                 days.forEach { day ->
@@ -124,7 +124,7 @@ fun WeekChart(
             Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    .height(180.dp)
                     .Scrub(steps, onPick = pick)
                     .ScrubSemantics(description, readout, picked.coerceAtLeast(first), steps, pick),
             ) {

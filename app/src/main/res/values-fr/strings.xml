@@ -491,4 +491,7 @@
     <string name="condition_line_wind">Vent fort : rafales de %1$s à %2$s</string>
     <string name="uv_value">UV %1$d</string>
     <string name="gusts_value">rafales %1$s</string>
+    <string name="feels_like_wind">Ressenti %1$s · Vent %2$s</string>
+    <string name="play_hours">Faire défiler les 24 prochaines heures</string>
+    <string name="pause_hours">Pause</string>
 </resources>

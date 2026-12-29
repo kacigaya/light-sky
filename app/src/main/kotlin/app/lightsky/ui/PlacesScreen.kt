@@ -2,6 +2,14 @@
 
 package app.lightsky.ui
 
+import app.lightsky.domain.SkySceneAt
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.BorderStroke
 import app.kit.ui.SearchField
 import app.kit.ui.Skeleton
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -97,8 +105,8 @@ fun PlacesScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.imePadding(),
-            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding(), end = 16.dp, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            contentPadding = PaddingValues(start = SkyGutter, top = padding.calculateTopPadding() + 8.dp, end = SkyGutter, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item {
                 SearchField(
@@ -120,11 +128,13 @@ fun PlacesScreen(
                     }
                 }
             } else {
-                item { SavedPlaces(settings, onChoose, onRemove, forecastFor = forecastFor, onOpenDay = onOpenDay) }
+                item { SectionTitle(stringResource(R.string.your_places)) }
+                items(listOf<place?>(null) + settings.savedPlaces, key = { it?.point?.toString() ?: "here" }) { place ->
+                    PlaceCard(place, settings.selectedPlace == place, forecastFor(place), settings, onChoose = { onChoose(place) }, onRemove = place?.let { { onRemove(it) } }) { onOpenDay(place, it) }
+                }
                 item {
                     Text(
                         stringResource(R.string.search_privacy),
-                        modifier = Modifier.padding(horizontal = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -138,20 +148,17 @@ fun PlacesScreen(
 private fun SavedPlaces(
     settings: appSettings,
     onChoose: (place?) -> Unit,
-    onRemove: ((place) -> Unit)?,
-    container: Color = MaterialTheme.colorScheme.surfaceContainer,
-    forecastFor: (place?) -> forecast? = { null },
-    onOpenDay: (place?, LocalDate) -> Unit = { _, _ -> },
+    container: Color,
 ) {
     PlaceGroup(stringResource(R.string.your_places)) {
         val count = settings.savedPlaces.size + 1
         SegmentedListItem(
             selected = settings.selectedPlace == null,
             onClick = { onChoose(null) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+            shapes = ListShapes(0, count),
             colors = ListItemDefaults.segmentedColors(containerColor = container),
             leadingContent = { Icon(painterResource(R.drawable.ic_location_arrow), contentDescription = null) },
-            supportingContent = { WithDays(stringResource(R.string.approximate_location), null, forecastFor(null), settings) { onOpenDay(null, it) } },
+            supportingContent = { Text(stringResource(R.string.approximate_location)) },
         ) { Text(stringResource(R.string.current_location)) }
         settings.savedPlaces.forEachIndexed { index, place ->
             PlaceRow(
@@ -161,9 +168,7 @@ private fun SavedPlaces(
                 selected = settings.selectedPlace == place,
                 icon = R.drawable.ic_pin,
                 onClick = { onChoose(place) },
-                onRemove = onRemove?.let { { it(place) } },
                 container = container,
-                supporting = { WithDays(place.region, place.name, forecastFor(place), settings) { onOpenDay(place, it) } },
             )
         }
     }
@@ -186,7 +191,7 @@ fun PlaceSheet(settings: appSettings, onChoose: (place?) -> Unit, onSearch: () -
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SavedPlaces(settings, onChoose = { place -> close { onChoose(place) } }, onRemove = null, container = MaterialTheme.colorScheme.surfaceContainerHighest)
+            SavedPlaces(settings, onChoose = { place -> close { onChoose(place) } }, container = MaterialTheme.colorScheme.surfaceContainerHighest)
             FilledTonalButton(onClick = { close(onSearch) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_search), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
@@ -199,7 +204,7 @@ fun PlaceSheet(settings: appSettings, onChoose: (place?) -> Unit, onSearch: () -
 @Composable
 private fun PlaceGroup(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(title, Modifier.padding(horizontal = 8.dp))
+        SectionTitle(title)
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) { content() }
     }
 }
@@ -212,38 +217,55 @@ private fun PlaceRow(
     selected: Boolean,
     icon: Int,
     onClick: () -> Unit,
-    onRemove: (() -> Unit)? = null,
     container: Color = MaterialTheme.colorScheme.surfaceContainer,
-    supporting: (@Composable () -> Unit)? = place.region?.let { { Text(it) } },
 ) {
-    val haptics = LocalHapticFeedback.current
     SegmentedListItem(
         selected = selected,
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        shapes = ListShapes(index, count),
         colors = ListItemDefaults.segmentedColors(containerColor = container),
         leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-        supportingContent = supporting,
-        trailingContent = onRemove?.let {
-            {
-                IconButton(onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    it()
-                }) {
-                    Icon(painterResource(R.drawable.ic_trash), contentDescription = stringResource(R.string.remove_place, place.name))
-                }
-            }
-        },
+        supportingContent = place.region?.let { { Text(it) } },
     ) { Text(place.name) }
 }
 
 private const val RibbonDays = 5
 
+private val PlacePicture = 112.dp
+
 @Composable
-private fun WithDays(text: String?, name: String?, forecast: forecast?, settings: appSettings, onOpenDay: (LocalDate) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        text?.let { Text(it) }
-        forecast?.let { DayRibbon(name, it, settings, onOpenDay) }
+private fun PlaceCard(place: place?, selected: Boolean, forecast: forecast?, settings: appSettings, onChoose: () -> Unit, onRemove: (() -> Unit)?, onOpenDay: (LocalDate) -> Unit) {
+    val res = LocalResources.current
+    val haptics = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
+    val name = place?.name ?: stringResource(R.string.current_location)
+    val region = place?.region ?: stringResource(R.string.approximate_location).takeIf { place == null }
+    val current = forecast?.current
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer, border = if (selected) BorderStroke(3.dp, scheme.primary) else null) {
+        Column {
+            Box(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onChoose)) {
+                if (forecast != null) {
+                    val shot = remember(forecast) {
+                        skyShot(SkySceneAt(forecast, forecast.current.time, forecast.current.condition, 0.0), horizon = 0.16f, sunX = 0.1f, sunY = 0.1f, textBottom = 0.23f, drift = (forecast.point.longitude.mod(10.0)).toFloat())
+                    }
+                    SkyPicture(shot, Modifier.matchParentSize())
+                }
+                CompositionLocalProvider(LocalContentColor provides if (forecast != null) Color.White else scheme.onSurface) {
+                    Row(Modifier.heightIn(min = PlacePicture).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(name, style = MaterialTheme.typography.headlineSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull(region, current?.let { ConditionLabel(res, it.condition, it.isDay) }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (current != null) Text(FormatTemperature(current.temperatureC, settings.temperature), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.displayMediumEmphasized, maxLines = 1)
+                        if (onRemove != null) IconButton(onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onRemove()
+                        }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = stringResource(R.string.remove_place, name)) }
+                    }
+                }
+            }
+            forecast?.let { DayRibbon(place?.name, it, settings, onOpenDay) }
+        }
     }
 }
 
@@ -254,7 +276,7 @@ private fun DayRibbon(name: String?, forecast: forecast, settings: appSettings, 
     val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
     val title = name ?: stringResource(R.string.current_location)
     val morph = LocalDayMorph.current
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) {
         forecast.daily.take(RibbonDays).forEach { day ->
             val wet = day.precipitationProbability >= LikelyRainPercent
             val label = DayText(res, day.date, today)
@@ -276,16 +298,17 @@ private fun DayRibbon(name: String?, forecast: forecast, settings: appSettings, 
                     contentDescription = description
                     role = Role.Button
                 },
-                shape = MaterialTheme.shapes.small,
-                color = scheme.surface,
+                shape = MaterialTheme.shapes.large,
+                color = scheme.surfaceContainer,
             ) {
-                Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     Icon(painterResource(ConditionIcon(day.condition)), contentDescription = null, Modifier.size(20.dp))
                     Text(FormatTemperature(day.maxC, settings.temperature), style = MaterialTheme.typography.titleSmallEmphasized)
+                    Text(FormatTemperature(day.minC, settings.temperature), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                     Text(
-                        if (wet) "${day.precipitationProbability}%" else FormatTemperature(day.minC, settings.temperature),
-                        style = MaterialTheme.typography.labelMedium,
+                        "${day.precipitationProbability}%",
+                        style = if (wet) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelMedium,
                         color = if (wet) scheme.primary else scheme.onSurfaceVariant,
                     )
                 }

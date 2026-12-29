@@ -1,5 +1,19 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.SkySceneAt
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.animateFloatAsState
 import app.kit.ui.StatusMessage
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -100,9 +114,24 @@ fun DayScreen(
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val locale = LocalConfiguration.current.locales[0]
     val res = LocalResources.current
+    val scheme = MaterialTheme.colorScheme
+    val list = rememberLazyListState()
+    val lead = with(LocalDensity.current) { SheetLead.toPx() }
+    val covered by remember(lead) { derivedStateOf { list.SheetTop(lead) <= 0f } }
+    val header by animateFloatAsState(if (covered || day == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val moving = rememberMotion()
+    val stage = remember { skyStage() }
+    var picked by rememberSaveable(date.toEpochDay()) { mutableStateOf<Int?>(null) }
+    LightStatusIcons(day != null && header < 0.5f)
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = scheme.surface.copy(alpha = header),
+                    titleContentColor = lerp(Color.White, scheme.onSurface, header),
+                    subtitleContentColor = lerp(Color.White, scheme.onSurfaceVariant, header),
+                    navigationIconContentColor = lerp(Color.White, scheme.onSurface, header),
+                ),
                 title = { PageTitle(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)) },
                 subtitle = { Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))) },
                 navigationIcon = {
@@ -127,8 +156,19 @@ fun DayScreen(
         val swipe = 56.dp
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val goTo by rememberUpdatedState(onDay)
+        val scene = remember(forecast, day, hours, picked) {
+            val hour = picked?.let(hours::getOrNull)
+            if (hour != null) SkySceneAt(forecast, hour.time, hour.condition, hour.windSpeedKmh)
+            else SkySceneAt(forecast, date.atTime(13, 0).atZone(forecast.zone).toInstant(), day.condition, day.windMaxKmh)
+        }
+        val shown = rememberUpdatedState(scene)
+        val sheetColor = rememberUpdatedState(scheme.surface)
+        val sheet = remember(list) { Modifier.ForecastSheet(list) { sheetColor.value } }
+        val gutter = Modifier.padding(horizontal = SkyGutter)
+        BoxWithConstraints { SkyBackdrop({ shown.value }, stage, list, padding.calculateTopPadding(), maxWidth, DaySpacing, moving, { covered }) }
         LazyColumn(
-            modifier = Modifier.pointerInput(date, dates, rtl) {
+            state = list,
+            modifier = Modifier.padding(top = padding.calculateTopPadding()).pointerInput(date, dates, rtl) {
                 var total = 0f
                 detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
                     val step = when {
@@ -142,53 +182,67 @@ fun DayScreen(
                     total += amount
                 }
             },
-            contentPadding = PaddingValues(start = 16.dp, top = padding.calculateTopPadding() + 8.dp, end = 16.dp, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            contentPadding = PaddingValues(top = HeroTop, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(DaySpacing),
         ) {
             item {
                 val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
                 val chips = rememberLazyListState((forecast.daily.indexOfFirst { it.date == date } - 1).coerceAtLeast(0))
-                LazyRow(
-                    Modifier.Bleed(16.dp),
-                    state = chips,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(forecast.daily, key = { it.date.toEpochDay() }) { other ->
-                        FilterChip(
-                            selected = other.date == date,
-                            onClick = { onDay(other.date) },
-                            label = { Text("${DayText(res, other.date, today)} ${other.date.dayOfMonth}") },
-                            leadingIcon = { Icon(painterResource(ConditionIcon(other.condition)), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
-                        )
+                CompositionLocalProvider(LocalContentColor provides Color.White) {
+                    Column(Modifier.padding(bottom = 16.dp).onSizeChanged { stage.heroHeight = it.height }) {
+                        Column(gutter.fillMaxWidth().semantics(mergeDescendants = true) {}.onPlaced { stage.textBottom = it.positionInParent().y + it.size.height }) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                val size = with(LocalDensity.current) { (88.dp * fontScale.coerceAtMost(1.3f)).toSp() }
+                                Text(
+                                    FormatTemperature(day.maxC, units.temperature),
+                                    Modifier.alignByBaseline(),
+                                    style = MaterialTheme.typography.displayLargeEmphasized.copy(fontSize = size, lineHeight = size, letterSpacing = (-2).sp),
+                                    maxLines = 1,
+                                )
+                                Text(FormatTemperature(day.minC, units.temperature), Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmallEmphasized, maxLines = 1)
+                            }
+                            Text(ConditionLabel(res, day.condition, true), style = MaterialTheme.typography.headlineMediumEmphasized)
+                            Text(DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone)), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleMediumEmphasized)
+                        }
+                        LazyRow(
+                            Modifier.padding(top = 28.dp).onPlaced { stage.hoursTop = it.positionInParent().y },
+                            state = chips,
+                            contentPadding = PaddingValues(horizontal = SkyGutter),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(forecast.daily, key = { it.date.toEpochDay() }) { other ->
+                                val selected = other.date == date
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onDay(other.date) },
+                                    label = { Text("${DayText(res, other.date, today)} ${other.date.dayOfMonth}", Modifier.padding(vertical = 12.dp)) },
+                                    leadingIcon = { Icon(painterResource(ConditionIcon(other.condition)), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+                                    shape = if (selected) CircleShape else MaterialTheme.shapes.large,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = ChipGlass,
+                                        labelColor = Color.White,
+                                        iconColor = Color.White,
+                                        selectedContainerColor = ChipGlass,
+                                        selectedLabelColor = Color.White,
+                                        selectedLeadingIconColor = Color.White,
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = Color.Transparent, selectedBorderColor = Color.White, selectedBorderWidth = 2.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
             item {
-                Row(Modifier.padding(horizontal = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "${FormatTemperature(day.maxC, units.temperature)} / ${FormatTemperature(day.minC, units.temperature)}",
-                            style = MaterialTheme.typography.displaySmallEmphasized,
-                        )
-                        Text(ConditionLabel(res, day.condition, true), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    HeroIcon(day.condition, true, Modifier.size(104.dp))
+                val bands = uncertainty?.hourly.orEmpty().filter { it.time.atZone(forecast.zone).toLocalDate() == date }
+                Box(Modifier.fillMaxWidth().then(sheet).then(gutter)) {
+                    if (hours.size >= 2) HourlyChart(hours, bands, forecast.zone, units, is24Hour, picked) { picked = it }
                 }
             }
-            if (hours.size >= 2) {
-                val bands = uncertainty?.hourly.orEmpty().filter { it.time.atZone(forecast.zone).toLocalDate() == date }
-                item { HourlyChart(hours, bands, forecast.zone, units, is24Hour) }
-            }
             uncertainty?.daily?.firstOrNull { it.date == date }?.let { spread ->
-                item { ConfidenceCard(spread, units.temperature) }
+                item { ConfidenceCard(spread, units.temperature, gutter) }
             }
-            normal?.let { item { NormalCard(it, day.maxC, units.temperature, forecastLowC = day.minC) } }
+            normal?.let { item { NormalCard(it, day.maxC, units.temperature, gutter, forecastLowC = day.minC) } }
             item {
                 val clock = { time: Instant -> ClockText(time, forecast.zone, is24Hour) }
                 val rainPeak = hours.maxByOrNull { it.precipitationProbability }?.takeIf { it.precipitationProbability > 0 }
@@ -210,9 +264,9 @@ fun DayScreen(
                     factTile(R.drawable.ic_wind, res.getString(R.string.strongest_wind), FormatSpeed(day.windMaxKmh, units.wind), gale?.let { res.getString(R.string.wind_peak_note, clock(it.time), SpeedNumber(it.windGustKmh, units.wind)) }),
                     factTile(R.drawable.ic_sun, res.getString(R.string.uv_index), "${day.uvIndexMax.toInt()} · ${UvLabel(res, day.uvIndexMax)}", sunPeak?.let { res.getString(R.string.highest_at, clock(it.time)) }),
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(gutter, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     tiles.chunked(2).forEach { row ->
-                        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { FactTile(it.icon, it.label, it.value, Modifier.weight(1f).fillMaxHeight(), it.note) }
                         }
                     }
@@ -231,10 +285,10 @@ private fun DaylightTile(sunrise: Instant?, sunset: Instant?, now: Instant, cloc
     val length = if (sunrise != null && sunset != null) Duration.between(sunrise, sunset) else null
     Surface(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.largeIncreased,
+        shape = MaterialTheme.shapes.extraLarge,
         color = scheme.surfaceContainer,
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(painterResource(R.drawable.ic_sunrise), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
@@ -275,21 +329,23 @@ private fun DaylightTile(sunrise: Instant?, sunset: Instant?, now: Instant, cloc
 fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modifier, note: String? = null) {
     Surface(
         modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.largeIncreased,
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.heightIn(min = 148.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(value, style = MaterialTheme.typography.titleLargeEmphasized)
+            Text(value, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineSmallEmphasized)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 private val ChartGutter = 36.dp
+private val DaySpacing = 24.dp
+private val ChipGlass = Color.White.copy(alpha = 0.12f)
 private val MetricIconsWidth = 400.dp
 private val Metrics = listOf(
     R.string.temperature to R.drawable.ic_thermometer,
@@ -302,13 +358,12 @@ private const val UvChart = 2
 private const val UvProtection = 3.0
 
 @Composable
-private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>, zone: ZoneId, units: appSettings, is24Hour: Boolean) {
+private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>, zone: ZoneId, units: appSettings, is24Hour: Boolean, picked: Int?, onPick: (Int?) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val res = LocalResources.current
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = scheme.onSurfaceVariant)
     val pointStyle = MaterialTheme.typography.labelMediumEmphasized.copy(color = scheme.onSurface)
-    var picked by rememberSaveable(hours.first().time.epochSecond) { mutableStateOf<Int?>(null) }
     var showRange by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     var metric by rememberSaveable { mutableIntStateOf(TemperatureChart) }
@@ -359,18 +414,18 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
         else -> stringResource(R.string.day_uv_description, values[highAt].roundToInt())
     }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceGroup(Metrics, metric, onSelect = { metric = it; picked = null }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth, labelSelectedOnly = true)
-            Readout(value, picked != null, onReset = { picked = null })
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ChoiceGroup(Metrics, metric, onSelect = { metric = it; onPick(null) }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth, labelSelectedOnly = true)
+            Readout(value, picked != null, onReset = { onPick(null) })
             Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .height(190.dp)
+                    .height(210.dp)
                     .Scrub(hours.lastIndex, ChartGutter) {
                         if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                        picked = it
+                        onPick(it)
                     }
-                    .ScrubSemantics(description, value, at, hours.lastIndex) { picked = it },
+                    .ScrubSemantics(description, value, at, hours.lastIndex) { onPick(it) },
             ) {
                 val plot = size.width - ChartGutter.toPx()
                 val inset = 6.dp.toPx()

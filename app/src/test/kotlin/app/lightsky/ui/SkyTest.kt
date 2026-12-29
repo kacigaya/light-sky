@@ -4,29 +4,74 @@ import android.view.Surface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import app.lightsky.domain.HoursLuminance
+import app.lightsky.domain.SkyAir
+import app.lightsky.domain.SkyLook
+import app.lightsky.domain.SkySceneAt
+import app.lightsky.domain.TextLuminance
 import app.lightsky.domain.skyCondition
-import app.lightsky.ui.theme.LightSkyBrand
-import app.lightsky.ui.theme.PageTones
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class skyTest {
-    private fun Contrast(a: Color, b: Color): Float {
-        val (low, high) = listOf(a.luminance(), b.luminance()).sorted()
-        return (high + 0.05f) / (low + 0.05f)
+    private val band = skyBand(textBottom = 0.8f, hoursTop = 1.35f, horizon = 0.28f)
+    private val ratio = 1.9f
+
+    private fun Contrast(tone: Color): Float = 1.05f / (tone.luminance() + 0.05f)
+
+    private fun Skies() = skyCondition.entries.flatMap { condition ->
+        (0..23).map { hour -> SkyLook(SkySceneAt(SampleForecast, SampleNow.plusSeconds(hour * 3600L), condition, 20.0)) }
     }
 
     @Test
-    fun TextIsReadableOnEverySky() {
-        val pale = with(LightSkyBrand) { listOf(light, lightMediumContrast, lightHighContrast) }.map { it.PageTones(0f) }
-        val deep = with(LightSkyBrand) { listOf(dark, darkMediumContrast, darkHighContrast) }.map { it.PageTones(1f) }
-        for (scheme in pale + deep)
-            for (condition in skyCondition.entries) for (day in listOf(true, false)) for (tone in SkyTones(scheme, condition, day).behindText)
-                for (text in listOf(scheme.onSurface, scheme.onSurfaceVariant)) {
-                    val contrast = Contrast(text, tone)
-                    assertTrue("$condition day=$day: $contrast", contrast >= 4.5f)
-                }
+    fun WhiteTextIsReadableOnEveryStillSky() {
+        Skies().forEach { look ->
+            for (step in 0..80) {
+                val y = step / 100f
+                assertTrue("text at $y", Contrast(StillSkyColor(look, band, y, ratio)) >= 4.5f)
+            }
+            for (step in 135..190) {
+                val y = step / 100f
+                assertTrue("hours at $y", Contrast(StillSkyColor(look, band, y, ratio)) >= 4.5f)
+            }
+        }
+    }
+
+    @Test
+    fun TheShaderKeepsTheSameLimits() {
+        val shader = File("src/main/res/raw/sky_final.glsl").readText()
+        assertTrue(shader, "mix($TextLuminance+side".replace("0.", ".") in shader && "mix(1.,$HoursLuminance,".replace("0.", ".") in shader)
+    }
+
+    @Test
+    fun TheSkyFollowsTheHours() {
+        val hours = HoursFromNow(SampleForecast)
+        val now = SkySceneAt(SampleForecast, hours, 0f)
+        val later = SkySceneAt(SampleForecast, hours, 1f)
+        val between = SkySceneAt(SampleForecast, hours, 0.5f)
+        assertEquals(SkyAir(skyCondition.Cloudy), now.air)
+        assertEquals(SkyAir(skyCondition.Drizzle), later.air)
+        assertEquals((now.air.wet + later.air.wet) / 2, between.air.wet, 0.001f)
+        assertTrue(between.elevation < now.elevation && between.elevation > later.elevation)
+        assertEquals(1f, SkyLook(SkySceneAt(SampleForecast, hours, 9f)).night, 0.001f)
+        assertEquals(0f, SkyLook(now).night, 0.001f)
+    }
+
+    @Test
+    fun TheSunCrossesTheSkyBetweenSunriseAndSunset() {
+        val day = SampleForecast.daily.first()
+        val xs = (1..6).map { SkyLook(SkySceneAt(SampleForecast, day.sunrise!!.plusSeconds(it * 3600L), skyCondition.Clear, 0.0)).sunX }
+        assertEquals(xs.sorted(), xs)
+        assertTrue(SkySceneAt(SampleForecast, day.sunset!!.plusSeconds(60), skyCondition.Clear, 0.0).dayShare < 0f)
+    }
+
+    @Test
+    fun AWarningShowsTheWorstSkyOfItsHours() {
+        val shot = WarningShot(SampleForecast, SampleAlerts.first())!!
+        assertEquals(1f, shot.scene.air.storm, 0.001f)
+        assertTrue(shot.flash > 0f)
     }
 
     @Test

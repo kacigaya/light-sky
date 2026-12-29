@@ -2,6 +2,9 @@
 
 package app.lightsky.ui
 
+import app.lightsky.domain.skyCondition
+import app.lightsky.domain.SkyAir
+import app.lightsky.domain.SkySceneAt
 import app.lightsky.domain.outsideReason
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SheetValue
@@ -55,9 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -88,9 +89,6 @@ import app.lightsky.domain.outsideLevel
 import app.lightsky.domain.pollenLevel
 import app.lightsky.domain.tileKind
 import app.lightsky.domain.tileSetting
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
 
 private class tileCell(val wide: Boolean, val content: @Composable (Modifier) -> Unit)
@@ -112,6 +110,11 @@ fun TileGrid(
     val humidity = hour?.humidityPercent ?: c.humidityPercent
     val uv = hour?.uvIndex ?: c.uvIndex
     val visibility = hour?.visibilityMeters ?: c.visibilityMeters
+    val isDay = hour?.isDay ?: c.isDay
+    val moving = rememberMotion() && rememberActive()
+    val time = hour?.time ?: c.time
+    val calm = remember(forecast, time) { SkySceneAt(forecast, time, skyCondition.PartlyCloudy, 0.0) }
+    val clear = remember(calm) { calm.copy(air = SkyAir(skyCondition.Clear)) }
     val cells = settings.tiles.filter { it.shown }.mapNotNull { tile ->
         when (tile.kind) {
             tileKind.Outside -> if (hours.size < 2) null else tileCell(true) { OutsideTile(hours, forecast, settings, onActivity, is24Hour, it) }
@@ -122,11 +125,11 @@ fun TileGrid(
                     FormatSpeed(hour?.windSpeedKmh ?: c.windSpeedKmh, settings.wind),
                     res.getString(R.string.wind_note, CompassLabel(res, windDirection), SpeedNumber(hour?.windGustKmh ?: c.windGustKmh, settings.wind)),
                     windFrom = windDirection,
-                ),
+                ) { GrassPicture(hour?.windSpeedKmh ?: c.windSpeedKmh, windDirection, isDay, moving, it) },
             )
-            tileKind.Humidity -> Small(detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "$humidity%", res.getString(R.string.dew_point, FormatTemperature(hour?.dewPointC ?: c.dewPointC, settings.temperature))))
-            tileKind.Uv -> Small(detail(R.drawable.ic_sun, res.getString(R.string.uv_index), "${uv.roundToInt()}", UvLabel(res, uv)))
-            tileKind.Visibility -> Small(detail(R.drawable.ic_eye, res.getString(R.string.visibility), FormatDistance(visibility, settings), VisibilityLabel(res, visibility)))
+            tileKind.Humidity -> Small(detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "$humidity%", res.getString(R.string.dew_point, FormatTemperature(hour?.dewPointC ?: c.dewPointC, settings.temperature))) { TilePicture(HumidityShot(calm, humidity), it) })
+            tileKind.Uv -> Small(detail(R.drawable.ic_sun, res.getString(R.string.uv_index), "${uv.roundToInt()}", UvLabel(res, uv)) { TilePicture(UvShot(clear), it) })
+            tileKind.Visibility -> Small(detail(R.drawable.ic_eye, res.getString(R.string.visibility), FormatDistance(visibility, settings), VisibilityLabel(res, visibility)) { TilePicture(VisibilityShot(calm, visibility), it) })
             tileKind.Moon -> {
                 val moon = MoonAt(hour?.time ?: c.time)
                 val south = forecast.point.latitude < 0
@@ -136,8 +139,8 @@ fun TileGrid(
                         res.getString(R.string.moon),
                         res.getString(R.string.moon_lit, moon.litPercent),
                         res.getStringArray(R.array.moon_phases)[moon.phase.ordinal] + ". " + MoonNextText(res, moon) + ".",
-                        extra = { MoonDisk(moon.age, south, it) },
-                    ),
+                        night = true,
+                    ) { MoonPicture(moon.age, south, it) },
                 )
             }
             tileKind.Pollen -> air?.let(::PollenAt)?.let { pollen ->
@@ -149,7 +152,7 @@ fun TileGrid(
                         if (pollen.level == pollenLevel.None) res.getString(R.string.pollen_none)
                         else res.getString(R.string.pollen_mostly, res.getStringArray(R.array.pollen_kinds)[pollen.main.ordinal]),
                         footer = { LevelMeter(pollen.level.ordinal, pollenLevel.entries.size - 1, Modifier.padding(top = 8.dp)) },
-                    ),
+                    ) { PollenPicture(pollen.level.ordinal, isDay, moving, it) },
                 )
             }
             tileKind.Air -> air?.let { tileCell(true) { modifier -> AirQualityTile(it, modifier) } }
@@ -172,12 +175,12 @@ fun TileGrid(
         }
     }
     pending?.let { rows += listOf(it) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rows.forEach { row ->
             if (row.size == 1) {
                 row.first().content(Modifier.fillMaxWidth())
             } else {
-                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { it.content(Modifier.weight(1f).fillMaxHeight()) }
                 }
             }
@@ -201,26 +204,6 @@ private fun LevelMeter(level: Int, steps: Int, modifier: Modifier = Modifier) {
                 cornerRadius = CornerRadius(size.height / 2),
             )
         }
-    }
-}
-
-@Composable
-private fun MoonDisk(age: Double, south: Boolean, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    Canvas(modifier.clearAndSetSemantics {}) {
-        val r = size.minDimension / 2 - 1.dp.toPx()
-        drawCircle(scheme.surfaceContainerHighest, r)
-        drawCircle(scheme.outlineVariant, r, style = Stroke(2.dp.toPx()))
-        val c = cos(2 * PI * age).toFloat()
-        val right = (age < 0.5) != south
-        val half = abs(c) * r
-        val lit = Path().apply {
-            moveTo(center.x, center.y - r)
-            arcTo(Rect(center, r), -90f, if (right) 180f else -180f, false)
-            arcTo(Rect(center.x - half, center.y - r, center.x + half, center.y + r), 90f, if (right == (c > 0)) -180f else 180f, false)
-            close()
-        }
-        drawPath(lit, scheme.onSurfaceVariant)
     }
 }
 
@@ -252,8 +235,8 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
         if (index != picked) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentFrequentTick)
         picked = index
     }
-    Surface(modifier = modifier, shape = MaterialTheme.shapes.largeIncreased, color = scheme.surfaceContainer) {
-        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
+        Column(Modifier.padding(start = 24.dp, top = 16.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val activityLabel = stringResource(R.string.activity)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_clock), contentDescription = null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
@@ -284,7 +267,7 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
                 if (picked < 0) {
                     val full = OutsideTitle(res, window, hours.size, timeAt)
                     val short = OutsideShortTitle(res, window, hours.size, { ClockAt(it) }, { dateAt(it) != today })
-                    Text(short, Modifier.semantics { contentDescription = full }, style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(short, Modifier.semantics { contentDescription = full }, style = MaterialTheme.typography.headlineSmallEmphasized)
                 } else {
                     Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = readout }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(ClockAt(at), style = MaterialTheme.typography.titleLargeEmphasized)
@@ -302,8 +285,8 @@ private fun OutsideTile(hours: List<hourForecast>, forecast: forecast, settings:
             Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .height(56.dp)
+                    .padding(top = 8.dp, bottom = 12.dp)
+                    .height(72.dp)
                     .Scrub(steps, bars = true, onPick = pick)
                     .ScrubSemantics(description, readout, at, steps, pick),
             ) {
@@ -439,7 +422,7 @@ fun TileEditor(tiles: List<tileSetting>, onChange: (List<tileSetting>) -> Unit, 
                             haptics.Toggle(on)
                             onChange(current.map { if (it.kind == tile.kind) it.copy(shown = on) else it })
                         },
-                        shapes = ListItemDefaults.segmentedShapes(index = index, count = tiles.size).let { it.copy(selectedShape = it.shape) },
+                        shapes = ListShapes(index, tiles.size).let { it.copy(selectedShape = it.shape) },
                         colors = ListItemDefaults.segmentedColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,

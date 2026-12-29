@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -13,6 +14,7 @@ import app.kit.theme.ThemeMode
 import app.kit.theme.setAppNightMode
 import app.lightsky.domain.themeMode
 import app.lightsky.ui.LightSkyApp
+import app.lightsky.ui.LocalLiveSky
 import app.lightsky.ui.theme.LightSkyTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -30,7 +32,9 @@ class mainActivity : ComponentActivity() {
             val dark = if (theme == ThemeMode.System) isSystemInDarkTheme() else theme == ThemeMode.Dark
             LaunchedEffect(theme) { setAppNightMode(this@mainActivity, theme) }
             SystemBarIcons(theme)
-            LightSkyTheme(darkTheme = dark, dynamicColor = settings.dynamicColor) { LightSkyApp() }
+            CompositionLocalProvider(LocalLiveSky provides true) {
+                LightSkyTheme(darkTheme = dark, dynamicColor = settings.dynamicColor) { LightSkyApp() }
+            }
         }
     }
 }
