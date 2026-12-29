@@ -157,7 +157,7 @@ fun ListSkeleton(count: Int, modifier: Modifier = Modifier, title: Boolean = tru
 @Composable
 fun RainCardSkeleton() {
     Skeleton(stringResource(R.string.loading)) {
-        SkeletonCard(shape = MaterialTheme.shapes.extraLargeIncreased) {
+        SkeletonCard(shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Bone(Modifier.size(64.dp), MaterialShapes.Cookie9Sided.toShape())

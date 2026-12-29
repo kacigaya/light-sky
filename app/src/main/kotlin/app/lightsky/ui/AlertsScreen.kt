@@ -533,12 +533,17 @@ private fun WarningCard(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, fo
     }
 }
 
+private val WorstFirst = listOf(
+    skyCondition.Storm, skyCondition.HeavyRain, skyCondition.Snow, skyCondition.Sleet, skyCondition.Rain,
+    skyCondition.Drizzle, skyCondition.Fog, skyCondition.Cloudy, skyCondition.PartlyCloudy, skyCondition.Clear,
+)
+
 fun WarningShot(forecast: forecast, alert: weatherAlert): skyShot? {
     val start = maxOf(alert.start ?: forecast.current.time, forecast.current.time)
     val end = alert.end?.takeIf { it.isAfter(start) } ?: start.plusSeconds(3600)
     val hours = forecast.hourly.filter { !it.time.isBefore(start.minusSeconds(1800)) && it.time.isBefore(end) }
     val day = forecast.daily.firstOrNull { it.date == start.atZone(forecast.zone).toLocalDate() }
-    val condition = (hours.map { it.condition } + listOfNotNull(day?.condition)).maxByOrNull { it.ordinal } ?: return null
+    val condition = WorstFirst.firstOrNull { worst -> hours.any { it.condition == worst } } ?: day?.condition ?: return null
     val storm = condition == skyCondition.Storm
     return skyShot(SkySceneAt(forecast, start, condition, 0.0), horizon = 0.12f, glass = if (storm) 0f else null, flash = if (storm) 0.9f else 0f, drift = 7f)
 }

@@ -117,7 +117,7 @@ void main(){
     }
     float fg=smoothstep(.30,.0,s.y)*(.12*min(1.,uCover*2.)+.88*uFog);
     c=mix(c,uHor*(1.-.25*uDark),fg*.8);
-    if(uGround>.01){
+    {
         vec3 lit=uAmb*.55+uSunC*(.10+.25*max(uSun.y,0.));
         vec3 haze=uHor*(1.-.22*uDark);
         vec3 g1=mix(vec3(.10,.13,.16),vec3(.75,.80,.88),uSnow*.8),g2=mix(vec3(.055,.085,.062),vec3(.50,.56,.62),uSnow*.7),g3=mix(vec3(.030,.052,.034),vec3(.26,.30,.34),uSnow*.6);

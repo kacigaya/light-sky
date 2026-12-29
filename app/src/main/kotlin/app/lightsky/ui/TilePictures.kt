@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.draw.CacheDrawScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.unit.toSize
@@ -263,24 +264,22 @@ private fun MoonShare(age: Double, south: Boolean) = ((if (south) 1 - age else a
 fun MoonShot(age: Double, south: Boolean) = skyShot(skyScene(-40f, -1f, true, MoonShare(age, south), 600f, SkyAir(skyCondition.Clear), 0f), horizon = 0.5f, moonRadius = MoonSize)
 
 @Composable
-fun MoonPicture(age: Double, south: Boolean, modifier: Modifier) {
-    if (LocalLiveSky.current) return SkyPicture(MoonShot(age, south), modifier)
-    val phase = MoonShare(age, south)
-    Spacer(modifier.drawWithCache {
-        val radius = MoonSize.dp.toPx()
-        val center = Offset(size.width - MoonFromEnd.dp.toPx(), size.height - MoonFromBottom.dp.toPx())
-        val c = cos(2 * PI * phase).toFloat()
-        val right = phase < 0.5f
-        val half = abs(c) * radius
-        val lit = Path().apply {
-            moveTo(center.x, center.y - radius)
-            arcTo(Rect(center, radius), -90f, if (right) 180f else -180f, false)
-            arcTo(Rect(center.x - half, center.y - radius, center.x + half, center.y + radius), 90f, if (right == (c > 0)) -180f else 180f, false)
-            close()
-        }
-        onDrawBehind {
-            drawCircle(Color(0xFF24262C), radius, center)
-            drawPath(lit, Color(0xFFE9E4D8))
-        }
-    })
+fun MoonPicture(age: Double, south: Boolean, modifier: Modifier) = SkyPicture(MoonShot(age, south), modifier)
+
+fun CacheDrawScope.PlainMoon(phase: Float): DrawScope.() -> Unit {
+    val radius = MoonSize.dp.toPx()
+    val center = Offset(size.width - MoonFromEnd.dp.toPx(), size.height - MoonFromBottom.dp.toPx())
+    val c = cos(2 * PI * phase).toFloat()
+    val right = phase < 0.5f
+    val half = abs(c) * radius
+    val lit = Path().apply {
+        moveTo(center.x, center.y - radius)
+        arcTo(Rect(center, radius), -90f, if (right) 180f else -180f, false)
+        arcTo(Rect(center.x - half, center.y - radius, center.x + half, center.y + radius), 90f, if (right == (c > 0)) -180f else 180f, false)
+        close()
+    }
+    return {
+        drawCircle(Color(0xFF24262C), radius, center)
+        drawPath(lit, Color(0xFFE9E4D8))
+    }
 }

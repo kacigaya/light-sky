@@ -251,6 +251,7 @@ fun NowScreen(
             val peek = maxOf(LocalBottomBarSpace.current + 12.dp, SheetPeek)
             val heroHeight = (maxHeight - top - HeroTop - ForecastSpacing + SheetLead - peek).coerceIn(0.dp, HeroMax)
             if (forecast != null && strip != null) SkyBackdrop({ SkySceneAt(forecast, hours, strip.position) }, stage, list, top, maxWidth, ForecastSpacing, moving, { covered }, { strip.busy }, { strip.playing }, drift, forecast.point)
+            if (forecast != null) StatusStrip()
             CompositionLocalProvider(LocalPageMoving provides remember(list) { { list.isScrollInProgress } }) {
                 RefreshBox(
                     refreshing = state.isRefreshing,
@@ -295,9 +296,9 @@ private val HeroMax = 760.dp
 private const val PrepareAfterMillis = 500L
 private const val HeroHold = 0.5f
 
-private fun LazyListState.HeroScroll() = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else 0f
+private fun LazyListState.HeroScroll(stage: skyStage) = if (firstVisibleItemIndex == 0) ScrollPastHero(stage.heroHeight) else 0f
 
-private fun Density.HeroOpacity(list: LazyListState) = 1f - ((list.HeroScroll() - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
+private fun Density.HeroOpacity(list: LazyListState, stage: skyStage) = 1f - ((list.HeroScroll(stage) - HeroFades.toPx()) / HeroFadeLength.toPx()).coerceIn(0f, 1f)
 
 fun HoursFromNow(forecast: forecast): List<hourForecast> {
     val current = forecast.current
@@ -346,7 +347,7 @@ private fun ForecastList(
     val tileWidth = (width - SkyGutter * 2 - TileGap) / 2
     LaunchedEffect(list, strip) {
         try {
-            snapshotFlow { list.isScrollInProgress || strip.busy && !strip.playing }.collect { skyPace.scrolling = it }
+            snapshotFlow { list.isScrollInProgress || skyPace.weak && strip.busy && !strip.playing }.collect { skyPace.scrolling = it }
         } finally {
             skyPace.scrolling = false
         }
@@ -368,14 +369,15 @@ private fun ForecastList(
         item {
             NowHero(
                 forecast, hours, strip, state.nowcast, state.settings, is24Hour, moving, warning, onOpenAlert, places, placeIndex, onStep, (heroHeight - SectionGap).coerceAtLeast(0.dp),
-                onMeasured = { text, line ->
+                onMeasured = { text, end, line ->
                     stage.textBottom = text
+                    stage.textEnd = end
                     stage.hoursTop = line
                 },
                 Modifier.onSizeChanged { stage.heroHeight = it.height }.padding(bottom = SectionGap).graphicsLayer {
-                    if (moving) translationY = list.HeroScroll() * HeroHold
+                    if (moving) translationY = list.HeroScroll(stage) * HeroHold
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                    alpha = HeroOpacity(list)
+                    alpha = HeroOpacity(list, stage)
                 },
             )
         }
@@ -529,8 +531,8 @@ private fun WeekList(
                     },
                     supportingContent = { Text(DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone))) },
                     trailingContent = {
-                        Column(Modifier.width(88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row {
+                        Column(Modifier.width(88.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(FormatTemperature(day.minC, settings.temperature), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                 Text(FormatTemperature(day.maxC, settings.temperature), style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                             }

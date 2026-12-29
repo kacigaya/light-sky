@@ -129,7 +129,7 @@ fun PlacesScreen(
                 }
             } else {
                 item { SectionTitle(stringResource(R.string.your_places)) }
-                items(listOf<place?>(null) + settings.savedPlaces, key = { it?.point?.toString() ?: "here" }) { place ->
+                items(listOf<place?>(null) + settings.savedPlaces) { place ->
                     PlaceCard(place, settings.selectedPlace == place, forecastFor(place), settings, onChoose = { onChoose(place) }, onRemove = place?.let { { onRemove(it) } }) { onOpenDay(place, it) }
                 }
                 item {
