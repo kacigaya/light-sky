@@ -28,6 +28,11 @@ class dayMorphTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private fun Settle() = repeat(8) {
+        compose.mainClock.advanceTimeBy(250)
+        compose.waitForIdle()
+    }
+
     @Test
     fun DayOpensFromItsRowAndReturnsToIt() {
         val morph = dayMorph()
@@ -61,7 +66,7 @@ class dayMorphTest {
         compose.mainClock.advanceTimeBy(100)
         assertNotNull(morph.bounds)
         compose.onNodeWithText("8 December 2026").assertExists()
-        compose.mainClock.advanceTimeBy(2000)
+        Settle()
         assertNull(morph.bounds)
         assertEquals(2, backStack.size)
         compose.runOnUiThread {
@@ -70,7 +75,7 @@ class dayMorphTest {
         }
         compose.mainClock.advanceTimeBy(100)
         assertNotNull(morph.bounds)
-        compose.mainClock.advanceTimeBy(2000)
+        Settle()
         assertNull(morph.bounds)
         compose.onNodeWithText("8 December 2026").assertDoesNotExist()
     }

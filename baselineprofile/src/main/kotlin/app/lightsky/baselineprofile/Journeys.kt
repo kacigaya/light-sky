@@ -35,6 +35,27 @@ fun MacrobenchmarkScope.ScrollForecast() {
     device.waitForIdle()
 }
 
+fun MacrobenchmarkScope.DragHours() {
+    val y = device.findObject(By.desc("Play the next 24 hours"))?.visibleBounds?.bottom?.plus(120) ?: return
+    repeat(2) { device.swipe(device.displayWidth * 5 / 6, y, device.displayWidth / 5, y, 12) }
+    device.findObject(By.desc("Play the next 24 hours"))?.click()
+    Thread.sleep(3_000)
+    device.findObject(By.desc("Pause"))?.click()
+    device.findObject(By.desc("Back to now"))?.click()
+    device.waitForIdle()
+}
+
+fun MacrobenchmarkScope.OpenDay() {
+    repeat(6) { device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 10) }
+    device.waitForIdle()
+    val day = device.findObjects(By.clickable(true)).lastOrNull { it.hasObject(By.textContains("day")) } ?: return
+    day.click()
+    Thread.sleep(2_000)
+    device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 10)
+    device.pressBack()
+    device.waitForIdle()
+}
+
 fun MacrobenchmarkScope.OpenRadar() {
     device.findObject(By.desc("Radar")).click()
     check(device.wait(Until.hasObject(By.desc("Play radar")), WaitMillis)) { "Radar did not load" }
