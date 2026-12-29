@@ -119,6 +119,7 @@ private fun KindIcon(kind: alertKind) = when (kind) {
 private const val RecentLimit = 3
 private val CardGuess = 200.dp
 private val RowGuess = 88.dp
+private val ChoiceGuess = 72.dp
 
 @Composable
 fun AlertsScreen(
@@ -163,6 +164,7 @@ fun AlertsScreen(
             )
         },
     ) { padding ->
+        if (!stages.started) return@Scaffold
         CompositionLocalProvider(LocalPageStages provides stages) {
             LazyColumn(
                 state = list,
@@ -246,7 +248,7 @@ fun AlertsScreen(
                         SectionTitle(stringResource(R.string.notify_me_about))
                         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                             AlertTypes.forEachIndexed { index, (icon, title, summary) ->
-                                Later(RowGuess, light = true) {
+                                Later(RowGuess) {
                                     Column {
                                         val shapes = ListShapes(index, AlertTypes.size + if (settings.dailySummary) 1 else 0)
                                         SegmentedListItem(
@@ -284,13 +286,15 @@ fun AlertsScreen(
                                                 shape = ListShape(1, AlertTypes.size),
                                                 color = scheme.surfaceContainer,
                                             ) {
-                                                ChoiceGroup(
-                                                    Sensitivities,
-                                                    selected = settings.sensitivity.ordinal,
-                                                    onSelect = { onSettingsChange(settings.copy(sensitivity = rainSensitivity.entries[it])) },
-                                                    description = stringResource(R.string.alert_me_for),
-                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
-                                                )
+                                                Later(ChoiceGuess) {
+                                                    ChoiceGroup(
+                                                        Sensitivities,
+                                                        selected = settings.sensitivity.ordinal,
+                                                        onSelect = { onSettingsChange(settings.copy(sensitivity = rainSensitivity.entries[it])) },
+                                                        description = stringResource(R.string.alert_me_for),
+                                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+                                                    )
+                                                }
                                             }
                                         }
                                         if (index == 3) AnimatedVisibility(settings.dailySummary) {

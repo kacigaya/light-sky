@@ -24,33 +24,26 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 
-private const val FrameShare = 2
 private val PreparedAhead = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 0.5f)
 
-internal class pageTurn(val share: Int, ready: Boolean) {
+internal class pageTurn(ready: Boolean) {
     var ready by mutableStateOf(ready)
 }
 
 @Stable
 class pageStages {
     private val waiting = ArrayDeque<pageTurn>()
+    var started by mutableStateOf(false)
+        private set
     var open by mutableStateOf(false)
         private set
 
-    internal fun Join(share: Int) = pageTurn(share, open).also { if (!open) waiting += it }
-
-    private fun Next(): Boolean {
-        var used = 0
-        while (waiting.isNotEmpty() && (used == 0 || used + waiting.first().share <= FrameShare)) {
-            val turn = waiting.removeFirst()
-            turn.ready = true
-            used += turn.share
-        }
-        return used > 0
-    }
+    internal fun Join() = pageTurn(open).also { if (!open) waiting += it }
 
     internal suspend fun Open() {
-        while (withFrameNanos { Next() }) Unit
+        if (open) return
+        withFrameNanos { started = true }
+        while (withFrameNanos { waiting.removeFirstOrNull()?.also { it.ready = true } } != null) Unit
         open = true
     }
 }
@@ -65,9 +58,9 @@ fun rememberPageStages(key: Any? = null): pageStages {
 }
 
 @Composable
-fun Later(guess: Dp, modifier: Modifier = Modifier, light: Boolean = false, content: @Composable () -> Unit) {
+fun Later(guess: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val stages = LocalPageStages.current
-    val turn = remember(stages) { stages?.Join(if (light) 1 else FrameShare) }
+    val turn = remember(stages) { stages?.Join() }
     var width by rememberSaveable { mutableIntStateOf(0) }
     var height by rememberSaveable { mutableIntStateOf(0) }
     if (turn == null || turn.ready) Box(

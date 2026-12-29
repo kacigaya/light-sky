@@ -155,6 +155,7 @@ fun DayScreen(
             )
             return@Scaffold
         }
+        if (!stages.started) return@Scaffold
         val units = state.settings
         val hours = remember(forecast, date) { forecast.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == date } }
         val dates = forecast.daily.map { it.date }
@@ -290,7 +291,7 @@ fun DayScreen(
                                 }
                             }
                         }
-                        Later(FactGuess, light = true) { DaylightTile(day.sunrise, day.sunset, forecast.current.time, clock) }
+                        Later(FactGuess) { DaylightTile(day.sunrise, day.sunset, forecast.current.time, clock) }
                     }
                 }
             }
