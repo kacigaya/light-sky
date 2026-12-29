@@ -65,7 +65,7 @@ class insightsRepository(
 
     private suspend fun ThirtyYears(point: geoPoint): List<pastDay>? {
         val key = KeyOf(point)
-        val known = archive[key] ?: ReadDisk(key)
+        val known = archive[key] ?: ReadDisk(key)?.also { archive[key] = it }
         val now = clock.instant()
         if (known != null && Duration.between(known.fetchedAt, now) < archiveFreshFor) return known.value
         val year = LocalDate.now(clock).year

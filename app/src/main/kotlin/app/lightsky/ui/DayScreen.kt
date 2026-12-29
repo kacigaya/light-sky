@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import app.lightsky.domain.SkySceneAt
@@ -8,7 +9,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.TopAppBarDefaults
@@ -120,19 +120,22 @@ fun DayScreen(
     val list = rememberLazyListState()
     val lead = with(LocalDensity.current) { SheetLead.toPx() }
     val covered by remember(lead) { derivedStateOf { list.SheetTop(lead) <= 0f } }
-    val header by animateFloatAsState(if (covered || day == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val header = animateFloatAsState(if (covered || day == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val overSky by remember(day == null) { derivedStateOf { day != null && header.value < 0.5f } }
+    val stages = rememberPageStages(day == null)
     val moving = rememberMotion()
     val stage = remember { skyStage() }
     var picked by rememberSaveable(date.toEpochDay(), forecast?.hourly?.firstOrNull()?.time?.epochSecond) { mutableStateOf<Int?>(null) }
-    LightStatusIcons(day != null && header < 0.5f)
+    LightStatusIcons(overSky)
     Scaffold(
         topBar = {
             TopAppBar(
+                modifier = Modifier.drawBehind { drawRect(scheme.surface, alpha = header.value) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = scheme.surface.copy(alpha = header),
-                    titleContentColor = lerp(Color.White, scheme.onSurface, header),
-                    subtitleContentColor = lerp(Color.White, scheme.onSurfaceVariant, header),
-                    navigationIconContentColor = lerp(Color.White, scheme.onSurface, header),
+                    containerColor = Color.Transparent,
+                    titleContentColor = if (overSky) Color.White else scheme.onSurface,
+                    subtitleContentColor = if (overSky) Color.White else scheme.onSurfaceVariant,
+                    navigationIconContentColor = if (overSky) Color.White else scheme.onSurface,
                 ),
                 title = { PageTitle(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)) },
                 subtitle = { Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))) },
@@ -153,7 +156,7 @@ fun DayScreen(
             return@Scaffold
         }
         val units = state.settings
-        val hours = forecast.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == date }
+        val hours = remember(forecast, date) { forecast.hourly.filter { it.time.atZone(forecast.zone).toLocalDate() == date } }
         val dates = forecast.daily.map { it.date }
         val swipe = 56.dp
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -167,122 +170,128 @@ fun DayScreen(
         val sheetColor = rememberUpdatedState(scheme.surface)
         val sheet = remember(list) { Modifier.ForecastSheet(list) { sheetColor.value } }
         val gutter = Modifier.padding(horizontal = SkyGutter)
-        BoxWithConstraints { SkyBackdrop({ shown.value }, stage, list, padding.calculateTopPadding(), maxWidth, DaySpacing, moving, { covered }) }
-        StatusStrip()
-        LazyColumn(
-            state = list,
-            modifier = Modifier.padding(
-                start = padding.calculateStartPadding(LocalLayoutDirection.current),
-                top = padding.calculateTopPadding(),
-                end = padding.calculateEndPadding(LocalLayoutDirection.current),
-            ).pointerInput(date, dates, rtl) {
-                var total = 0f
-                detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
-                    val step = when {
-                        total < -swipe.toPx() -> 1
-                        total > swipe.toPx() -> -1
-                        else -> 0
-                    } * if (rtl) -1 else 1
-                    if (step != 0) dates.getOrNull(dates.indexOf(date) + step)?.let(goTo)
-                }) { change, amount ->
-                    change.consume()
-                    total += amount
-                }
-            },
-            contentPadding = PaddingValues(top = HeroTop, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(DaySpacing),
-        ) {
-            item {
-                val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
-                val chips = rememberLazyListState((forecast.daily.indexOfFirst { it.date == date } - 1).coerceAtLeast(0))
-                CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    Column(Modifier.padding(bottom = 16.dp).onSizeChanged { stage.heroHeight = it.height }) {
-                        Column(gutter.semantics(mergeDescendants = true) {}.onPlaced {
-                            val width = it.parentLayoutCoordinates?.size?.width ?: 0
-                            stage.textBottom = it.positionInParent().y + it.size.height
-                            stage.textEnd = if (rtl || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + 0.02f
-                        }) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                val size = with(LocalDensity.current) { (88.dp * fontScale.coerceAtMost(1.3f)).toSp() }
-                                Text(
-                                    FormatTemperature(day.maxC, units.temperature),
-                                    Modifier.alignByBaseline(),
-                                    style = MaterialTheme.typography.displayLargeEmphasized.copy(fontSize = size, lineHeight = size * 0.8f, letterSpacing = (-2).sp),
-                                    maxLines = 1,
-                                )
-                                Text(FormatTemperature(day.minC, units.temperature), Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmallEmphasized, maxLines = 1)
+        CompositionLocalProvider(LocalPageStages provides stages) {
+            BoxWithConstraints { SkyBackdrop({ shown.value }, stage, list, padding.calculateTopPadding(), maxWidth, DaySpacing, moving, { covered }) }
+            StatusStrip()
+            LazyColumn(
+                state = list,
+                modifier = Modifier.padding(
+                    start = padding.calculateStartPadding(LocalLayoutDirection.current),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(LocalLayoutDirection.current),
+                ).pointerInput(date, dates, rtl) {
+                    var total = 0f
+                    detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
+                        val step = when {
+                            total < -swipe.toPx() -> 1
+                            total > swipe.toPx() -> -1
+                            else -> 0
+                        } * if (rtl) -1 else 1
+                        if (step != 0) dates.getOrNull(dates.indexOf(date) + step)?.let(goTo)
+                    }) { change, amount ->
+                        change.consume()
+                        total += amount
+                    }
+                },
+                contentPadding = PaddingValues(top = HeroTop, bottom = padding.calculateBottomPadding() + LocalBottomBarSpace.current + 24.dp),
+                verticalArrangement = Arrangement.spacedBy(DaySpacing),
+                cacheWindow = PreparedItems(list),
+            ) {
+                item {
+                    val today = forecast.current.time.atZone(forecast.zone).toLocalDate()
+                    val chips = rememberLazyListState((forecast.daily.indexOfFirst { it.date == date } - 1).coerceAtLeast(0))
+                    CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        Column(Modifier.padding(bottom = 16.dp).onSizeChanged { stage.heroHeight = it.height }) {
+                            Column(gutter.semantics(mergeDescendants = true) {}.onPlaced {
+                                val width = it.parentLayoutCoordinates?.size?.width ?: 0
+                                stage.textBottom = it.positionInParent().y + it.size.height
+                                stage.textEnd = if (rtl || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + 0.02f
+                            }) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    val size = with(LocalDensity.current) { (88.dp * fontScale.coerceAtMost(1.3f)).toSp() }
+                                    Text(
+                                        FormatTemperature(day.maxC, units.temperature),
+                                        Modifier.alignByBaseline(),
+                                        style = MaterialTheme.typography.displayLargeEmphasized.copy(fontSize = size, lineHeight = size * 0.8f, letterSpacing = (-2).sp),
+                                        maxLines = 1,
+                                    )
+                                    Text(FormatTemperature(day.minC, units.temperature), Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmallEmphasized, maxLines = 1)
+                                }
+                                Text(ConditionLabel(res, day.condition, true), style = MaterialTheme.typography.headlineMediumEmphasized)
+                                val summary = DaySummaryText(res, DaySummary(day, hours, forecast.zone))
+                                if (summary != ConditionLabel(res, day.condition, true)) Text(summary, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleMediumEmphasized)
                             }
-                            Text(ConditionLabel(res, day.condition, true), style = MaterialTheme.typography.headlineMediumEmphasized)
-                            val summary = DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone))
-                            if (summary != ConditionLabel(res, day.condition, true)) Text(summary, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleMediumEmphasized)
-                        }
-                        LazyRow(
-                            Modifier.padding(top = 28.dp).onPlaced { stage.hoursTop = it.positionInParent().y },
-                            state = chips,
-                            contentPadding = PaddingValues(horizontal = SkyGutter),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(forecast.daily, key = { it.date.toEpochDay() }) { other ->
-                                val selected = other.date == date
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = { onDay(other.date) },
-                                    label = { Text("${DayText(res, other.date, today)} ${other.date.dayOfMonth}", Modifier.padding(vertical = 12.dp)) },
-                                    leadingIcon = { Icon(painterResource(ConditionIcon(other.condition)), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
-                                    shape = if (selected) CircleShape else MaterialTheme.shapes.large,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        containerColor = ChipGlass,
-                                        labelColor = Color.White,
-                                        iconColor = Color.White,
-                                        selectedContainerColor = ChipGlass,
-                                        selectedLabelColor = Color.White,
-                                        selectedLeadingIconColor = Color.White,
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = Color.Transparent, selectedBorderColor = Color.White, selectedBorderWidth = 2.dp),
-                                )
+                            Later(ChipsGuess, Modifier.padding(top = 28.dp).onPlaced { stage.hoursTop = it.positionInParent().y }) {
+                                LazyRow(
+                                    state = chips,
+                                    contentPadding = PaddingValues(horizontal = SkyGutter),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    items(forecast.daily, key = { it.date.toEpochDay() }) { other ->
+                                        val selected = other.date == date
+                                        FilterChip(
+                                            selected = selected,
+                                            onClick = { onDay(other.date) },
+                                            label = { Text("${DayText(res, other.date, today)} ${other.date.dayOfMonth}", Modifier.padding(vertical = 12.dp)) },
+                                            leadingIcon = { Icon(painterResource(ConditionIcon(other.condition)), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+                                            shape = if (selected) CircleShape else MaterialTheme.shapes.large,
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                containerColor = ChipGlass,
+                                                labelColor = Color.White,
+                                                iconColor = Color.White,
+                                                selectedContainerColor = ChipGlass,
+                                                selectedLabelColor = Color.White,
+                                                selectedLeadingIconColor = Color.White,
+                                            ),
+                                            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = Color.Transparent, selectedBorderColor = Color.White, selectedBorderWidth = 2.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
-            item {
-                val bands = uncertainty?.hourly.orEmpty().filter { it.time.atZone(forecast.zone).toLocalDate() == date }
-                Box(Modifier.fillMaxWidth().then(sheet).then(gutter)) {
-                    if (hours.size >= 2) HourlyChart(hours, bands, forecast.zone, units, is24Hour, picked) { picked = it }
-                }
-            }
-            uncertainty?.daily?.firstOrNull { it.date == date }?.let { spread ->
-                item { ConfidenceCard(spread, units.temperature, gutter) }
-            }
-            normal?.let { item { NormalCard(it, day.maxC, units.temperature, gutter, forecastLowC = day.minC) } }
-            item {
-                val clock = { time: Instant -> ClockText(time, forecast.zone, is24Hour) }
-                val rainPeak = hours.maxByOrNull { it.precipitationProbability }?.takeIf { it.precipitationProbability > 0 }
-                val likely = hours.filter { it.precipitationProbability >= LikelyRainPercent }
-                val gale = hours.maxByOrNull { it.windSpeedKmh }?.takeIf { it.windSpeedKmh > 0 }
-                val sunPeak = hours.maxByOrNull { it.uvIndex }?.takeIf { it.uvIndex >= 0.5 }
-                val tiles = listOf(
-                    factTile(R.drawable.ic_umbrella, res.getString(R.string.chance_of_rain), "${day.precipitationProbability}%", rainPeak?.let { res.getString(R.string.highest_at, clock(it.time)) }),
-                    factTile(
-                        R.drawable.ic_droplet,
-                        res.getString(R.string.precipitation),
-                        FormatPrecipitation(day.precipitationSumMm, units.precipitation),
-                        when {
-                            day.precipitationSumMm <= 0.0 -> res.getString(R.string.none_expected)
-                            likely.isNotEmpty() -> res.getString(R.string.mostly_between, clock(likely.first().time), clock(likely.last().time.plusSeconds(3600)))
-                            else -> null
-                        },
-                    ),
-                    factTile(R.drawable.ic_wind, res.getString(R.string.strongest_wind), FormatSpeed(day.windMaxKmh, units.wind), gale?.let { res.getString(R.string.wind_peak_note, clock(it.time), SpeedNumber(it.windGustKmh, units.wind)) }),
-                    factTile(R.drawable.ic_sun, res.getString(R.string.uv_index), "${day.uvIndexMax.toInt()} · ${UvLabel(res, day.uvIndexMax)}", sunPeak?.let { res.getString(R.string.highest_at, clock(it.time)) }),
-                )
-                Column(gutter, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    tiles.chunked(2).forEach { row ->
-                        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { FactTile(it.icon, it.label, it.value, Modifier.weight(1f).fillMaxHeight(), it.note) }
-                        }
+                item {
+                    val bands = uncertainty?.hourly.orEmpty().filter { it.time.atZone(forecast.zone).toLocalDate() == date }
+                    Box(Modifier.fillMaxWidth().then(sheet).then(gutter)) {
+                        if (hours.size >= 2) Later(ChartGuess) { HourlyChart(hours, bands, forecast.zone, units, is24Hour, picked) { picked = it } }
                     }
-                    DaylightTile(day.sunrise, day.sunset, forecast.current.time, clock)
+                }
+                uncertainty?.daily?.firstOrNull { it.date == date }?.let { spread ->
+                    item { Later(CardGuess) { ConfidenceCard(spread, units.temperature, gutter) } }
+                }
+                normal?.let { item { Later(CardGuess) { NormalCard(it, day.maxC, units.temperature, gutter, forecastLowC = day.minC) } } }
+                item {
+                    val clock = { time: Instant -> ClockText(time, forecast.zone, is24Hour) }
+                    val rainPeak = hours.maxByOrNull { it.precipitationProbability }?.takeIf { it.precipitationProbability > 0 }
+                    val likely = hours.filter { it.precipitationProbability >= LikelyRainPercent }
+                    val gale = hours.maxByOrNull { it.windSpeedKmh }?.takeIf { it.windSpeedKmh > 0 }
+                    val sunPeak = hours.maxByOrNull { it.uvIndex }?.takeIf { it.uvIndex >= 0.5 }
+                    val tiles = listOf(
+                        factTile(R.drawable.ic_umbrella, res.getString(R.string.chance_of_rain), "${day.precipitationProbability}%", rainPeak?.let { res.getString(R.string.highest_at, clock(it.time)) }),
+                        factTile(
+                            R.drawable.ic_droplet,
+                            res.getString(R.string.precipitation),
+                            FormatPrecipitation(day.precipitationSumMm, units.precipitation),
+                            when {
+                                day.precipitationSumMm <= 0.0 -> res.getString(R.string.none_expected)
+                                likely.isNotEmpty() -> res.getString(R.string.mostly_between, clock(likely.first().time), clock(likely.last().time.plusSeconds(3600)))
+                                else -> null
+                            },
+                        ),
+                        factTile(R.drawable.ic_wind, res.getString(R.string.strongest_wind), FormatSpeed(day.windMaxKmh, units.wind), gale?.let { res.getString(R.string.wind_peak_note, clock(it.time), SpeedNumber(it.windGustKmh, units.wind)) }),
+                        factTile(R.drawable.ic_sun, res.getString(R.string.uv_index), "${day.uvIndexMax.toInt()} · ${UvLabel(res, day.uvIndexMax)}", sunPeak?.let { res.getString(R.string.highest_at, clock(it.time)) }),
+                    )
+                    Column(gutter, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        tiles.chunked(2).forEach { row ->
+                            Later(FactGuess) {
+                                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    row.forEach { FactTile(it.icon, it.label, it.value, Modifier.weight(1f).fillMaxHeight(), it.note) }
+                                }
+                            }
+                        }
+                        Later(FactGuess, light = true) { DaylightTile(day.sunrise, day.sunset, forecast.current.time, clock) }
+                    }
                 }
             }
         }
@@ -357,6 +366,10 @@ fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modif
 
 private val ChartGutter = 36.dp
 private val DaySpacing = 24.dp
+private val ChipsGuess = 48.dp
+private val ChartGuess = 420.dp
+private val CardGuess = 160.dp
+private val FactGuess = 120.dp
 private val ChipGlass = Color.White.copy(alpha = 0.12f)
 private val MetricIconsWidth = 400.dp
 private val Metrics = listOf(
@@ -427,7 +440,7 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
     }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainer) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChoiceGroup(Metrics, metric, onSelect = { metric = it; onPick(null) }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth, labelSelectedOnly = true)
+            Later(ChipsGuess, Modifier.fillMaxWidth()) { ChoiceGroup(Metrics, metric, onSelect = { metric = it; onPick(null) }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth, labelSelectedOnly = true) }
             Readout(value, picked != null, onReset = { onPick(null) })
             Canvas(
                 Modifier

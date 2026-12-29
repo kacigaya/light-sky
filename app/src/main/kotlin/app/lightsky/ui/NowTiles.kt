@@ -2,6 +2,7 @@
 
 package app.lightsky.ui
 
+import android.content.res.Resources
 import app.lightsky.domain.skyCondition
 import app.lightsky.domain.SkyAir
 import app.lightsky.domain.SkySceneAt
@@ -105,17 +106,32 @@ fun rememberTileRows(
     onActivity: (outsideActivity) -> Unit,
     is24Hour: Boolean,
 ): tileRows {
-    val c = forecast.current
     val res = LocalResources.current
+    val moving = rememberMotion()
+    val choose by rememberUpdatedState(onActivity)
+    return remember(forecast, hour, hours, settings, air, is24Hour, res, moving) { TileRows(res, forecast, hour, hours, settings, air, { choose(it) }, is24Hour, moving) }
+}
+
+private fun TileRows(
+    res: Resources,
+    forecast: forecast,
+    hour: hourForecast?,
+    hours: List<hourForecast>,
+    settings: appSettings,
+    air: airQualityHour?,
+    onActivity: (outsideActivity) -> Unit,
+    is24Hour: Boolean,
+    moving: Boolean,
+): tileRows {
+    val c = forecast.current
     val windDirection = hour?.windDirectionDegrees ?: c.windDirectionDegrees
     val humidity = hour?.humidityPercent ?: c.humidityPercent
     val uv = hour?.uvIndex ?: c.uvIndex
     val visibility = hour?.visibilityMeters ?: c.visibilityMeters
     val isDay = hour?.isDay ?: c.isDay
-    val moving = rememberMotion() && rememberActive()
     val time = hour?.time ?: c.time
-    val calm = remember(forecast, time) { SkySceneAt(forecast, time, skyCondition.PartlyCloudy, 0.0) }
-    val clear = remember(calm) { calm.copy(air = SkyAir(skyCondition.Clear)) }
+    val calm = SkySceneAt(forecast, time, skyCondition.PartlyCloudy, 0.0)
+    val clear = calm.copy(air = SkyAir(skyCondition.Clear))
     val cells = settings.tiles.filter { it.shown }.mapNotNull { tile ->
         when (tile.kind) {
             tileKind.Outside -> if (hours.size < 2) null else tileCell(true) { OutsideTile(hours, forecast, settings, onActivity, is24Hour, it) }
