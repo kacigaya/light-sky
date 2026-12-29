@@ -346,9 +346,9 @@ private fun ForecastList(
     val tileWidth = (width - SkyGutter * 2 - TileGap) / 2
     LaunchedEffect(list, strip) {
         try {
-            snapshotFlow { list.isScrollInProgress || strip.busy && !strip.playing }.collect { skyPace.hold = it }
+            snapshotFlow { list.isScrollInProgress || strip.busy && !strip.playing }.collect { skyPace.scrolling = it }
         } finally {
-            skyPace.hold = false
+            skyPace.scrolling = false
         }
     }
     LaunchedEffect(tiles.shots, live, tileWidth) {
