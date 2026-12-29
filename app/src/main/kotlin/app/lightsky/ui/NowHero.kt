@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -93,7 +94,6 @@ import app.lightsky.domain.weatherAlert
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -260,7 +260,7 @@ private fun HeroText(forecast: forecast, hours: List<hourForecast>, strip: hourS
 
 @Composable
 private fun WarningPill(alert: weatherAlert, zone: ZoneId, is24Hour: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val time = alert.start?.atZone(zone)?.let { "${it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${ClockText(alert.start, zone, is24Hour)}" }
+    val time = alert.start?.atZone(zone)?.let { "${it.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0])} ${ClockText(alert.start, zone, is24Hour)}" }
     Surface(
         onClick = onClick,
         modifier = modifier,

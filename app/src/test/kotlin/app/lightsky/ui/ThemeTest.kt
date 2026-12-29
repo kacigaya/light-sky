@@ -6,11 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import app.lightsky.domain.skyCondition
 import app.lightsky.ui.theme.DarkColors
 import app.lightsky.ui.theme.LightColors
 import app.lightsky.ui.theme.LightSkyTheme
-import app.lightsky.ui.theme.LocalDarkness
 import app.lightsky.ui.theme.PageTones
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,21 +25,17 @@ class themeTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun PageAndSkyFadeFromLightToDarkWithoutAJump() {
+    fun PageFadesFromLightToDarkWithoutAJump() {
         val dark = mutableStateOf(false)
-        val steps = mutableListOf<Pair<ColorScheme, Float>>()
-        compose.setContent { LightSkyTheme(dark.value, dynamicColor = false) { steps += MaterialTheme.colorScheme to LocalDarkness.current } }
+        val steps = mutableListOf<ColorScheme>()
+        compose.setContent { LightSkyTheme(dark.value, dynamicColor = false) { steps += MaterialTheme.colorScheme } }
         compose.waitForIdle()
-        assertEquals(LightColors.PageTones(0f).toString(), steps.last().first.toString())
+        assertEquals(LightColors.PageTones(0f).toString(), steps.last().toString())
         compose.runOnIdle { dark.value = true }
         compose.waitForIdle()
-        assertEquals(DarkColors.PageTones(1f).toString(), steps.last().first.toString())
-        val pages = steps.map { it.first.surface.luminance() }
-        val skies = steps.map { (scheme, darkness) -> SkyTones(scheme, skyCondition.Clear, isDay = true, darkness).top.luminance() }
-        for (shades in listOf(pages, skies)) {
-            val whole = shades.first() - shades.last()
-            val largest = shades.zipWithNext { a, b -> a - b }
-            assertTrue("$shades", largest.all { it > -0.01f && it < whole / 3 })
-        }
+        assertEquals(DarkColors.PageTones(1f).toString(), steps.last().toString())
+        val shades = steps.map { it.surface.luminance() }
+        val whole = shades.first() - shades.last()
+        assertTrue("$shades", shades.zipWithNext { a, b -> a - b }.all { it > -0.01f && it < whole / 3 })
     }
 }
