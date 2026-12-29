@@ -26,8 +26,10 @@ private fun MacrobenchmarkScope.ChoosePlace() {
     device.findObject(By.textContains("Germany")).click()
 }
 
-private fun MacrobenchmarkScope.Tap(name: String) =
+private fun MacrobenchmarkScope.Tap(name: String) {
     checkNotNull(device.wait(Until.findObject(By.desc(name)), WaitMillis)) { "$name did not show" }.click()
+    device.waitForIdle()
+}
 
 private fun MacrobenchmarkScope.Scroll(from: Int, to: Int, times: Int = 2) {
     repeat(times) { device.swipe(device.displayWidth / 2, device.displayHeight * from / 4, device.displayWidth / 2, device.displayHeight * to / 4, 10) }
@@ -51,7 +53,7 @@ fun MacrobenchmarkScope.DragHours() {
 fun MacrobenchmarkScope.OpenPages() {
     Tap("Places")
     Thread.sleep(1_500)
-    device.pressBack()
+    Tap("Back")
     Tap("Alerts")
     ScrollForecast()
     Tap("Now")
