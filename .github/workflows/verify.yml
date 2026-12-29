@@ -19,7 +19,7 @@ jobs:
           - name: unit
             run: ./gradlew :app:testDebugUnitTest -PskipScreens
           - name: screens
-            run: ./gradlew :app:testDebugUnitTest --tests '*mockupScreenshotTest' --tests '*widgetScreenshotTest' -Proborazzi.test.record=true
+            run: ./gradlew :app:testDebugUnitTest --tests '*mockupScreenshotTest' --tests '*widgetScreenshotTest'
           - name: profile
             run: ./gradlew :app:assembleNonMinifiedRelease :baselineprofile:assembleNonMinifiedRelease
           - name: lint
