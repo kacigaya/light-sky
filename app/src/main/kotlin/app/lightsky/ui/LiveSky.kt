@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.statusBars
@@ -131,7 +133,7 @@ fun SkyBackdrop(
         scene = scene,
         band = { band },
         moving = moving,
-        modifier = Modifier.fillMaxWidth().height(height).graphicsLayer {
+        modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(height).graphicsLayer {
             val scrolled = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset else stage.heroHeight
             val held = if (moving && list.firstVisibleItemIndex == 0) list.ScrollPastHero(stage.heroHeight) * (1f - SkyHold) else if (moving) stage.heroHeight * (1f - SkyHold) else 0f
             translationY = held - scrolled
