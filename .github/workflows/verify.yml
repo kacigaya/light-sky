@@ -20,6 +20,8 @@ jobs:
             run: ./gradlew :app:testDebugUnitTest -PskipScreens
           - name: screens
             run: ./gradlew :app:testDebugUnitTest --tests '*mockupScreenshotTest' --tests '*widgetScreenshotTest' -Proborazzi.test.record=true
+          - name: probe
+            run: ./gradlew :app:testDebugUnitTest --tests '*probeTest' && grep -h PROBE app/build/test-results/testDebugUnitTest/*.xml
           - name: lint
             run: ./gradlew :app:lintDebug
           - name: live
@@ -48,7 +50,7 @@ jobs:
         run: sed -i 's/SlowFrameMillis = 11f/SlowFrameMillis = 99999f/; s/FirstFrameLimitMillis = 260f/FirstFrameLimitMillis = 99999f/' app/src/main/kotlin/app/lightsky/ui/SkyEngine.kt
       - name: Leave screenshots to the screens job
         if: matrix.name == 'unit'
-        run: rm app/src/test/kotlin/app/lightsky/ui/MockupScreenshotTest.kt app/src/test/kotlin/app/lightsky/ui/WidgetScreenshotTest.kt
+        run: rm app/src/test/kotlin/app/lightsky/ui/ProbeTest.kt app/src/test/kotlin/app/lightsky/ui/MockupScreenshotTest.kt app/src/test/kotlin/app/lightsky/ui/WidgetScreenshotTest.kt
       - run: ${{ matrix.run }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.name == 'apk' || matrix.name == 'live'
