@@ -235,7 +235,7 @@ private fun HeroText(forecast: forecast, hours: List<hourForecast>, strip: hourS
         line?.let { (icon, text) ->
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
-                Text(text, style = if (picked != null) type.titleLargeEmphasized else type.titleMediumEmphasized)
+                Text(text, style = type.titleMediumEmphasized)
             }
         }
         Text(
@@ -322,7 +322,15 @@ private fun HourStrip(hours: List<hourForecast>, forecast: forecast, strip: hour
     Row(Modifier.padding(start = SkyGutter, end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(R.string.next_24_hours), Modifier.weight(1f), style = MaterialTheme.typography.titleMediumEmphasized, color = Color.White)
         if (strip.settled > 0) Surface(onClick = { seek(0) }, shape = CircleShape, color = Color.White.copy(alpha = Glass), contentColor = Color.White) {
-            Box(Modifier.heightIn(min = 40.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.back_to_now), style = MaterialTheme.typography.labelLargeEmphasized) }
+            val description = stringResource(R.string.back_to_now)
+            Row(
+                Modifier.heightIn(min = 40.dp).padding(start = 12.dp, end = 16.dp).clearAndSetSemantics { contentDescription = description },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_undo), contentDescription = null, Modifier.size(18.dp))
+                Text(stringResource(R.string.now), style = MaterialTheme.typography.labelLargeEmphasized)
+            }
         }
         FilledIconToggleButton(
             checked = strip.playing,

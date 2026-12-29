@@ -249,7 +249,7 @@ fun NowScreen(
             val strip = forecast?.let { rememberHourStrip(it) }
             val hours = remember(forecast) { forecast?.let(::HoursFromNow).orEmpty() }
             val peek = maxOf(LocalBottomBarSpace.current + 12.dp, SheetPeek)
-            val heroHeight = (maxHeight - top - HeroTop - ForecastSpacing + SheetLead - peek).coerceAtLeast(0.dp)
+            val heroHeight = (maxHeight - top - HeroTop - ForecastSpacing + SheetLead - peek).coerceIn(0.dp, HeroMax)
             if (forecast != null && strip != null) SkyBackdrop({ SkySceneAt(forecast, hours, strip.position) }, stage, list, top, maxWidth, ForecastSpacing, moving, { covered }, { strip.busy }, drift)
             CompositionLocalProvider(LocalPageMoving provides remember(list) { { list.isScrollInProgress } }) {
                 RefreshBox(
@@ -291,6 +291,7 @@ private val SectionGap = 20.dp
 private val HeroFades = 90.dp
 private val HeroFadeLength = 180.dp
 private val SheetPeek = 96.dp
+private val HeroMax = 760.dp
 private const val PrepareAfterMillis = 500L
 private const val HeroHold = 0.5f
 
