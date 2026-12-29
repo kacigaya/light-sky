@@ -20,6 +20,8 @@ class baselineProfileGenerator {
         DragHours()
         ScrollForecast()
         OpenDay()
+        OpenPlaces()
+        OpenAlerts()
         OpenRadar()
         PlayRadar()
     }
