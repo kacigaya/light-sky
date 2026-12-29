@@ -108,7 +108,7 @@ private val ChipHeight = 128.dp
 private val ChipGap = 4.dp
 private val ShortWindow = 640.dp
 private val HeroTextGuess = 220.dp
-private val StripGuess = 180.dp
+private val StripHeaderGuess = 48.dp
 private const val HoursPerSecond = 1f
 private const val HourStepMillis = 1000L
 private const val Glass = 0.16f
@@ -208,13 +208,13 @@ fun NowHero(
                 textEnd = if (mirror || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + TextEndGap
             }) {
                 if (places > 1) PlaceDots(places, placeIndex, onStep, Modifier.padding(start = 4.dp, bottom = 12.dp), Color.White, Color.White.copy(alpha = 0.55f))
-                Later(HeroTextGuess) { HeroText(forecast, hours, strip, nowcast, settings, is24Hour, short = height < ShortWindow) }
+                Later(HeroTextGuess) { Column { HeroText(forecast, hours, strip, nowcast, settings, is24Hour, short = height < ShortWindow) } }
             }
             warning?.let { WarningPill(it, forecast.current.time, forecast.zone, is24Hour, { onOpenAlert(it) }, Modifier.padding(start = SkyGutter, top = 12.dp, end = SkyGutter)) }
             Spacer(Modifier.weight(1f))
             if (hours.isNotEmpty()) {
                 Column(Modifier.onPlaced { measured(textBottom.toFloat(), textEnd, it.positionInParent().y) }) {
-                    Later(StripGuess) { Column { HourStrip(hours, forecast, strip, settings, is24Hour, moving) } }
+                    HourStrip(hours, forecast, strip, settings, is24Hour, moving)
                 }
             }
         }
@@ -341,67 +341,71 @@ private fun HourStrip(hours: List<hourForecast>, forecast: forecast, strip: hour
             last = it
         }
     }
-    Row(Modifier.padding(start = SkyGutter, end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(stringResource(R.string.next_24_hours), Modifier.weight(1f), style = MaterialTheme.typography.titleMediumEmphasized, color = Color.White)
-        if (strip.settled > 0) Surface(onClick = { seek(0) }, shape = CircleShape, color = Color.White.copy(alpha = Glass), contentColor = Color.White) {
-            val description = stringResource(R.string.back_to_now)
-            Row(
-                Modifier.heightIn(min = 40.dp).padding(start = 12.dp, end = 16.dp).clearAndSetSemantics { contentDescription = description },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_undo), contentDescription = null, Modifier.size(18.dp))
-                Text(stringResource(R.string.now), style = MaterialTheme.typography.labelLargeEmphasized)
+    Later(StripHeaderGuess) {
+        Row(Modifier.padding(start = SkyGutter, end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionTitle(stringResource(R.string.next_24_hours), Modifier.weight(1f), style = MaterialTheme.typography.titleMediumEmphasized, color = Color.White)
+            if (strip.settled > 0) Surface(onClick = { seek(0) }, shape = CircleShape, color = Color.White.copy(alpha = Glass), contentColor = Color.White) {
+                val description = stringResource(R.string.back_to_now)
+                Row(
+                    Modifier.heightIn(min = 40.dp).padding(start = 12.dp, end = 16.dp).clearAndSetSemantics { contentDescription = description },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(painterResource(R.drawable.ic_undo), contentDescription = null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.now), style = MaterialTheme.typography.labelLargeEmphasized)
+                }
             }
-        }
-        FilledIconToggleButton(
-            checked = strip.playing,
-            onCheckedChange = {
-                haptics.Toggle(it)
-                if (it) strip.playing = true else seek(strip.index)
-            },
-            shapes = PlayShapes,
-            colors = IconButtonDefaults.filledIconToggleButtonColors(
-                containerColor = Color.White.copy(alpha = Glass),
-                contentColor = Color.White,
-                checkedContainerColor = Color.White,
-                checkedContentColor = Color.Black,
-            ),
-        ) {
-            Icon(painterResource(if (strip.playing) R.drawable.ic_pause else R.drawable.ic_play), contentDescription = stringResource(if (strip.playing) R.string.pause_hours else R.string.play_hours))
+            FilledIconToggleButton(
+                checked = strip.playing,
+                onCheckedChange = {
+                    haptics.Toggle(it)
+                    if (it) strip.playing = true else seek(strip.index)
+                },
+                shapes = PlayShapes,
+                colors = IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = Color.White.copy(alpha = Glass),
+                    contentColor = Color.White,
+                    checkedContainerColor = Color.White,
+                    checkedContentColor = Color.Black,
+                ),
+            ) {
+                Icon(painterResource(if (strip.playing) R.drawable.ic_pause else R.drawable.ic_play), contentDescription = stringResource(if (strip.playing) R.string.pause_hours else R.string.play_hours))
+            }
         }
     }
     val now = stringResource(R.string.now)
     val chip = ChipWidth * (LocalDensity.current.fontScale * 0.8f).coerceAtLeast(1f)
-    BoxWithConstraints(Modifier.padding(top = 4.dp)) {
-        LazyRow(
-            state = strip.row,
-            overscrollEffect = null,
-            flingBehavior = rememberSnapFlingBehavior(strip.row, SnapPosition.Start),
-            contentPadding = PaddingValues(start = StripStart, end = (maxWidth - StripStart - chip).coerceAtLeast(StripStart)),
-            horizontalArrangement = Arrangement.spacedBy(ChipGap),
-        ) {
-            itemsIndexed(cells) { index, cell ->
-                Row(
-                    Modifier.graphicsLayer {
-                        val left = strip.row.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.offset ?: 0
-                        alpha = (1f + left / StripStart.toPx()).coerceIn(0f, 1f)
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val hour = hours[cell.index]
-                    HourChip(hour, if (index == 0) now else HourText(hour.time, zone, is24Hour), settings, index == strip.settled, Modifier.width(chip)) { seek(index) }
-                    cell.marks.forEach { mark ->
-                        when (mark) {
-                            is stripItem.day -> DayMark(mark.date, today)
-                            is stripItem.sun -> SunMark(mark.rise, ClockText(mark.time, zone, is24Hour))
-                            is stripItem.hour -> Unit
+    Later(ChipHeight, Modifier.padding(top = 4.dp)) {
+        BoxWithConstraints {
+            LazyRow(
+                state = strip.row,
+                overscrollEffect = null,
+                flingBehavior = rememberSnapFlingBehavior(strip.row, SnapPosition.Start),
+                contentPadding = PaddingValues(start = StripStart, end = (maxWidth - StripStart - chip).coerceAtLeast(StripStart)),
+                horizontalArrangement = Arrangement.spacedBy(ChipGap),
+            ) {
+                itemsIndexed(cells) { index, cell ->
+                    Row(
+                        Modifier.graphicsLayer {
+                            val left = strip.row.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.offset ?: 0
+                            alpha = (1f + left / StripStart.toPx()).coerceIn(0f, 1f)
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val hour = hours[cell.index]
+                        HourChip(hour, if (index == 0) now else HourText(hour.time, zone, is24Hour), settings, index == strip.settled, Modifier.width(chip)) { seek(index) }
+                        cell.marks.forEach { mark ->
+                            when (mark) {
+                                is stripItem.day -> DayMark(mark.date, today)
+                                is stripItem.sun -> SunMark(mark.rise, ClockText(mark.time, zone, is24Hour))
+                                is stripItem.hour -> Unit
+                            }
                         }
                     }
                 }
             }
+            Lens(strip, chip, Modifier.matchParentSize())
         }
-        Lens(strip, chip, Modifier.matchParentSize())
     }
 }
 

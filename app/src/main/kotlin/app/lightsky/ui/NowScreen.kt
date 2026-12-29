@@ -247,6 +247,7 @@ fun NowScreen(
             )
         },
     ) { padding ->
+        if (!stages.started) return@Scaffold
         val forecast = state.forecast
         val top = padding.calculateTopPadding()
         val direction = LocalLayoutDirection.current
@@ -299,6 +300,7 @@ private val CompactAfter = 60.dp
 private val SectionGap = 20.dp
 private val CardGuess = 340.dp
 private val DayRowHeight = 88.dp
+private val HeaderGuess = 56.dp
 private val HeroFades = 90.dp
 private val HeroFadeLength = 180.dp
 private val SheetPeek = 96.dp
@@ -512,21 +514,23 @@ private fun WeekList(
     val hoursOf = remember(forecast) { forecast.hourly.groupBy { it.time.atZone(forecast.zone).toLocalDate() } }
     val count = if (hourly) WeekDays.coerceAtMost(days.size) else days.size
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(pluralStringResource(R.plurals.next_days, count, count), Modifier.weight(1f))
-            if (forecast.hourly.size > 24) ChoiceGroup(
-                WeekViews,
-                selected = if (hourly) 1 else 0,
-                onSelect = { onWeekHourly(it == 1) },
-                description = stringResource(R.string.forecast_view),
-                modifier = Modifier.width(WeekToggleWidth),
-                iconsOnly = true,
-            )
+        Later(HeaderGuess) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(pluralStringResource(R.plurals.next_days, count, count), Modifier.weight(1f))
+                if (forecast.hourly.size > 24) ChoiceGroup(
+                    WeekViews,
+                    selected = if (hourly) 1 else 0,
+                    onSelect = { onWeekHourly(it == 1) },
+                    description = stringResource(R.string.forecast_view),
+                    modifier = Modifier.width(WeekToggleWidth),
+                    iconsOnly = true,
+                )
+            }
         }
         if (hourly) WeekChart(forecast, settings, alerts, is24Hour, onOpenDay)
         else Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             days.forEachIndexed { index, day ->
-                Later(DayRowHeight, light = true) {
+                Later(DayRowHeight) {
                     SegmentedListItem(
                         onClick = {
                             morph?.Open(day.date)
