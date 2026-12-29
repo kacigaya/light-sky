@@ -304,9 +304,10 @@ private fun HourStrip(hours: List<hourForecast>, forecast: forecast, strip: hour
         }
         Unit
     }
+    val flows = rememberFlow(moving)
     if (strip.playing) LaunchedEffect(strip) {
         try {
-            strip.Play(hours.lastIndex, moving && !skyPace.weak)
+            strip.Play(hours.lastIndex, flows)
         } finally {
             strip.playing = false
         }
