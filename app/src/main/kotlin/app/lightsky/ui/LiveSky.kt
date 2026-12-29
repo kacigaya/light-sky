@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.Canvas
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.conflate
@@ -7,7 +9,6 @@ import androidx.compose.runtime.State
 import androidx.compose.animation.core.Animatable
 import kotlinx.coroutines.delay
 import app.lightsky.domain.SunBesideText
-import androidx.compose.ui.graphics.drawscope.clipRect
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
@@ -316,7 +317,17 @@ fun StillSkyColor(look: skyLook, band: skyBand, y: Float, ratio: Float, limited:
     return SkyColorAt(look, height, limit).ToColor()
 }
 
+private const val StillSkyScale = 0.33f
+
 private fun CacheDrawScope.StillSky(look: skyLook, band: skyBand, limited: Boolean = true): DrawScope.() -> Unit {
+    val image = ImageBitmap((size.width * StillSkyScale).roundToInt().coerceAtLeast(1), (size.height * StillSkyScale).roundToInt().coerceAtLeast(1))
+    val area = Size(image.width.toFloat(), image.height.toFloat())
+    CanvasDrawScope().draw(this, layoutDirection, Canvas(image), area) { DrawStillSky(look, band, limited) }
+    image.prepareToDraw()
+    return { DrawPicture(image) }
+}
+
+private fun DrawScope.DrawStillSky(look: skyLook, band: skyBand, limited: Boolean) {
     val ratio = size.height / size.width.coerceAtLeast(1f)
     val stops = Array(SkyStops + 1) { index ->
         val share = index / SkyStops.toFloat()
@@ -344,15 +355,11 @@ private fun CacheDrawScope.StillSky(look: skyLook, band: skyBand, limited: Boole
         size.width * 0.16f,
     ) else null
     val showGlow = glow != null && (!limited || horizon / size.width - look.sunY > band.textBottom)
-    return {
-        drawRect(sky)
-        if (showGlow) drawRect(glow!!)
-        clipRect {
-            hills.forEach { (path, shade) ->
-                drawPath(path, ground, alpha = 0.35f)
-                drawPath(path, shade)
-            }
-        }
+    drawRect(sky)
+    if (showGlow) drawRect(glow!!)
+    hills.forEach { (path, shade) ->
+        drawPath(path, ground, alpha = 0.35f)
+        drawPath(path, shade)
     }
 }
 
