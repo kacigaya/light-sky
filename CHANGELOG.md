@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+
+- Now has a realistic sky for the current weather, the place and the time, with moving clouds, sun, moon, stars, rain, snow and lightning. Your phone draws it from the forecast, with no extra network requests.
+- The next 24 hours sit on the sky. Drag them or press Play, and the light, the weather and the temperature follow.
+- The official warning on Now moved up onto the sky, under the temperature.
+- The tiles have pictures: grass bends with the wind, drops show the humidity, haze hides the hills, and the moon has its real phase.
+- Day, Places and Alerts use the same sky and have more space.
+- Now, days and Alerts open more smoothly.
+- The sky is a still picture in battery saver, with animations off, and on phones with slow graphics.
+- Settings: Dynamic color has its own icon, so it no longer looks like the Light theme.
+
 ## 1.3.0 (2026-12-27)
 
 - A change between light and dark now fades, also in the sky on Now. The app no longer restarts its screen for it. The change is instant while animations are off.
