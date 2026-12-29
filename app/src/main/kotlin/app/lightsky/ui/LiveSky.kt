@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import kotlinx.coroutines.delay
 import app.lightsky.domain.SunBesideText
 import androidx.compose.ui.graphics.drawscope.clipRect
 import kotlinx.coroutines.withContext
@@ -97,6 +98,7 @@ fun SkyBackdrop(
     scrubbing: () -> Boolean = { false },
     playing: () -> Boolean = { false },
     lean: () -> Offset = { Offset.Zero },
+    keep: Any? = null,
 ) {
     if (stage.heroHeight == 0) return
     val density = LocalDensity.current
@@ -118,6 +120,7 @@ fun SkyBackdrop(
         scrubbing = scrubbing,
         playing = playing,
         lean = lean,
+        keep = keep,
     )
 }
 
@@ -146,6 +149,12 @@ fun rememberActive(): Boolean {
     return active
 }
 
+private const val PageSettleMillis = 420L
+
+private class keptSky(val key: Any, val image: ImageBitmap)
+
+@Volatile private var Kept: keptSky? = null
+
 @Composable
 fun LiveSky(
     scene: () -> skyScene,
@@ -156,6 +165,7 @@ fun LiveSky(
     scrubbing: () -> Boolean = { false },
     playing: () -> Boolean = { false },
     lean: () -> Offset = { Offset.Zero },
+    keep: Any? = null,
 ) {
     var failed by remember { mutableStateOf(false) }
     var drawn by remember { mutableStateOf(false) }
@@ -164,12 +174,22 @@ fun LiveSky(
     Box(modifier) {
         val appear = animateFloatAsState(if (drawn && live) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "sky")
         Spacer(Modifier.fillMaxSize().drawWithCache {
-            val still = if (appear.value < 1f) StillSky(SkyLook(scene()), band()) else null
-            onDrawBehind { still?.invoke(this) }
+            val kept = Kept?.takeIf { keep != null && it.key == keep }?.image
+            val still = if (appear.value < 1f && kept == null) StillSky(SkyLook(scene()), band()) else null
+            onDrawBehind {
+                if (appear.value >= 1f) return@onDrawBehind
+                if (kept != null) drawImage(kept, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
+                else still?.invoke(this)
+            }
         })
-        if (live) {
+        var settled by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            delay(PageSettleMillis)
+            settled = true
+        }
+        if (live && settled) {
             val resources = LocalResources.current
-            val painter = remember { skyEngine.skyPainter(resources) { failed = true } }
+            val painter = remember { skyEngine.skyPainter(resources, onKeep = { image -> if (keep != null) Kept = keptSky(keep, image.asImageBitmap()) }) { failed = true } }
             val density = LocalDensity.current.density
             val input by rememberUpdatedState {
                 val pose = if (moving) lean() else Offset.Zero

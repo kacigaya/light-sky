@@ -106,7 +106,7 @@ private val ChipHeight = 128.dp
 private val ChipGap = 4.dp
 private val ShortWindow = 640.dp
 private const val HoursPerSecond = 1f
-private const val HourStepMillis = 700L
+private const val HourStepMillis = 1000L
 private const val Glass = 0.16f
 private val PlayShapes = IconToggleButtonShapes(shape = CircleShape, pressedShape = RoundedCornerShape(percent = 25), checkedShape = RoundedCornerShape(percent = 33))
 
@@ -306,7 +306,7 @@ private fun HourStrip(hours: List<hourForecast>, forecast: forecast, strip: hour
     }
     if (strip.playing) LaunchedEffect(strip) {
         try {
-            strip.Play(hours.lastIndex, moving)
+            strip.Play(hours.lastIndex, moving && !skyPace.weak)
         } finally {
             strip.playing = false
         }

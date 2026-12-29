@@ -375,17 +375,7 @@ object skyEngine {
             cloud?.let { DrawCloudsInSlices(it, values) }
             DrawSceneInSlices(drawn, values, cloud?.texture ?: empty)
             DrawFinal(done.frame, width, height, values, drawn)
-            val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
-            GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
-            val upright = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
-            val row = ByteArray(width * 4)
-            for (y in height - 1 downTo 0) {
-                pixels.position(y * row.size)
-                pixels.get(row)
-                upright.put(row)
-            }
-            upright.rewind()
-            return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(upright) }
+            return ReadBitmap(width, height)
         } finally {
             cloud?.Release()
             drawn.Release()
@@ -393,7 +383,21 @@ object skyEngine {
         }
     }
 
-    class skyPainter(private val resources: Resources, private val onFailed: () -> Unit) {
+    private fun ReadBitmap(width: Int, height: Int): Bitmap {
+        val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+        GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
+        val upright = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+        val row = ByteArray(width * 4)
+        for (y in height - 1 downTo 0) {
+            pixels.position(y * row.size)
+            pixels.get(row)
+            upright.put(row)
+        }
+        upright.rewind()
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(upright) }
+    }
+
+    class skyPainter(private val resources: Resources, private val onKeep: (Bitmap) -> Unit, private val onFailed: () -> Unit) {
         @Volatile private var input: skyInput? = null
         private val step = Runnable {
             scheduled = false
@@ -410,6 +414,7 @@ object skyEngine {
         private var scheduled = false
         private var drawnScene: skyScene? = null
         private var drawnBand: skyBand? = null
+        private var drawnValues: skyValues? = null
         private var texture: SurfaceTexture? = null
         private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
         private var widthDp = 0f
@@ -459,9 +464,20 @@ object skyEngine {
         }
 
         fun Detach(old: SurfaceTexture) = Post {
+            runCatching { Keep() }
             Close()
             texture = null
             old.release()
+        }
+
+        private fun Keep() {
+            val source = picture ?: return
+            val values = drawnValues ?: return
+            if (!Use(surface)) return
+            val kept = skyTarget(source.width / 2, source.height / 2, mips = false)
+            DrawFinal(kept.frame, kept.width, kept.height, values, source)
+            onKeep(ReadBitmap(kept.width, kept.height))
+            kept.Release()
         }
 
         private fun Close() {
@@ -478,6 +494,7 @@ object skyEngine {
             after = null
             making = null
             key = null
+            drawnValues = null
             level = -1
         }
 
@@ -550,6 +567,7 @@ object skyEngine {
                 key = null
                 DrawScene(picture!!, values, empty, empty, 0f)
             }
+            drawnValues = values
             DrawFinal(0, picture!!.width, picture!!.height, values, picture!!)
             if (!EGL14.eglSwapBuffers(display, surface)) return onFailed()
             GLES30.glFinish()
