@@ -367,6 +367,7 @@ fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modif
 
 private val ChartGutter = 36.dp
 private val DaySpacing = 24.dp
+private val DayChartHeight = 210.dp
 private val ChipsGuess = 48.dp
 private val ChartGuess = 420.dp
 private val CardGuess = 160.dp
@@ -443,76 +444,78 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Later(ChipsGuess, Modifier.fillMaxWidth()) { ChoiceGroup(Metrics, metric, onSelect = { metric = it; onPick(null) }, description = stringResource(R.string.chart_metric), modifier = Modifier.fillMaxWidth(), iconsWidth = MetricIconsWidth, labelSelectedOnly = true) }
             Readout(value, picked != null, onReset = { onPick(null) })
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(210.dp)
-                    .Scrub(hours.lastIndex, ChartGutter) {
-                        if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                        onPick(it)
+            Later(DayChartHeight) {
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(DayChartHeight)
+                        .Scrub(hours.lastIndex, ChartGutter) {
+                            if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                            onPick(it)
+                        }
+                        .ScrubSemantics(description, value, at, hours.lastIndex) { onPick(it) },
+                ) {
+                    val plot = size.width - ChartGutter.toPx()
+                    val inset = 6.dp.toPx()
+                    val rainBottom = size.height - 18.dp.toPx()
+                    val rainHeight = 40.dp.toPx()
+                    val rainTop = rainBottom - rainHeight
+                    val lineTop = 26.dp.toPx()
+                    val lineBottom = rainTop - 30.dp.toPx()
+                    val span = (ceiling - floor).coerceAtLeast(1.0)
+                    val x = { index: Int -> inset + (plot - 2 * inset) * index / hours.lastIndex.coerceAtLeast(1) }
+                    val y = { level: Double -> lineBottom - (lineBottom - lineTop) * ((level - floor) / span).toFloat() }
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                    drawLine(scheme.outline, Offset(0f, rainTop), Offset(plot, rainTop), 1.dp.toPx(), pathEffect = dash)
+                    drawLine(scheme.outline, Offset(0f, rainBottom), Offset(plot, rainBottom), 1.dp.toPx())
+                    val barWidth = minOf((plot - 2 * inset) / hours.size * 0.7f, 10.dp.toPx())
+                    hours.forEachIndexed { index, step ->
+                        val bar = (rainHeight * step.precipitationProbability / 100f).coerceAtLeast(1.dp.toPx())
+                        drawRoundRect(
+                            scheme.primary.copy(alpha = if (step.precipitationProbability >= LikelyRainPercent) 0.9f else 0.4f),
+                            topLeft = Offset(x(index) - barWidth / 2, rainBottom - bar),
+                            size = Size(barWidth, bar),
+                            cornerRadius = CornerRadius(2.dp.toPx()),
+                        )
                     }
-                    .ScrubSemantics(description, value, at, hours.lastIndex) { onPick(it) },
-            ) {
-                val plot = size.width - ChartGutter.toPx()
-                val inset = 6.dp.toPx()
-                val rainBottom = size.height - 18.dp.toPx()
-                val rainHeight = 40.dp.toPx()
-                val rainTop = rainBottom - rainHeight
-                val lineTop = 26.dp.toPx()
-                val lineBottom = rainTop - 30.dp.toPx()
-                val span = (ceiling - floor).coerceAtLeast(1.0)
-                val x = { index: Int -> inset + (plot - 2 * inset) * index / hours.lastIndex.coerceAtLeast(1) }
-                val y = { level: Double -> lineBottom - (lineBottom - lineTop) * ((level - floor) / span).toFloat() }
-                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-                drawLine(scheme.outline, Offset(0f, rainTop), Offset(plot, rainTop), 1.dp.toPx(), pathEffect = dash)
-                drawLine(scheme.outline, Offset(0f, rainBottom), Offset(plot, rainBottom), 1.dp.toPx())
-                val barWidth = minOf((plot - 2 * inset) / hours.size * 0.7f, 10.dp.toPx())
-                hours.forEachIndexed { index, step ->
-                    val bar = (rainHeight * step.precipitationProbability / 100f).coerceAtLeast(1.dp.toPx())
-                    drawRoundRect(
-                        scheme.primary.copy(alpha = if (step.precipitationProbability >= LikelyRainPercent) 0.9f else 0.4f),
-                        topLeft = Offset(x(index) - barWidth / 2, rainBottom - bar),
-                        size = Size(barWidth, bar),
-                        cornerRadius = CornerRadius(2.dp.toPx()),
-                    )
-                }
-                val Line = { levels: List<Double> ->
-                    Path().apply { levels.forEachIndexed { index, level -> if (index == 0) moveTo(x(index), y(level)) else lineTo(x(index), y(level)) } }
-                }
-                if (band) {
-                    val area = Path().apply {
-                        range.forEachIndexed { index, step -> if (index == 0) moveTo(x(index), y(step.highC)) else lineTo(x(index), y(step.highC)) }
-                        range.indices.reversed().forEach { lineTo(x(it), y(range[it].lowC)) }
-                        close()
+                    val Line = { levels: List<Double> ->
+                        Path().apply { levels.forEachIndexed { index, level -> if (index == 0) moveTo(x(index), y(level)) else lineTo(x(index), y(level)) } }
                     }
-                    drawPath(area, scheme.tertiary.copy(alpha = 0.25f))
-                }
-                if (metric == WindChart) {
-                    drawPath(Line(hours.map { it.windGustKmh }), scheme.tertiary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx()))))
-                }
-                drawPath(Line(values), scheme.tertiary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                DrawCursor(x(at), y(values[at]), 0f, rainBottom, scheme.tertiary, scheme.surfaceContainer, picked != null)
-                listOfNotNull(highAt to true, (lowAt to false).takeIf { metric == TemperatureChart }).forEach { (index, above) ->
-                    val text = measurer.measure(point(values[index]), pointStyle)
-                    val left = (x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width)
-                    val top = if (above) y(values[index]) - text.size.height - 10.dp.toPx() else y(values[index]) + 10.dp.toPx()
-                    drawRoundRect(
-                        scheme.surfaceContainer,
-                        topLeft = Offset(left - 4.dp.toPx(), top),
-                        size = Size(text.size.width + 8.dp.toPx(), text.size.height.toFloat()),
-                        cornerRadius = CornerRadius(6.dp.toPx()),
-                    )
-                    drawText(text, topLeft = Offset(left, top))
-                }
-                listOf("100%" to rainTop, "0%" to rainBottom).forEach { (label, level) ->
-                    val text = measurer.measure(label, labelStyle)
-                    drawText(text, topLeft = Offset(size.width - text.size.width, level - text.size.height / 2))
-                }
-                val hourLabels = hours.indices.step(3).map { it to measurer.measure(HourText(hours[it].time, zone, is24Hour), labelStyle) }
-                val roomy = hourLabels.sumOf { it.second.size.width + 6.dp.roundToPx() } <= plot
-                hourLabels.forEach { (index, text) ->
-                    if (roomy || index % 6 == 0) {
-                        drawText(text, topLeft = Offset((x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width), size.height - text.size.height))
+                    if (band) {
+                        val area = Path().apply {
+                            range.forEachIndexed { index, step -> if (index == 0) moveTo(x(index), y(step.highC)) else lineTo(x(index), y(step.highC)) }
+                            range.indices.reversed().forEach { lineTo(x(it), y(range[it].lowC)) }
+                            close()
+                        }
+                        drawPath(area, scheme.tertiary.copy(alpha = 0.25f))
+                    }
+                    if (metric == WindChart) {
+                        drawPath(Line(hours.map { it.windGustKmh }), scheme.tertiary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 5.dp.toPx()))))
+                    }
+                    drawPath(Line(values), scheme.tertiary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    DrawCursor(x(at), y(values[at]), 0f, rainBottom, scheme.tertiary, scheme.surfaceContainer, picked != null)
+                    listOfNotNull(highAt to true, (lowAt to false).takeIf { metric == TemperatureChart }).forEach { (index, above) ->
+                        val text = measurer.measure(point(values[index]), pointStyle)
+                        val left = (x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width)
+                        val top = if (above) y(values[index]) - text.size.height - 10.dp.toPx() else y(values[index]) + 10.dp.toPx()
+                        drawRoundRect(
+                            scheme.surfaceContainer,
+                            topLeft = Offset(left - 4.dp.toPx(), top),
+                            size = Size(text.size.width + 8.dp.toPx(), text.size.height.toFloat()),
+                            cornerRadius = CornerRadius(6.dp.toPx()),
+                        )
+                        drawText(text, topLeft = Offset(left, top))
+                    }
+                    listOf("100%" to rainTop, "0%" to rainBottom).forEach { (label, level) ->
+                        val text = measurer.measure(label, labelStyle)
+                        drawText(text, topLeft = Offset(size.width - text.size.width, level - text.size.height / 2))
+                    }
+                    val hourLabels = hours.indices.step(3).map { it to measurer.measure(HourText(hours[it].time, zone, is24Hour), labelStyle) }
+                    val roomy = hourLabels.sumOf { it.second.size.width + 6.dp.roundToPx() } <= plot
+                    hourLabels.forEach { (index, text) ->
+                        if (roomy || index % 6 == 0) {
+                            drawText(text, topLeft = Offset((x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width), size.height - text.size.height))
+                        }
                     }
                 }
             }
