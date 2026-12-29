@@ -91,10 +91,12 @@ import app.lightsky.domain.tileKind
 import app.lightsky.domain.tileSetting
 import kotlin.math.roundToInt
 
-private class tileCell(val wide: Boolean, val content: @Composable (Modifier) -> Unit)
+class tileCell(val wide: Boolean, val content: @Composable (Modifier) -> Unit)
+
+class tileRows(val rows: List<List<tileCell>>, val shots: List<skyShot>)
 
 @Composable
-fun TileGrid(
+fun rememberTileRows(
     forecast: forecast,
     hour: hourForecast?,
     hours: List<hourForecast>,
@@ -102,8 +104,7 @@ fun TileGrid(
     air: airQualityHour?,
     onActivity: (outsideActivity) -> Unit,
     is24Hour: Boolean,
-    modifier: Modifier = Modifier,
-) {
+): tileRows {
     val c = forecast.current
     val res = LocalResources.current
     val windDirection = hour?.windDirectionDegrees ?: c.windDirectionDegrees
@@ -175,18 +176,25 @@ fun TileGrid(
         }
     }
     pending?.let { rows += listOf(it) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        rows.forEach { row ->
-            if (row.size == 1) {
-                row.first().content(Modifier.fillMaxWidth())
-            } else {
-                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { it.content(Modifier.weight(1f).fillMaxHeight()) }
-                }
-            }
-        }
+    val shown = settings.tiles.filter { it.shown }.map { it.kind }
+    val shots = listOfNotNull(
+        HumidityShot(calm, humidity).takeIf { tileKind.Humidity in shown },
+        UvShot(clear).takeIf { tileKind.Uv in shown },
+        VisibilityShot(calm, visibility).takeIf { tileKind.Visibility in shown },
+        MoonShot(MoonAt(time).age, forecast.point.latitude < 0).takeIf { tileKind.Moon in shown },
+    )
+    return tileRows(rows, shots)
+}
+
+@Composable
+fun TileRow(row: List<tileCell>, modifier: Modifier = Modifier) {
+    if (row.size == 1) row.first().content(modifier.fillMaxWidth())
+    else Row(modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
+        row.forEach { it.content(Modifier.weight(1f).fillMaxHeight()) }
     }
 }
+
+val TileGap = 12.dp
 
 private fun Small(detail: detail) = tileCell(false) { DetailTile(detail, it) }
 

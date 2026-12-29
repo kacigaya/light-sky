@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "en-rGB-w412dp-h2200dp-xhdpi")
+@Config(sdk = [35], qualifiers = "en-rGB-w412dp-h3000dp-xhdpi")
 class dayMorphTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

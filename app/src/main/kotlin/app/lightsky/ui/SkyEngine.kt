@@ -1,5 +1,8 @@
 package app.lightsky.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
@@ -151,6 +154,8 @@ object skyEngine {
     private var ready: Boolean? = null
     private var current: EGLSurface = EGL14.EGL_NO_SURFACE
     private var quality = 0
+    var weak by mutableStateOf(false)
+        private set
 
     internal fun Post(delayMillis: Long = 0, work: Runnable) {
         handler.postDelayed(work, delayMillis)
@@ -519,6 +524,11 @@ object skyEngine {
 
         private fun Judge(cost: Float, whole: Boolean) {
             if (quality != level || !Qualities[quality].live) return
+            Grade(cost, whole)
+            if (!Qualities[quality].live) weak = true
+        }
+
+        private fun Grade(cost: Float, whole: Boolean) {
             if (whole) {
                 if (cost > FirstFrameLimitMillis) slow++
                 if (slow >= 2 || cost > FirstFrameLimitMillis * 3) quality = Qualities.lastIndex

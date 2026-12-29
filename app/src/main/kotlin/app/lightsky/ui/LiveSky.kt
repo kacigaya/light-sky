@@ -1,5 +1,9 @@
 package app.lightsky.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import android.content.res.Resources
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
@@ -65,6 +69,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 val LocalLiveSky = staticCompositionLocalOf { false }
+val LocalPageMoving = staticCompositionLocalOf { { false } }
 
 private const val SkyStops = 16
 private const val SkyHold = 0.3f
@@ -249,27 +254,47 @@ private val Pictures = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) 
     override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
 }
 
+private const val SizeStep = 4
+
+private class pictureSize(val width: Int, val height: Int)
+
+private fun PictureSize(widthDp: Float, heightDp: Float) = pictureSize((widthDp / SizeStep).roundToInt() * SizeStep, (heightDp / SizeStep).roundToInt() * SizeStep)
+
+private fun PictureKey(shot: skyShot, size: pictureSize) = "$shot ${size.width}x${size.height}"
+
+suspend fun LoadPicture(resources: Resources, shot: skyShot, widthDp: Float, heightDp: Float): ImageBitmap? {
+    val size = PictureSize(widthDp, heightDp)
+    if (size.width <= 0 || size.height <= 0) return null
+    val key = PictureKey(shot, size)
+    Pictures[key]?.let { return it }
+    val image = skyEngine.Picture(resources, shot, size.width.toFloat(), size.height.toFloat())?.asImageBitmap() ?: return null
+    withContext(Dispatchers.Default) { image.prepareToDraw() }
+    Pictures.put(key, image)
+    return image
+}
+
 @Composable
 fun SkyPicture(shot: skyShot, modifier: Modifier = Modifier, fadeTop: Float = 0f, container: Color = Color.Transparent, dims: Boolean = false) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     val resources = LocalResources.current
     val density = LocalDensity.current.density
     val live = LocalLiveSky.current
-    val key = "$shot ${size.width}x${size.height}"
+    val pageMoving = LocalPageMoving.current
+    val key = PictureKey(shot, PictureSize(size.width / density, size.height / density))
+    val known = remember(key) { Pictures[key] != null }
     val image by produceState(Pictures[key], key, live) {
         value = Pictures[key]
         if (value == null && live && size != IntSize.Zero) {
-            value = skyEngine.Picture(resources, shot, size.width / density, size.height / density)?.asImageBitmap()?.also { it.prepareToDraw() }
-            value?.let { Pictures.put(key, it) }
+            snapshotFlow { pageMoving() }.first { !it }
+            value = LoadPicture(resources, shot, size.width / density, size.height / density)
         }
     }
     val darkness = LocalDarkness.current
     val appear = animateFloatAsState(if (image != null) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "picture")
-    val known = remember(key) { Pictures[key] != null }
     Spacer(
         modifier.onSizeChanged { size = it }.drawWithCache {
-            val look = SkyLook(shot.scene)
-            val still = if (shot.moonRadius > 0f) null else StillSky(look, null)
+            val look = if (known) null else SkyLook(shot.scene)
+            val still = if (look == null || shot.moonRadius > 0f) null else StillSky(look, null)
             val fade = if (fadeTop > 0f) Brush.verticalGradient(listOf(container, container.copy(alpha = 0f)), 0f, this.size.height * fadeTop) else null
             onDrawBehind {
                 val share = if (known) 1f else appear.value
