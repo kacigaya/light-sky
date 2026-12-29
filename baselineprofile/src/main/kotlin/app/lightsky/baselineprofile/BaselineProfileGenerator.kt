@@ -17,7 +17,9 @@ class baselineProfileGenerator {
         pressHome()
         startActivityAndWait()
         WaitForForecast()
+        DragHours()
         ScrollForecast()
+        OpenPages()
         OpenRadar()
         PlayRadar()
     }

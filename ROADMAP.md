@@ -123,7 +123,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Alerts: condition alerts for cold, high UV and strong wind with a limit each, checked by the daily worker once a day.
 
 ### M15 Depth ✅ (P2)
-`docs/mockups/depth.html` is the prototype these changes came from.
+The Today view of `docs/mockups/living-sky.html` shows the prototype these changes came from.
 - Page tones: the page is darker than the cards, so the cards come forward.
 - Now: a layered sky for the current condition behind the temperature, with small movement on scroll, place swipe and tilt; the forecast is a sheet that slides over it. The sky caches cloud edges and shadows, and the sheet reuses its rounded edge and shadow until the corners flatten.
 - The picked hour lifts 4 dp; the Now card label follows its point on the chart.
@@ -138,3 +138,12 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 ### M17 kit 0.5.0 ✅ (P2)
 - Light and dark fade with kit's `KitTheme`, without recreating the activity, and the fallback colors have medium and high contrast versions.
 - Settings, the search in Places, pull to refresh, the error page, the notifications message and the loading screens use kit's components. Settings has a language row.
+
+### M18 Living sky ✅ (P2)
+`docs/mockups/living-sky.html` is the prototype these changes came from.
+- Now: a realistic sky for the current weather, drawn on the device from the forecast. Clouds move with the wind, the sun and moon follow the place and the time, rain runs down the glass.
+- The next 24 hours sit on the sky. Drag them, or press play, and the light, the weather and the temperature follow. The warning sits under the temperature.
+- Tiles with pictures: grass bends with the wind, haze hides the hills, drops show the humidity, and the moon has tonight's phase.
+- Day, Places and Alerts use the same sky. More space, and one corner size for the cards on these screens.
+- The sky draws on its own thread, lowers its quality on slow phones, and falls back to a still sky.
+- Pages build over several frames, and the lists prepare the next rows while the app is idle, so tabs and days open without a long frame.

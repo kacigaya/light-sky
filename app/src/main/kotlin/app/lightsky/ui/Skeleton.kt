@@ -62,16 +62,46 @@ fun HeroSkeleton(badge: Dp, modifier: Modifier = Modifier) {
 
 @Composable
 fun NowSkeleton(bottom: Dp) {
-    val gutter = Modifier.padding(horizontal = 16.dp)
+    val gutter = Modifier.padding(horizontal = SkyGutter)
     Skeleton(stringResource(R.string.loading), Modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(top = 8.dp, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            contentPadding = PaddingValues(top = HeroTop, bottom = bottom + LocalBottomBarSpace.current + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(ForecastSpacing),
             userScrollEnabled = false,
         ) {
-            item { HeroSkeleton(112.dp, gutter.padding(horizontal = 8.dp)) }
             item {
-                SkeletonCard(gutter, MaterialTheme.shapes.extraLargeIncreased) {
+                Column(gutter.padding(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Bone(Modifier.size(168.dp, 104.dp), MaterialTheme.shapes.extraLarge)
+                    Bone(Modifier.size(136.dp, 28.dp))
+                    Bone(Modifier.size(208.dp, 20.dp))
+                    Bone(Modifier.size(232.dp, 16.dp))
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Bone(Modifier.padding(horizontal = 24.dp).size(64.dp, 16.dp))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        userScrollEnabled = false,
+                    ) {
+                        items(6) {
+                            Column(
+                                Modifier.width(64.dp).padding(vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Bone(Modifier.size(24.dp, 14.dp))
+                                Bone(Modifier.size(24.dp))
+                                Bone(Modifier.size(32.dp, 18.dp))
+                                Bone(Modifier.size(24.dp, 12.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                SkeletonCard(gutter) {
                     Column(Modifier.padding(24.dp)) {
                         LabelBone(80.dp)
                         Bone(Modifier.padding(top = 16.dp).fillMaxWidth(0.85f).height(28.dp))
@@ -84,37 +114,12 @@ fun NowSkeleton(bottom: Dp) {
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Bone(Modifier.padding(horizontal = 24.dp).size(64.dp, 16.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        userScrollEnabled = false,
-                    ) {
-                        items(6) {
-                            Surface(shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainer) {
-                                Column(
-                                    Modifier.width(64.dp).padding(vertical = 20.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Bone(Modifier.size(24.dp, 14.dp))
-                                    Bone(Modifier.size(24.dp))
-                                    Bone(Modifier.size(32.dp, 18.dp))
-                                    Bone(Modifier.size(24.dp, 12.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            item {
-                Column(gutter, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(gutter, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     repeat(2) {
-                        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             repeat(2) {
-                                SkeletonCard(Modifier.weight(1f).fillMaxHeight(), MaterialTheme.shapes.largeIncreased) {
-                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SkeletonCard(Modifier.weight(1f).fillMaxHeight().height(236.dp)) {
+                                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         LabelBone(56.dp)
                                         Bone(Modifier.size(80.dp, 24.dp))
                                         Bone(Modifier.fillMaxWidth(0.8f).height(12.dp))
@@ -137,7 +142,7 @@ fun ListSkeleton(count: Int, modifier: Modifier = Modifier, title: Boolean = tru
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             repeat(count) { index ->
                 SegmentedListItem(
-                    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+                    shapes = ListShapes(index, count),
                     colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = { Bone(Modifier.size(24.dp)) },
                     supportingContent = { Bone(Modifier.padding(top = 6.dp).size(if (index % 2 == 0) 144.dp else 112.dp, 12.dp)) },
@@ -152,7 +157,7 @@ fun ListSkeleton(count: Int, modifier: Modifier = Modifier, title: Boolean = tru
 @Composable
 fun RainCardSkeleton() {
     Skeleton(stringResource(R.string.loading)) {
-        SkeletonCard(shape = MaterialTheme.shapes.extraLargeIncreased) {
+        SkeletonCard(shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Bone(Modifier.size(64.dp), MaterialShapes.Cookie9Sided.toShape())

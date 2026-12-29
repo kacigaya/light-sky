@@ -2,6 +2,8 @@
 
 package app.lightsky.ui
 
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -62,18 +64,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,20 +77,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.lightsky.R
-import app.lightsky.domain.RainIntensity
-import app.lightsky.domain.RainLevel
 import app.lightsky.domain.skyCondition
 
 fun ConditionIcon(condition: skyCondition, isDay: Boolean = true) = when (condition) {
@@ -134,12 +123,12 @@ fun PageTitle(text: String, modifier: Modifier = Modifier, style: TextStyle = Lo
 }
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+fun SectionTitle(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.headlineSmallEmphasized, color: Color = MaterialTheme.colorScheme.onSurface) {
     Text(
         text,
         modifier = modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = style,
+        color = color,
     )
 }
 
@@ -208,13 +197,6 @@ fun DrawScope.DrawCursor(x: Float, y: Float, top: Float, bottom: Float, color: C
     drawLine(color.copy(alpha = if (active) 1f else 0.45f), Offset(x, top), Offset(x, bottom), 2.dp.toPx())
     drawCircle(ring, 7.dp.toPx(), Offset(x, y))
     drawCircle(color, 5.5.dp.toPx(), Offset(x, y), style = Stroke(3.dp.toPx()))
-}
-
-fun Modifier.Bleed(side: Dp): Modifier = layout { measurable, constraints ->
-    val extra = side.roundToPx() * 2
-    val width = constraints.maxWidth + extra
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 @Composable
@@ -340,3 +322,15 @@ val PickShapes = IconToggleButtonShapes(
     pressedShape = RoundedCornerShape(percent = 25),
     checkedShape = CircleShape,
 )
+
+private val ListCorner = 28.dp
+private val ListInnerCorner = 8.dp
+
+fun ListShape(index: Int, count: Int): RoundedCornerShape {
+    val top = if (index == 0) ListCorner else ListInnerCorner
+    val bottom = if (index == count - 1) ListCorner else ListInnerCorner
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+@Composable
+fun ListShapes(index: Int, count: Int): ListItemShapes = ListItemDefaults.segmentedShapes(index = index, count = count).copy(shape = ListShape(index, count))

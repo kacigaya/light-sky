@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import app.lightsky.domain.SkyLook
+import app.lightsky.domain.SkySceneAt
 import app.lightsky.domain.currentWeather
 import app.lightsky.domain.skyCondition
 import androidx.compose.ui.test.swipe
@@ -70,6 +72,8 @@ class mockupScreenshotTest {
         ),
     )
 
+    private val DaySky = SampleForecast.current.copy(condition = SampleForecast.daily.first().condition)
+
     private val ClearState = SampleState.copy(
         now = SampleState.now.copy(
             nowcast = SampleNowcast.copy(ratesMmPerHour = List(61) { 0f }),
@@ -89,7 +93,7 @@ class mockupScreenshotTest {
         compose.setContent {
             LightSkyTheme(darkTheme = dark, dynamicColor = false) {
                 val scheme = MaterialTheme.colorScheme
-                DeviceChrome(sky?.let { SkyTones(scheme, it.condition, it.isDay).top } ?: scheme.surface, ClockText(sky?.time ?: SampleNow, SampleForecast.zone, is24Hour = true)) {
+                DeviceChrome(sky?.let { SkyTop(it) } ?: scheme.surface, if (sky != null) Color.White else scheme.onSurface, ClockText(sky?.time ?: SampleNow, SampleForecast.zone, is24Hour = true)) {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         screen()
                     }
@@ -108,21 +112,24 @@ class mockupScreenshotTest {
         )
     }
 
+    private fun SkyTop(current: currentWeather) =
+        StillSkyColor(SkyLook(SkySceneAt(SampleForecast, current.time, current.condition, current.windSpeedKmh)), skyBand(0.8f, 1.3f, 0.3f), 0f, 1.9f)
+
     @Composable
-    private fun DeviceChrome(statusBar: Color, clock: String, content: @Composable () -> Unit) {
+    private fun DeviceChrome(statusBar: Color, ink: Color, clock: String, content: @Composable () -> Unit) {
         val scheme = MaterialTheme.colorScheme
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().background(statusBar).height(36.dp).padding(horizontal = 28.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(clock, Modifier.weight(1f), color = scheme.onSurface, style = MaterialTheme.typography.labelLarge)
+                Text(clock, Modifier.weight(1f), color = ink, style = MaterialTheme.typography.labelLarge)
                 Canvas(Modifier.size(width = 24.dp, height = 12.dp)) {
                     val body = Size(size.width - 3.dp.toPx(), size.height)
-                    drawRoundRect(scheme.onSurface.copy(alpha = 0.3f), size = body, cornerRadius = CornerRadius(3.dp.toPx()))
-                    drawRoundRect(scheme.onSurface, size = Size(body.width * 0.72f, body.height), cornerRadius = CornerRadius(3.dp.toPx()))
+                    drawRoundRect(ink.copy(alpha = 0.3f), size = body, cornerRadius = CornerRadius(3.dp.toPx()))
+                    drawRoundRect(ink, size = Size(body.width * 0.72f, body.height), cornerRadius = CornerRadius(3.dp.toPx()))
                     drawRoundRect(
-                        scheme.onSurface.copy(alpha = 0.3f),
+                        ink.copy(alpha = 0.3f),
                         topLeft = Offset(body.width + 1.dp.toPx(), size.height * 0.3f),
                         size = Size(2.dp.toPx(), size.height * 0.4f),
                         cornerRadius = CornerRadius(1.dp.toPx()),
@@ -252,13 +259,13 @@ class mockupScreenshotTest {
 
     @Test
     @Config(qualifiers = "+h1640dp")
-    fun DayLight() = CaptureScreen("day-light") {
+    fun DayLight() = CaptureScreen("day-light", sky = DaySky) {
         DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal)
     }
 
     @Test
     @Config(qualifiers = "+h1640dp")
-    fun DayDark() = CaptureScreen("day-dark", dark = true) {
+    fun DayDark() = CaptureScreen("day-dark", dark = true, sky = DaySky) {
         DayScreen(SampleState.now, SampleForecast.daily.first().date, onBack = {}, uncertainty = SampleUncertainty, normal = SampleNormal)
     }
 

@@ -502,4 +502,8 @@
     <string name="condition_line_wind">Strong wind: gusts of %1$s at %2$s</string>
     <string name="uv_value">UV %1$d</string>
     <string name="gusts_value">gusts %1$s</string>
+    <string name="day_time" translatable="false">%1$s %2$s</string>
+    <string name="feels_like_wind">Feels like %1$s · Wind %2$s</string>
+    <string name="play_hours">Play the next 24 hours</string>
+    <string name="pause_hours">Pause</string>
 </resources>

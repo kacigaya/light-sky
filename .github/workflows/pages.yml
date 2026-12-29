@@ -6,7 +6,7 @@ on:
     paths:
       - site/**
       - assets/icon.svg
-      - docs/mockups/depth.html
+      - docs/mockups/living-sky.html
       - .github/workflows/pages.yml
   release:
     types: [published, edited, deleted]

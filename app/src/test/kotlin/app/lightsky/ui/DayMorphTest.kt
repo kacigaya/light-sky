@@ -23,10 +23,15 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "en-rGB-w412dp-h2200dp-xhdpi")
+@Config(sdk = [35], qualifiers = "en-rGB-w412dp-h3000dp-xhdpi")
 class dayMorphTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun Settle() = repeat(8) {
+        compose.mainClock.advanceTimeBy(250)
+        compose.waitForIdle()
+    }
 
     @Test
     fun DayOpensFromItsRowAndReturnsToIt() {
@@ -57,11 +62,11 @@ class dayMorphTest {
             }
         }
         compose.mainClock.autoAdvance = false
-        compose.onNode(hasText("Tue") and hasClickAction()).performClick()
+        compose.onNode(hasText("Tuesday") and hasClickAction()).performClick()
         compose.mainClock.advanceTimeBy(100)
         assertNotNull(morph.bounds)
-        compose.onNodeWithText("Tuesday").assertExists()
-        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithText("8 December 2026").assertExists()
+        Settle()
         assertNull(morph.bounds)
         assertEquals(2, backStack.size)
         compose.runOnUiThread {
@@ -70,8 +75,8 @@ class dayMorphTest {
         }
         compose.mainClock.advanceTimeBy(100)
         assertNotNull(morph.bounds)
-        compose.mainClock.advanceTimeBy(2000)
+        Settle()
         assertNull(morph.bounds)
-        compose.onNodeWithText("Tuesday").assertDoesNotExist()
+        compose.onNodeWithText("8 December 2026").assertDoesNotExist()
     }
 }

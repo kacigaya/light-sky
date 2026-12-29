@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -72,6 +73,10 @@ fun DayMorphPage(morph: dayMorph, day: Boolean, content: @Composable () -> Unit)
     val transition = LocalNavAnimatedContentScope.current.transition
     val moving = transition.currentState != transition.targetState
     LaunchedEffect(moving) { if (!moving) morph.bounds = null }
+    DisposableEffect(moving) {
+        if (moving) skyPace.pagesMoving.incrementAndGet()
+        onDispose { if (moving) skyPace.pagesMoving.decrementAndGet() }
+    }
     val from = morph.bounds
     val shown = if (from == null) null else {
         transition.animateFloat({ tween(SETTLE_MILLIS, easing = SettleEasing) }, label = "day") { if (it == EnterExitState.Visible) 1f else 0f }

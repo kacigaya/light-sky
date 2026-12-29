@@ -46,7 +46,7 @@ Never record images again only to make a failed test pass.
 1. `./gradlew :app:assembleNonMinifiedRelease :baselineprofile:assembleNonMinifiedRelease`
 2. `adb install -r` both APKs from `app/build/outputs/apk/nonMinifiedRelease/` and `baselineprofile/build/outputs/apk/nonMinifiedRelease/`.
 3. `adb shell am instrument -w -e class app.lightsky.baselineprofile.baselineProfileGenerator app.lightsky.baselineprofile/androidx.test.runner.AndroidJUnitRunner`
-4. Pull `/storage/emulated/0/Android/media/app.lightsky.baselineprofile/baselineProfileGenerator_Generate-startup-prof.txt` to `app/src/release/generated/baselineProfiles/startup-prof.txt` and to `baseline-prof.txt`. Benchmark 1.5.0 writes only the startup file.
+4. Pull `/storage/emulated/0/Android/media/app.lightsky.baselineprofile/baselineProfileGenerator_Generate-startup-prof.txt` to `app/src/release/generated/baselineProfiles/baseline-prof.txt`. Benchmark 1.5.0 writes one file for both profiles, so `startup-prof.txt` is a link to it. If a tool replaces the link with a copy, restore it with `ln -sf baseline-prof.txt startup-prof.txt`.
 
 ### Emulators
 

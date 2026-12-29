@@ -26,13 +26,42 @@ private fun MacrobenchmarkScope.ChoosePlace() {
     device.findObject(By.textContains("Germany")).click()
 }
 
-fun MacrobenchmarkScope.ScrollForecast() {
-    val x = device.displayWidth / 2
-    val top = device.displayHeight / 4
-    val bottom = device.displayHeight * 3 / 4
-    repeat(2) { device.swipe(x, bottom, x, top, 10) }
-    repeat(2) { device.swipe(x, top, x, bottom, 10) }
+private fun MacrobenchmarkScope.Tap(name: String) {
+    checkNotNull(device.wait(Until.findObject(By.desc(name)), WaitMillis)) { "$name did not show" }.click()
     device.waitForIdle()
+}
+
+private fun MacrobenchmarkScope.Scroll(from: Int, to: Int, times: Int = 2) {
+    repeat(times) { device.swipe(device.displayWidth / 2, device.displayHeight * from / 4, device.displayWidth / 2, device.displayHeight * to / 4, 10) }
+    device.waitForIdle()
+}
+
+fun MacrobenchmarkScope.ScrollForecast() {
+    Scroll(3, 1)
+    Scroll(1, 3)
+}
+
+fun MacrobenchmarkScope.DragHours() {
+    val y = device.findObject(By.desc("Play the next 24 hours")).visibleBounds.bottom + 120
+    repeat(2) { device.swipe(device.displayWidth * 5 / 6, y, device.displayWidth / 5, y, 12) }
+    Tap("Play the next 24 hours")
+    Thread.sleep(3_000)
+    Tap("Pause")
+    Tap("Back to now")
+}
+
+fun MacrobenchmarkScope.OpenPages() {
+    Tap("Places")
+    Thread.sleep(1_500)
+    Tap("Back")
+    Tap("Alerts")
+    ScrollForecast()
+    Tap("Now")
+    Scroll(3, 1, times = 6)
+    device.findObjects(By.text(Pattern.compile("(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"))).let { it[it.size / 2] }.click()
+    Thread.sleep(1_500)
+    Tap("Back")
+    Scroll(1, 3, times = 1)
 }
 
 fun MacrobenchmarkScope.OpenRadar() {

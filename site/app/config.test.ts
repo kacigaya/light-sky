@@ -48,7 +48,7 @@ test("the phone screens have alt text, a portrait size and both themes", () => {
 });
 
 test("the interactive phone runs and knows every screen button", () => {
-  const html = embed(readFileSync(new URL("../../docs/mockups/depth.html", import.meta.url), "utf8"));
+  const html = embed(readFileSync(new URL("../../docs/mockups/living-sky.html", import.meta.url), "utf8"));
   const script = html.slice(html.lastIndexOf("<script>") + 8, html.lastIndexOf("</script>"));
   assert.doesNotThrow(() => new Script(script), "public/phone.html has a script error");
   const known = html.match(/const SCREENS = \{(.*)\};/)?.[1] ?? "";
