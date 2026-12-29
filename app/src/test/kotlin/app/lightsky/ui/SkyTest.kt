@@ -8,7 +8,6 @@ import app.lightsky.domain.geoPoint
 import app.lightsky.domain.hourForecast
 import java.time.Duration
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import app.lightsky.domain.HoursLuminance
 import app.lightsky.domain.SkyAir
@@ -24,25 +23,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class skyTest {
-    private val band = skyBand(textBottom = 0.8f, hoursTop = 1.35f, horizon = 0.28f)
-    private val ratio = 1.9f
-
-    private fun Contrast(tone: Color): Float = 1.05f / (tone.luminance() + 0.05f)
-
-    private fun Skies() = skyCondition.entries.flatMap { condition ->
-        (0..23).map { hour -> SkyLook(SkySceneAt(SampleForecast, SampleNow.plusSeconds(hour * 3600L), condition, 20.0)) }
-    }
-
     @Test
     fun WhiteTextIsReadableOnEveryStillSky() {
-        Skies().forEach { look ->
-            for (step in 0..80) {
+        val band = skyBand(textBottom = 0.8f, hoursTop = 1.35f, horizon = 0.28f)
+        for (condition in skyCondition.entries) for (hour in 0..23) {
+            val look = SkyLook(SkySceneAt(SampleForecast, SampleNow.plusSeconds(hour * 3600L), condition, 20.0))
+            for (step in 0..190) {
                 val y = step / 100f
-                assertTrue("text at $y", Contrast(StillSkyColor(look, band, y, ratio)) >= 4.5f)
-            }
-            for (step in 135..190) {
-                val y = step / 100f
-                assertTrue("hours at $y", Contrast(StillSkyColor(look, band, y, ratio)) >= 4.5f)
+                if (y > band.textBottom && y < band.hoursTop) continue
+                val light = StillSkyColor(look, band, y, 1.9f).luminance()
+                assertTrue("$condition at $hour, y=$y", 1.05f / (light + 0.05f) >= 4.5f)
             }
         }
     }
@@ -103,7 +93,10 @@ class skyTest {
     fun TheMoonMovesEvenlyPastMidnight() {
         val evening = SampleNow.plusSeconds(8 * 3600L)
         val full = (0..29).map { evening.plusSeconds(it * 86_400L) }.first { MoonAt(it).age in 0.48..0.52 }
-        val forecast = SampleForecast.copy(daily = SampleForecast.daily.map { it.copy(date = it.date.plusDays(Duration.between(evening, full).toDays()), sunrise = it.sunrise!!.plus(Duration.between(evening, full)), sunset = it.sunset!!.plus(Duration.between(evening, full))) })
+        val shift = Duration.between(evening, full)
+        val forecast = SampleForecast.copy(daily = SampleForecast.daily.map {
+            it.copy(date = it.date.plusDays(shift.toDays()), sunrise = it.sunrise!!.plus(shift), sunset = it.sunset!!.plus(shift))
+        })
         val xs = (0..12).map { SkyLook(SkySceneAt(forecast, full.plusSeconds(it * 900L), skyCondition.Clear, 0.0)) }
         assertTrue(xs.all { it.moon > 0f })
         val steps = xs.zipWithNext { a, b -> b.sunX - a.sunX }
