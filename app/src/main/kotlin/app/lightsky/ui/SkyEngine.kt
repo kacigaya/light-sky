@@ -574,12 +574,21 @@ object skyEngine {
                 DrawScene(picture!!, values, empty, empty, 0f)
             }
             drawnValues = values
-            DrawFinal(0, picture!!.width, picture!!.height, values, picture!!)
+            val (width, height) = SurfaceSize(picture!!)
+            DrawFinal(0, width, height, values, picture!!)
             if (!EGL14.eglSwapBuffers(display, surface)) return onFailed()
             WaitUntilDrawn()
             val cost = (SystemClock.elapsedRealtimeNanos() - started) / 1e6f
             Judge(cost, fresh)
             if (!skyPace.weak && (!input.paused || level != quality)) Schedule(Wait(values, input, cost))
+        }
+
+        private fun SurfaceSize(wanted: skyTarget): Pair<Int, Int> {
+            val size = IntArray(2)
+            EGL14.eglQuerySurface(display, surface, EGL14.EGL_WIDTH, size, 0)
+            EGL14.eglQuerySurface(display, surface, EGL14.EGL_HEIGHT, size, 1)
+            if (size[0] != wanted.width || size[1] != wanted.height) texture?.setDefaultBufferSize(wanted.width, wanted.height)
+            return size[0] to size[1]
         }
 
         private fun Wait(values: skyValues, input: skyInput, cost: Float): Long {
