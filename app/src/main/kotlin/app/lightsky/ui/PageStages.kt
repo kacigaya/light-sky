@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyListDefaults
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,24 +28,20 @@ import androidx.compose.ui.unit.Dp
 
 private val PreparedAhead = LazyLayoutCacheWindow(aheadFraction = 1f)
 
-internal class pageTurn(ready: Boolean) {
-    var ready by mutableStateOf(ready)
-}
-
 @Stable
 class pageStages(complete: Boolean = false) {
-    private val waiting = ArrayDeque<pageTurn>()
+    private val waiting = ArrayDeque<MutableState<Boolean>>()
     var started by mutableStateOf(complete)
         private set
     var open by mutableStateOf(complete)
         private set
 
-    internal fun Join() = pageTurn(open).also { if (!open) waiting += it }
+    internal fun Join() = mutableStateOf(open).also { if (!open) waiting += it }
 
     internal suspend fun Open() {
         if (open) return
         withFrameNanos { started = true }
-        while (!open) withFrameNanos { waiting.removeFirstOrNull()?.let { it.ready = true } ?: run { open = true } }
+        while (!open) withFrameNanos { waiting.removeFirstOrNull()?.let { it.value = true } ?: run { open = true } }
     }
 }
 
@@ -64,7 +61,7 @@ fun Later(guess: Dp, modifier: Modifier = Modifier, content: @Composable () -> U
     val turn = remember(stages) { stages?.Join() }
     var width by rememberSaveable { mutableIntStateOf(0) }
     var height by rememberSaveable { mutableIntStateOf(0) }
-    if (turn == null || turn.ready) Box(
+    if (turn == null || turn.value) Box(
         modifier.onSizeChanged {
             width = it.width
             height = it.height

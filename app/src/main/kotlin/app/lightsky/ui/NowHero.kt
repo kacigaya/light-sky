@@ -1,7 +1,6 @@
 package app.lightsky.ui
 
 import java.time.Instant
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.material3.IconToggleButtonShapes
 import android.content.res.Resources
@@ -49,7 +48,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -94,11 +92,11 @@ import app.lightsky.domain.hourForecast
 import app.lightsky.domain.nextHour
 import app.lightsky.domain.nowcast
 import app.lightsky.domain.weatherAlert
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 val SkyGutter = 24.dp
@@ -112,12 +110,10 @@ private val StripHeaderGuess = 48.dp
 private const val HoursPerSecond = 1f
 private const val HourStepMillis = 1000L
 private const val Glass = 0.16f
-private const val TextEndGap = 0.02f
 private val PlayShapes = IconToggleButtonShapes(shape = CircleShape, pressedShape = RoundedCornerShape(percent = 25), checkedShape = RoundedCornerShape(percent = 33))
 
 @Stable
 class hourStrip(val row: LazyListState) {
-    internal var gap = 0f
     var playing by mutableStateOf(false)
     var settled by mutableIntStateOf(row.firstVisibleItemIndex)
 
@@ -127,7 +123,7 @@ class hourStrip(val row: LazyListState) {
             val offset = row.firstVisibleItemScrollOffset
             if (offset == 0) return first.toFloat()
             val size = row.layoutInfo.visibleItemsInfo.firstOrNull { it.index == first }?.size ?: return first.toFloat()
-            return first + (offset / (size + gap)).coerceIn(0f, 1f)
+            return first + (offset / (size + row.layoutInfo.mainAxisItemSpacing).toFloat()).coerceIn(0f, 1f)
         }
 
     val index by derivedStateOf { position.roundToInt() }
@@ -140,7 +136,7 @@ class hourStrip(val row: LazyListState) {
                 var before = withFrameNanos { it }
                 while (position < last - 0.001f && row.canScrollForward) withFrameNanos { now ->
                     val first = row.layoutInfo.visibleItemsInfo.firstOrNull { it.index == row.firstVisibleItemIndex }
-                    val pitch = (first?.size ?: 0) + gap
+                    val pitch = (first?.size ?: 0) + row.layoutInfo.mainAxisItemSpacing
                     if (scrollBy(pitch * HoursPerSecond * (now - before) / 1e9f) == 0f && now != before) return@withFrameNanos
                     before = now
                 }
@@ -155,15 +151,10 @@ class hourStrip(val row: LazyListState) {
 }
 
 @Composable
-fun rememberHourStrip(forecast: forecast): hourStrip {
-    val point = forecast.point
-    return key(point) {
-        val row = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-        val gap = with(LocalDensity.current) { ChipGap.toPx() }
-        remember(row) { hourStrip(row) }.also { strip ->
-            strip.gap = gap
-            LaunchedEffect(strip) { snapshotFlow { strip.busy to strip.index }.collect { (busy, index) -> if (!busy) strip.settled = index } }
-        }
+fun rememberHourStrip(forecast: forecast): hourStrip = key(forecast.point) {
+    val row = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    remember(row) { hourStrip(row) }.also { strip ->
+        LaunchedEffect(strip) { snapshotFlow { strip.busy to strip.index }.collect { (busy, index) -> if (!busy) strip.settled = index } }
     }
 }
 
@@ -183,6 +174,7 @@ fun NowHero(
     forecast: forecast,
     hours: List<hourForecast>,
     strip: hourStrip,
+    stage: skyStage,
     nowcast: nowcast?,
     settings: appSettings,
     is24Hour: Boolean,
@@ -193,27 +185,19 @@ fun NowHero(
     placeIndex: Int,
     onStep: (Int) -> Unit,
     height: Dp,
-    onMeasured: (textBottom: Float, textEnd: Float, hoursTop: Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val measured by rememberUpdatedState(onMeasured)
-    var textBottom by remember { mutableIntStateOf(0) }
-    var textEnd by remember { mutableFloatStateOf(1f) }
     val mirror = LocalLayoutDirection.current == LayoutDirection.Rtl
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Column(modifier.fillMaxWidth().heightIn(min = height)) {
-            Column(Modifier.padding(horizontal = SkyGutter).onPlaced {
-                textBottom = (it.positionInParent().y + it.size.height).roundToInt()
-                val width = it.parentLayoutCoordinates?.size?.width ?: 0
-                textEnd = if (mirror || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + TextEndGap
-            }) {
+            Column(Modifier.padding(horizontal = SkyGutter).onPlaced { stage.PlaceText(it, mirror) }) {
                 if (places > 1) PlaceDots(places, placeIndex, onStep, Modifier.padding(start = 4.dp, bottom = 12.dp), Color.White, Color.White.copy(alpha = 0.55f))
                 Later(HeroTextGuess) { Column { HeroText(forecast, hours, strip, nowcast, settings, is24Hour, short = height < ShortWindow) } }
             }
             warning?.let { WarningPill(it, forecast.current.time, forecast.zone, is24Hour, { onOpenAlert(it) }, Modifier.padding(start = SkyGutter, top = 12.dp, end = SkyGutter)) }
             Spacer(Modifier.weight(1f))
             if (hours.isNotEmpty()) {
-                Column(Modifier.onPlaced { measured(textBottom.toFloat(), textEnd, it.positionInParent().y) }) {
+                Column(Modifier.onPlaced { stage.hoursTop = it.positionInParent().y }) {
                     HourStrip(hours, forecast, strip, settings, is24Hour, moving)
                 }
             }
@@ -335,11 +319,7 @@ private fun HourStrip(hours: List<hourForecast>, forecast: forecast, strip: hour
     }
     val dragged by strip.row.interactionSource.collectIsDraggedAsState()
     if (dragged) LaunchedEffect(strip) {
-        var last = strip.index
-        snapshotFlow { strip.index }.collect {
-            if (it != last) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-            last = it
-        }
+        snapshotFlow { strip.index }.drop(1).collect { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
     }
     Later(StripHeaderGuess) {
         Row(Modifier.padding(start = SkyGutter, end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -396,7 +376,7 @@ private fun HourStrip(hours: List<hourForecast>, forecast: forecast, strip: hour
                         HourChip(hour, if (index == 0) now else HourText(hour.time, zone, is24Hour), settings, index == strip.settled, Modifier.width(chip)) { seek(index) }
                         cell.marks.forEach { mark ->
                             when (mark) {
-                                is stripItem.day -> DayMark(mark.date, today)
+                                is stripItem.day -> Text(DayText(LocalResources.current, mark.date, today), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMediumEmphasized)
                                 is stripItem.sun -> SunMark(mark.rise, ClockText(mark.time, zone, is24Hour))
                                 is stripItem.hour -> Unit
                             }
@@ -422,11 +402,6 @@ private fun Lens(strip: hourStrip, chip: Dp, modifier: Modifier) {
         drawRoundRect(Color.White, at, area, corner, alpha = 0.12f)
         drawRoundRect(Color.White, at + Offset(line / 2, line / 2), Size(area.width - line, area.height - line), corner, style = Stroke(line))
     })
-}
-
-@Composable
-private fun DayMark(date: LocalDate, today: LocalDate) {
-    Text(DayText(LocalResources.current, date, today), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMediumEmphasized)
 }
 
 @Composable

@@ -1,6 +1,5 @@
 package app.lightsky.ui
 
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import app.lightsky.domain.SkySceneAt
@@ -11,11 +10,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.animation.core.animateFloatAsState
 import app.kit.ui.StatusMessage
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -120,23 +117,16 @@ fun DayScreen(
     val list = rememberLazyListState()
     val lead = with(LocalDensity.current) { SheetLead.toPx() }
     val covered by remember(lead) { derivedStateOf { list.SheetTop(lead) <= 0f } }
-    val header = animateFloatAsState(if (covered || day == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
-    val overSky by remember(day == null) { derivedStateOf { day != null && header.value < 0.5f } }
+    val (barModifier, barColors) = rememberSkyBar(covered, day != null)
     val stages = rememberPageStages(day == null)
     val moving = rememberMotion()
     val stage = remember { skyStage() }
     var picked by rememberSaveable(date.toEpochDay(), forecast?.hourly?.firstOrNull()?.time?.epochSecond) { mutableStateOf<Int?>(null) }
-    LightStatusIcons(overSky)
     Scaffold(
         topBar = {
             TopAppBar(
-                modifier = Modifier.drawBehind { drawRect(scheme.surface, alpha = header.value) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = if (overSky) Color.White else scheme.onSurface,
-                    subtitleContentColor = if (overSky) Color.White else scheme.onSurfaceVariant,
-                    navigationIconContentColor = if (overSky) Color.White else scheme.onSurface,
-                ),
+                modifier = barModifier,
+                colors = barColors,
                 title = { PageTitle(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)) },
                 subtitle = { Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))) },
                 navigationIcon = {
@@ -167,12 +157,11 @@ fun DayScreen(
             if (hour != null) SkySceneAt(forecast, hour.time, hour.condition, hour.windSpeedKmh)
             else SkySceneAt(forecast, date.atTime(13, 0).atZone(forecast.zone).toInstant(), day.condition, day.windMaxKmh)
         }
-        val shown = rememberUpdatedState(scene)
         val sheetColor = rememberUpdatedState(scheme.surface)
         val sheet = remember(list) { Modifier.ForecastSheet(list) { sheetColor.value } }
         val gutter = Modifier.padding(horizontal = SkyGutter)
         CompositionLocalProvider(LocalPageStages provides stages) {
-            BoxWithConstraints { SkyBackdrop({ shown.value }, stage, list, padding.calculateTopPadding(), maxWidth, DaySpacing, moving, { covered }) }
+            BoxWithConstraints { SkyBackdrop({ scene }, stage, list, padding.calculateTopPadding(), maxWidth, DaySpacing, moving, { covered }) }
             StatusStrip()
             LazyColumn(
                 state = list,
@@ -203,11 +192,7 @@ fun DayScreen(
                     val chips = rememberLazyListState((forecast.daily.indexOfFirst { it.date == date } - 1).coerceAtLeast(0))
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
                         Column(Modifier.padding(bottom = 16.dp).onSizeChanged { stage.heroHeight = it.height }) {
-                            Column(gutter.semantics(mergeDescendants = true) {}.onPlaced {
-                                val width = it.parentLayoutCoordinates?.size?.width ?: 0
-                                stage.textBottom = it.positionInParent().y + it.size.height
-                                stage.textEnd = if (rtl || width == 0) 1f else (it.positionInParent().x + it.size.width) / width + 0.02f
-                            }) {
+                            Column(gutter.semantics(mergeDescendants = true) {}.onPlaced { stage.PlaceText(it, rtl) }) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     val size = with(LocalDensity.current) { (88.dp * fontScale.coerceAtMost(1.3f)).toSp() }
                                     Text(

@@ -1,9 +1,6 @@
 package app.lightsky.ui
 
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.core.content.ContextCompat
@@ -15,8 +12,6 @@ import android.content.IntentFilter
 import android.content.Intent
 import android.content.BroadcastReceiver
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.Canvas
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.conflate
 import androidx.compose.runtime.State
@@ -38,8 +33,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
-import android.content.ContextWrapper
-import android.app.Activity
 import android.content.Context
 import android.graphics.SurfaceTexture
 import android.os.PowerManager
@@ -78,16 +71,24 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.lightsky.domain.SkyColorAt
 import app.lightsky.domain.SkyLimit
 import app.lightsky.domain.SkyLook
 import app.lightsky.domain.skyLook
 import app.lightsky.domain.skyScene
 import app.lightsky.ui.theme.LocalDarkness
+import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInParent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -104,11 +105,15 @@ class skyStage {
     var hoursTop by mutableFloatStateOf(0f)
     var heroHeight by mutableIntStateOf(0)
     var textEnd by mutableFloatStateOf(1f)
+
+    fun PlaceText(text: LayoutCoordinates, mirror: Boolean) {
+        val width = text.parentLayoutCoordinates?.size?.width ?: 0
+        textBottom = text.positionInParent().y + text.size.height
+        textEnd = if (mirror || width == 0) 1f else (text.positionInParent().x + text.size.width) / width + 0.02f
+    }
 }
 
-fun LazyListState.ScrollPastHero(heroHeight: Int): Float = (firstVisibleItemScrollOffset - Overflow(heroHeight)).coerceAtLeast(0).toFloat()
-
-private fun LazyListState.Overflow(heroHeight: Int) = (heroHeight - layoutInfo.viewportSize.height).coerceAtLeast(0)
+fun LazyListState.ScrollPastHero(heroHeight: Int): Float = (firstVisibleItemScrollOffset - (heroHeight - layoutInfo.viewportSize.height).coerceAtLeast(0)).coerceAtLeast(0).toFloat()
 
 @Composable
 fun SkyBackdrop(
@@ -133,31 +138,92 @@ fun SkyBackdrop(
         val line = if (stage.hoursTop > 0f) stage.hoursTop else stage.heroHeight.toFloat()
         skyBand((above + stage.textBottom + 2.dp.toPx()) / width.toPx(), (above + line) / width.toPx(), 1f - (above + line + 6.dp.toPx()) / height.toPx(), stage.textEnd)
     }
-    LiveSky(
-        scene = scene,
-        band = { band },
-        moving = moving,
-        modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(height).graphicsLayer {
+    var failed by remember { mutableStateOf(false) }
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(PageSettleMillis)
+        settled = true
+    }
+    val live = LocalLiveSky.current && !failed
+    val flows = rememberFlow(moving) && live
+    Box(
+        Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(height).graphicsLayer {
             val scrolled = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset else stage.heroHeight
             val held = if (moving && list.firstVisibleItemIndex == 0) list.ScrollPastHero(stage.heroHeight) * (1f - SkyHold) else if (moving) stage.heroHeight * (1f - SkyHold) else 0f
             translationY = held - scrolled
             alpha = if (covered()) 0f else 1f
         },
-        paused = { covered() || list.isScrollInProgress },
-        scrubbing = scrubbing,
-        playing = playing,
-        lean = lean,
-        keep = keep,
-    )
+    ) {
+        key(flows) {
+            var size by remember { mutableStateOf(IntSize.Zero) }
+            var drawn by remember { mutableStateOf(false) }
+            val appear = animateFloatAsState(if (drawn) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "sky")
+            val pictures = remember { mutableStateOf<Pair<ImageBitmap?, ImageBitmap?>>(null to null) }
+            val fade = remember { Animatable(1f) }
+            if (live && !flows) {
+                val resources = LocalResources.current
+                val pageMoving = LocalPageMoving.current
+                val stages = LocalPageStages.current
+                val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                val read by rememberUpdatedState { if (scrubbing() && !playing() || pageMoving() || size == IntSize.Zero || stages?.open == false) null else scene() to band }
+                val kept by rememberUpdatedState(keep)
+                LaunchedEffect(size) {
+                    var last: Pair<skyScene, skyBand>? = null
+                    snapshotFlow { read() }.filterNotNull().conflate().collect { wanted ->
+                        if (last == wanted) return@collect
+                        val place = wanted.second
+                        val shot = skyShot(wanted.first, place.horizon, textBottom = place.textBottom, hoursTop = place.hoursTop, textEnd = place.textEnd)
+                        val cached = "$shot $size"
+                        val ready = PagePictures[cached]
+                        if (ready == null) {
+                            delay(if (playing()) 0L else if (pictures.value.second == null) FirstPictureMillis else PictureSettleMillis)
+                            if (read() != wanted) return@collect
+                        }
+                        val image = ready ?: skyEngine.Picture(resources, shot, size.width / density.density, size.height / density.density, SkyPictureScale)?.asImageBitmap() ?: return@collect
+                        PagePictures.put(cached, image)
+                        last = wanted
+                        val before = pictures.value.second ?: KeptFor(kept)
+                        kept?.let { Kept = it to image }
+                        if (before === image) {
+                            pictures.value = null to image
+                            fade.snapTo(1f)
+                            return@collect
+                        }
+                        pictures.value = before to image
+                        fade.snapTo(0f)
+                        fade.animateTo(1f, spec)
+                    }
+                }
+            }
+            val backed by remember { derivedStateOf { appear.value < 1f && (fade.value < 1f || pictures.value.second == null) } }
+            val (before, new) = pictures.value
+            val old = before ?: if (new == null) KeptFor(keep) else null
+            val early = rememberStill(scene, band, size, live && backed && old == null)
+            Spacer(Modifier.fillMaxSize().onSizeChanged { size = it }.drawWithCache {
+                val still = if (backed && old == null) FirstSky(live, early, scene, band) else null
+                onDrawBehind {
+                    if (backed) if (old != null) DrawPicture(old) else still?.invoke(this)
+                    if (new != null) DrawPicture(new, fade.value)
+                }
+            })
+            if (flows && settled) FlowingSky(scene, band, { covered() || list.isScrollInProgress }, scrubbing, lean, keep, appear, onDrawn = { drawn = true }, onFailed = { failed = true })
+        }
+    }
 }
 
 @Composable
-fun LightStatusIcons(on: Boolean) {
+fun rememberSkyBar(covered: Boolean, present: Boolean): Pair<Modifier, TopAppBarColors> {
+    val scheme = MaterialTheme.colorScheme
+    val header = animateFloatAsState(if (covered || !present) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
+    val overSky by remember(present) { derivedStateOf { present && header.value < 0.5f } }
+    val ink = if (overSky) Color.White else scheme.onSurface
+    val quiet = if (overSky) Color.White else scheme.onSurfaceVariant
     val view = LocalView.current
+    val window = LocalActivity.current?.window
     val dark = LocalDarkness.current > 0.5f
-    val shown = on && LocalBottomBarSpace.current > 0.dp
+    val shown = overSky && LocalBottomBarSpace.current > 0.dp
     DisposableEffect(view, shown, dark) {
-        val bars = view.context.FindActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
         if (shown) {
             SkiesShown++
             bars?.isAppearanceLightStatusBars = false
@@ -166,6 +232,8 @@ fun LightStatusIcons(on: Boolean) {
             if (shown && --SkiesShown == 0) bars?.isAppearanceLightStatusBars = !dark
         }
     }
+    return Modifier.drawBehind { drawRect(scheme.surface, alpha = header.value) } to
+        TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, navigationIconContentColor = ink, titleContentColor = ink, subtitleContentColor = quiet, actionIconContentColor = quiet)
 }
 
 private var SkiesShown = 0
@@ -176,17 +244,8 @@ fun StatusStrip() {
     Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.colorScheme.surface))
 }
 
-private tailrec fun Context.FindActivity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.FindActivity()
-
 @Composable
-fun rememberActive(): Boolean {
-    var resumed by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        resumed = true
-        onPauseOrDispose { resumed = false }
-    }
-    return resumed && !LocalPowerSave.current
-}
+fun rememberActive() = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED && !LocalPowerSave.current
 
 @Composable
 fun rememberFlow(moving: Boolean): Boolean {
@@ -223,138 +282,34 @@ private const val FirstPictureMillis = 700L
 private const val SkyPictureScale = 0.9f
 private const val PagePictureCount = 3
 
-private class keptSky(val key: Any, val image: ImageBitmap)
+private var Kept by mutableStateOf<Pair<Any, ImageBitmap>?>(null)
 
-private var Kept by mutableStateOf<keptSky?>(null)
+private fun KeptFor(keep: Any?) = Kept?.takeIf { it.first == keep }?.second
 
-@Composable
-fun LiveSky(
-    scene: () -> skyScene,
-    band: () -> skyBand,
-    moving: Boolean,
-    modifier: Modifier = Modifier,
-    paused: () -> Boolean = { false },
-    scrubbing: () -> Boolean = { false },
-    playing: () -> Boolean = { false },
-    lean: () -> Offset = { Offset.Zero },
-    keep: Any? = null,
-) {
-    var failed by remember { mutableStateOf(false) }
-    var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(PageSettleMillis)
-        settled = true
-    }
-    val live = LocalLiveSky.current && !failed
-    val flows = rememberFlow(moving)
-    Box(modifier) {
-        if (live && !flows) PictureSky(scene, band, { scrubbing() && !playing() }, playing, keep)
-        else {
-            var drawn by remember { mutableStateOf(false) }
-            val appear = animateFloatAsState(if (drawn) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "sky")
-            val behind by remember { derivedStateOf { appear.value < 1f } }
-            var size by remember { mutableStateOf(IntSize.Zero) }
-            val early = rememberStill(scene, band, size, live && behind && KeptFor(keep) == null)
-            Spacer(Modifier.fillMaxSize().onSizeChanged { size = it }.drawWithCache {
-                val kept = if (behind) KeptFor(keep) else null
-                val still = if (behind && kept == null) FirstSky(live, early, scene, band) else null
-                onDrawBehind {
-                    if (!behind) return@onDrawBehind
-                    if (kept != null) DrawPicture(kept) else still?.invoke(this)
-                }
-            })
-            if (live && settled) FlowingSky(scene, band, paused, scrubbing, lean, keep, appear, onDrawn = { drawn = true }, onFailed = {
-                drawn = false
-                failed = true
-            })
-        }
-    }
-}
-
-private fun KeptFor(keep: Any?) = Kept?.takeIf { keep != null && it.key == keep }?.image
+private val PagePictures = LruCache<String, ImageBitmap>(PagePictureCount)
 
 private fun DrawScope.DrawPicture(image: ImageBitmap, alpha: Float = 1f) =
     drawImage(image, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, filterQuality = FilterQuality.Medium)
 
 @Composable
-private fun rememberStill(scene: () -> skyScene, band: () -> skyBand, size: IntSize, needed: Boolean): ImageBitmap? {
-    val density = LocalDensity.current
-    val direction = LocalLayoutDirection.current
-    val read by rememberUpdatedState { scene() to band() }
-    val image by produceState<ImageBitmap?>(null, size, needed, density) {
-        if (!needed || size == IntSize.Zero) {
-            value = null
-            return@produceState
-        }
-        snapshotFlow { read() }.conflate().collect { (scene, band) ->
-            value = withContext(Dispatchers.Default) { StillImage(SkyLook(scene), band, size.toSize(), density, direction) }
-        }
-    }
-    return image
+private fun rememberStill(scene: () -> skyScene, band: skyBand, size: IntSize, needed: Boolean): ImageBitmap? {
+    val read by rememberUpdatedState(scene)
+    return produceState<ImageBitmap?>(null, size, needed, band) {
+        if (!needed || size == IntSize.Zero) value = null
+        else snapshotFlow { read() }.conflate().collect { value = withContext(Dispatchers.Default) { StillImage(SkyLook(it), band, size.toSize()) } }
+    }.value
 }
 
-private fun CacheDrawScope.FirstSky(live: Boolean, image: ImageBitmap?, scene: () -> skyScene, band: () -> skyBand): DrawScope.() -> Unit = when {
+private fun CacheDrawScope.FirstSky(live: Boolean, image: ImageBitmap?, scene: () -> skyScene, band: skyBand): DrawScope.() -> Unit = when {
     image != null -> ({ DrawPicture(image) })
-    live -> SkyGradient(SkyLook(scene()), band(), size, limited = true).let { sky -> { drawRect(sky) } }
-    else -> StillSky(SkyLook(scene()), band())
-}
-
-private val PagePictures = LruCache<String, ImageBitmap>(PagePictureCount)
-
-@Composable
-private fun PictureSky(scene: () -> skyScene, band: () -> skyBand, waiting: () -> Boolean, playing: () -> Boolean, keep: Any?) {
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val resources = LocalResources.current
-    val density = LocalDensity.current.density
-    val pageMoving = LocalPageMoving.current
-    val pictures = remember { mutableStateOf<Pair<ImageBitmap?, ImageBitmap?>>(null to null) }
-    val fade = remember { Animatable(1f) }
-    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val stages = LocalPageStages.current
-    val read by rememberUpdatedState { if (waiting() || pageMoving() || size == IntSize.Zero || stages?.open == false) null else scene() to band() }
-    val kept by rememberUpdatedState(keep)
-    LaunchedEffect(size) {
-        var last: Pair<skyScene, skyBand>? = null
-        snapshotFlow { read() }.filterNotNull().conflate().collect { (wanted, place) ->
-            if (last == wanted to place) return@collect
-            val shot = skyShot(wanted, place.horizon, textBottom = place.textBottom, hoursTop = place.hoursTop, textEnd = place.textEnd)
-            val key = "$shot $size"
-            val ready = PagePictures[key]
-            if (ready == null) {
-                delay(if (playing()) 0L else if (pictures.value.second == null) FirstPictureMillis else PictureSettleMillis)
-                if (read() != wanted to place) return@collect
-            }
-            val image = ready ?: skyEngine.Picture(resources, shot, size.width / density, size.height / density, SkyPictureScale)?.asImageBitmap()?.also { PagePictures.put(key, it) } ?: return@collect
-            last = wanted to place
-            val before = pictures.value.second ?: KeptFor(kept)
-            kept?.let { Kept = keptSky(it, image) }
-            if (ready != null && before === ready) {
-                pictures.value = null to image
-                fade.snapTo(1f)
-                return@collect
-            }
-            pictures.value = before to image
-            fade.snapTo(0f)
-            fade.animateTo(1f, spec)
-        }
-    }
-    val fading by remember { derivedStateOf { fade.value < 1f } }
-    val early = rememberStill(scene, band, size, pictures.value.let { (before, new) -> before == null && (fading || new == null && KeptFor(keep) == null) })
-    Spacer(Modifier.fillMaxSize().onSizeChanged { size = it }.drawWithCache {
-        val (before, new) = pictures.value
-        val old = before ?: if (new == null) KeptFor(keep) else null
-        val still = if (old == null && (new == null || fading)) FirstSky(true, early, scene, band) else null
-        onDrawBehind {
-            if (fading || new == null) if (old != null) DrawPicture(old) else still?.invoke(this)
-            if (new != null) DrawPicture(new, fade.value)
-        }
-    })
+    live -> SkyGradient(SkyLook(scene()), band, size, limited = true).let { sky -> { drawRect(sky) } }
+    else -> StillSky(SkyLook(scene()), band)
 }
 
 @Composable
 private fun FlowingSky(
     scene: () -> skyScene,
-    band: () -> skyBand,
+    band: skyBand,
     paused: () -> Boolean,
     scrubbing: () -> Boolean,
     lean: () -> Offset,
@@ -367,10 +322,10 @@ private fun FlowingSky(
     val density = LocalDensity.current.density
     val active = rememberActive()
     val place by rememberUpdatedState(keep)
-    val painter = remember { skyEngine.skyPainter(resources, onKeep = { image -> place?.let { Kept = keptSky(it, image.asImageBitmap()) } }, onFailed) }
+    val painter = remember { skyEngine.skyPainter(resources, onKeep = { image -> place?.let { Kept = it to image.asImageBitmap() } }, onFailed) }
     val input by rememberUpdatedState {
         val pose = lean()
-        skyInput(scene(), band(), paused() || !active, scrubbing(), pose.x, pose.y)
+        skyInput(scene(), band, paused() || !active, scrubbing(), pose.x, pose.y)
     }
     LaunchedEffect(painter) { snapshotFlow { input() }.collect { painter.Set(it) } }
     AndroidView(
@@ -401,28 +356,24 @@ private fun SkyTexture(context: Context, painter: skyEngine.skyPainter, density:
     }
 }
 
-private fun FloatArray.ToColor() = Color(this[0], this[1], this[2], 1f, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
-
 fun StillSkyColor(look: skyLook, band: skyBand, y: Float, ratio: Float, limited: Boolean = true): Color {
     val horizon = 1f - band.horizon
     val height = (horizon * ratio - y).coerceAtLeast(0f)
     val limit = if (limited) SkyLimit(y, band.textBottom, band.hoursTop) else 1f
-    return SkyColorAt(look, height, limit).ToColor()
+    return SkyColorAt(look, height, limit).let { Color(it[0], it[1], it[2], 1f, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb) }
 }
 
 private const val StillSkyScale = 0.33f
 
 private fun CacheDrawScope.StillSky(look: skyLook, band: skyBand, limited: Boolean = true): DrawScope.() -> Unit {
-    val image = StillImage(look, band, size, this, layoutDirection, limited)
+    val image = StillImage(look, band, size, limited)
     return { DrawPicture(image) }
 }
 
-private fun StillImage(look: skyLook, band: skyBand, size: Size, density: Density, direction: LayoutDirection, limited: Boolean = true): ImageBitmap {
-    val image = ImageBitmap((size.width * StillSkyScale).roundToInt().coerceAtLeast(1), (size.height * StillSkyScale).roundToInt().coerceAtLeast(1))
-    val area = Size(image.width.toFloat(), image.height.toFloat())
-    CanvasDrawScope().draw(density, direction, Canvas(image), area) { DrawStillSky(look, band, limited) }
-    image.prepareToDraw()
-    return image
+private fun StillImage(look: skyLook, band: skyBand, size: Size, limited: Boolean = true): ImageBitmap {
+    val width = (size.width * StillSkyScale).roundToInt().coerceAtLeast(1)
+    val height = (size.height * StillSkyScale).roundToInt().coerceAtLeast(1)
+    return Picture(Size(width.toFloat(), height.toFloat())) { DrawStillSky(look, band, limited) }.also { it.prepareToDraw() }
 }
 
 private fun SkyGradient(look: skyLook, band: skyBand, size: Size, limited: Boolean): Brush {
@@ -436,12 +387,18 @@ private fun SkyGradient(look: skyLook, band: skyBand, size: Size, limited: Boole
 
 private fun DrawScope.DrawStillSky(look: skyLook, band: skyBand, limited: Boolean) {
     val ratio = size.height / size.width.coerceAtLeast(1f)
-    val sky = SkyGradient(look, band, size, limited)
     val horizon = (1f - band.horizon) * size.height
     val ground = StillSkyColor(look, band, ratio, ratio, limited)
-    val hills = List(4) { layer ->
+    val glow = Brush.radialGradient(
+        listOf(Color.White.copy(alpha = 0.5f * (1f - look.air.cover)), Color.Transparent),
+        Offset(size.width * (0.5f + if (limited) SunBesideText(look, horizon / size.width, band.textBottom) else look.sunX), horizon - look.sunY * size.width),
+        size.width * 0.16f,
+    )
+    drawRect(SkyGradient(look, band, size, limited))
+    if (look.moon == 0f && look.night < 1f && look.air.cover < 0.8f && (!limited || horizon / size.width - look.sunY > band.textBottom)) drawRect(glow)
+    repeat(4) { layer ->
         val lift = size.width * 0.05f * look.relief
-        Path().apply {
+        val hill = Path().apply {
             moveTo(0f, size.height)
             for (step in 0..HillSteps) {
                 val x = step / HillSteps.toFloat()
@@ -450,19 +407,9 @@ private fun DrawScope.DrawStillSky(look: skyLook, band: skyBand, limited: Boolea
             }
             lineTo(size.width, size.height)
             close()
-        } to Color.Black.copy(alpha = 0.16f)
-    }
-    val glow = if (look.moon == 0f && look.night < 1f && look.air.cover < 0.8f) Brush.radialGradient(
-        listOf(Color.White.copy(alpha = 0.5f * (1f - look.air.cover)), Color.Transparent),
-        Offset(size.width * (0.5f + if (limited) SunBesideText(look, horizon / size.width, band.textBottom) else look.sunX), horizon - look.sunY * size.width),
-        size.width * 0.16f,
-    ) else null
-    val showGlow = glow != null && (!limited || horizon / size.width - look.sunY > band.textBottom)
-    drawRect(sky)
-    if (showGlow) drawRect(glow!!)
-    hills.forEach { (path, shade) ->
-        drawPath(path, ground, alpha = 0.35f)
-        drawPath(path, shade)
+        }
+        drawPath(hill, ground, alpha = 0.35f)
+        drawPath(hill, Color.Black.copy(alpha = 0.16f))
     }
 }
 
@@ -474,11 +421,9 @@ private val Pictures = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) 
 
 private const val SizeStep = 4
 
-private class pictureSize(val width: Int, val height: Int)
+private fun PictureSize(widthDp: Float, heightDp: Float) = IntSize((widthDp / SizeStep).roundToInt() * SizeStep, (heightDp / SizeStep).roundToInt() * SizeStep)
 
-private fun PictureSize(widthDp: Float, heightDp: Float) = pictureSize((widthDp / SizeStep).roundToInt() * SizeStep, (heightDp / SizeStep).roundToInt() * SizeStep)
-
-private fun PictureKey(shot: skyShot, size: pictureSize) = "$shot ${size.width}x${size.height}"
+private fun PictureKey(shot: skyShot, size: IntSize) = "$shot ${size.width}x${size.height}"
 
 suspend fun LoadPicture(resources: Resources, shot: skyShot, widthDp: Float, heightDp: Float): ImageBitmap? {
     val size = PictureSize(widthDp, heightDp)
@@ -518,7 +463,7 @@ fun SkyPicture(shot: skyShot, modifier: Modifier = Modifier, fadeTop: Float = 0f
             onDrawBehind {
                 val share = if (look == null) 1f else appear.value
                 if (ready == null || share < 1f) still?.invoke(this)
-                ready?.let { drawImage(it, dstOffset = IntOffset.Zero, dstSize = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt()), alpha = share, filterQuality = FilterQuality.Medium) }
+                ready?.let { DrawPicture(it, share) }
                 if (dims && darkness > 0f) drawRect(Color.Black, alpha = 0.26f * darkness)
                 fade?.let { drawRect(it, size = Size(this.size.width, this.size.height * fadeTop)) }
             }
