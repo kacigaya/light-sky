@@ -38,6 +38,7 @@ data class skyInput(
     val moving: Boolean,
     val paused: Boolean,
     val scrubbing: Boolean,
+    val playing: Boolean,
     val leanX: Float,
     val leanY: Float,
 )
@@ -70,6 +71,9 @@ private const val FirstFrameLimitMillis = 260f
 private const val CloudSeconds = 0.7f
 private const val ScrubCloudSeconds = 0.12f
 private const val EaseRate = 5f
+private const val SettleMillis = 350L
+private const val PlayMillis = 600L
+private const val Slices = 16
 private const val PictureScale = 1.5f
 const val MoonFromEnd = 62f
 const val MoonFromBottom = 44f
@@ -294,6 +298,11 @@ object skyEngine {
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
     }
 
+    private fun DrawCloudsInSlices(target: skyTarget, values: skyValues) = repeat(Slices) {
+        DrawClouds(target, values, it / Slices.toFloat(), (it + 1) / Slices.toFloat())
+        GLES30.glFinish()
+    }
+
     private fun DrawScene(target: skyTarget, values: skyValues, cloud: Int, next: Int, mix: Float) {
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, target.frame)
         GLES30.glViewport(0, 0, target.width, target.height)
@@ -335,7 +344,7 @@ object skyEngine {
         val drawn = skyTarget(width, height, mips = true)
         val done = skyTarget(width, height, mips = false)
         try {
-            cloud?.let { DrawClouds(it, values) }
+            cloud?.let { DrawCloudsInSlices(it, values) }
             val texture = cloud?.texture ?: empty
             DrawScene(drawn, values, texture, texture, 0f)
             DrawFinal(done.frame, width, height, values, drawn)
@@ -364,7 +373,12 @@ object skyEngine {
             Step()
         }
         private val wake = Runnable {
-            if (!scheduled) Schedule(maxOf(0L, Qualities[quality].intervalMillis.coerceAtMost(WetIntervalMillis) - (SystemClock.elapsedRealtimeNanos() - last) / 1_000_000))
+            val since = (SystemClock.elapsedRealtimeNanos() - last) / 1_000_000
+            when {
+                Qualities[quality].live -> if (!scheduled) Schedule(maxOf(0L, WetIntervalMillis - since))
+                input?.playing != true -> Schedule(if (level == quality) SettleMillis else 0L)
+                !scheduled -> Schedule(maxOf(PlayMillis, 3 * wholeCost.toLong()) - since)
+            }
         }
         private var scheduled = false
         private var drawnScene: skyScene? = null
@@ -390,6 +404,7 @@ object skyEngine {
         private var last = 0L
         private var average = 0f
         private var slow = 0
+        private var wholeCost = 0f
         private var flashFrom = -10f
         private var flashAt = 0f
         private var nextFlash = 25f
@@ -461,7 +476,7 @@ object skyEngine {
         private fun Schedule(delayMillis: Long) {
             Cancel(step)
             scheduled = true
-            Post(delayMillis, step)
+            Post(delayMillis.coerceAtLeast(0L), step)
         }
 
         private fun Step() {
@@ -472,7 +487,7 @@ object skyEngine {
             if (fresh && !Open(target)) return onFailed()
             val look = Qualities[level]
             val live = input.moving && look.live
-            if (!fresh && (input.paused || !look.live && input.scrubbing)) return
+            if (!fresh && (input.paused || !look.live && input.scrubbing && !input.playing)) return
             if (!fresh && !live && input.scene == drawnScene && input.band == drawnBand) return
             drawnScene = input.scene
             drawnBand = input.band
@@ -497,7 +512,7 @@ object skyEngine {
             val whole = fresh || !live
             if (values.look.air.cover > ClearCover || wanted.air.cover > ClearCover) {
                 if (whole) {
-                    DrawClouds(after!!, values)
+                    DrawCloudsInSlices(after!!, values)
                     key = null
                     mixFrom = time - mixSeconds
                 } else {
@@ -512,6 +527,7 @@ object skyEngine {
             if (!EGL14.eglSwapBuffers(display, surface)) return onFailed()
             GLES30.glFinish()
             val cost = (SystemClock.elapsedRealtimeNanos() - started) / 1e6f
+            if (whole) wholeCost = cost
             Judge(cost, whole)
             if (live && !input.paused || level != quality) Schedule(Wait(values, input, cost))
         }
