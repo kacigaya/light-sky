@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -333,25 +334,27 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
     }
     Surface(modifier = modifier.fillMaxWidth().heightIn(min = height), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content) {
         Column(Modifier.padding(start = 24.dp, top = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(chart.label, Modifier.weight(1f), style = type.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                MomentIcons.forEach { (card, look) ->
-                    FilledIconToggleButton(
-                        checked = kind == card,
-                        onCheckedChange = {
-                            if (kind != card) haptics.Tick()
-                            chosen = card
-                        },
-                        shapes = PickShapes,
-                        colors = IconButtonDefaults.filledIconToggleButtonColors(
-                            containerColor = container,
-                            contentColor = content,
-                            checkedContainerColor = content,
-                            checkedContentColor = container,
-                        ),
-                        modifier = Modifier.semantics { role = Role.RadioButton },
-                    ) {
-                        Icon(painterResource(look.first), contentDescription = stringResource(look.second))
+            Later(48.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(chart.label, Modifier.weight(1f), style = type.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    MomentIcons.forEach { (card, look) ->
+                        FilledIconToggleButton(
+                            checked = kind == card,
+                            onCheckedChange = {
+                                if (kind != card) haptics.Tick()
+                                chosen = card
+                            },
+                            shapes = PickShapes,
+                            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                                containerColor = container,
+                                contentColor = content,
+                                checkedContainerColor = content,
+                                checkedContentColor = container,
+                            ),
+                            modifier = Modifier.semantics { role = Role.RadioButton },
+                        ) {
+                            Icon(painterResource(look.first), contentDescription = stringResource(look.second))
+                        }
                     }
                 }
             }
@@ -362,41 +365,42 @@ fun MomentCardView(forecast: forecast, rates: List<Float>, settings: appSettings
                     val lift by animateDpAsState(if (picked != null) 3.dp else 1.dp, MaterialTheme.motionScheme.fastEffectsSpec(), label = "lift")
                     Readout(value, picked != null, onReset = { picked = null }, Modifier.CenterOn { point.value }, elevation = lift)
                 }
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .then(
-                            if (chart.steps > 0) {
-                                Modifier.Scrub(chart.steps, bars = chart.bars) {
-                                    if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                                    picked = it
-                                }.ScrubSemantics(chart.label, value, at, chart.steps) { picked = it }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
-                    val width = size.width
-                    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-                    chart.lines.forEach { line ->
-                        val y = size.height * (1f - line)
-                        drawLine(content.copy(alpha = 0.35f), Offset(0f, y), Offset(width, y), 1.dp.toPx(), pathEffect = dash)
-                    }
-                    chart.draw(this, width, content, content)
-                    drawLine(content, Offset(0f, size.height), Offset(width, size.height), 2.dp.toPx())
-                    val marks = chart.marks.map { (level, label) -> level to measurer.measure(label, markStyle) }
-                    if (marks.sumOf { it.second.size.height } <= size.height) {
-                        val pad = 6.dp.toPx()
-                        marks.forEach { (level, text) ->
-                            val left = width - text.size.width - pad - 4.dp.toPx()
-                            val top = (size.height * (1f - level) - text.size.height / 2).coerceIn(0f, (size.height - text.size.height).coerceAtLeast(0f))
-                            drawRoundRect(container, Offset(left - pad, top), Size(text.size.width + pad * 2, text.size.height.toFloat()), CornerRadius(8.dp.toPx()))
-                            drawText(text, topLeft = Offset(left, top))
+                Later(MomentChartHeight, Modifier.weight(1f)) {
+                    Canvas(
+                        Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (chart.steps > 0) {
+                                    Modifier.Scrub(chart.steps, bars = chart.bars) {
+                                        if (it != picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                        picked = it
+                                    }.ScrubSemantics(chart.label, value, at, chart.steps) { picked = it }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    ) {
+                        val width = size.width
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                        chart.lines.forEach { line ->
+                            val y = size.height * (1f - line)
+                            drawLine(content.copy(alpha = 0.35f), Offset(0f, y), Offset(width, y), 1.dp.toPx(), pathEffect = dash)
                         }
-                    }
-                    if (chart.steps > 0) {
-                        DrawCursor(width * chart.place(at), size.height * (1f - chart.level(at)), -ReadoutGap.toPx(), size.height, content, container, picked != null)
+                        chart.draw(this, width, content, content)
+                        drawLine(content, Offset(0f, size.height), Offset(width, size.height), 2.dp.toPx())
+                        val marks = chart.marks.map { (level, label) -> level to measurer.measure(label, markStyle) }
+                        if (marks.sumOf { it.second.size.height } <= size.height) {
+                            val pad = 6.dp.toPx()
+                            marks.forEach { (level, text) ->
+                                val left = width - text.size.width - pad - 4.dp.toPx()
+                                val top = (size.height * (1f - level) - text.size.height / 2).coerceIn(0f, (size.height - text.size.height).coerceAtLeast(0f))
+                                drawRoundRect(container, Offset(left - pad, top), Size(text.size.width + pad * 2, text.size.height.toFloat()), CornerRadius(8.dp.toPx()))
+                                drawText(text, topLeft = Offset(left, top))
+                            }
+                        }
+                        if (chart.steps > 0) {
+                            DrawCursor(width * chart.place(at), size.height * (1f - chart.level(at)), -ReadoutGap.toPx(), size.height, content, container, picked != null)
+                        }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
