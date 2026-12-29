@@ -2,7 +2,6 @@
 
 package app.lightsky.ui
 
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import app.kit.ui.RefreshBox
 import app.kit.ui.StatusMessage
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.core.AnimationVector1D
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -174,15 +172,10 @@ fun NowScreen(
     val density = LocalDensity.current
     val compact by remember(density) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > with(density) { CompactAfter.toPx() } } }
     val covered by remember(density) { derivedStateOf { list.SheetTop(with(density) { SheetLead.toPx() }) <= 0f } }
-    val scheme = MaterialTheme.colorScheme
-    val header = animateFloatAsState(if (covered || state.forecast == null) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "header")
-    val overSky by remember(state.forecast == null) { derivedStateOf { state.forecast != null && header.value < 0.5f } }
+    val (barModifier, barColors) = rememberSkyBar(covered, state.forecast != null)
     val stages = rememberPageStages(state.forecast == null)
     val moving = rememberMotion()
     val tilt = rememberTilt(moving && !covered && state.forecast != null)
-    LightStatusIcons(overSky)
-    val ink = if (overSky) Color.White else scheme.onSurface
-    val quietInk = if (overSky) Color.White else scheme.onSurfaceVariant
     val shift = remember { Animatable(0f) }
     val reach = with(density) { SwipeThreshold.toPx() }
     val drift = { tilt().let { Offset((it.x - if (moving) shift.value / reach else 0f).coerceIn(-1f, 1f), it.y) } }
@@ -192,13 +185,8 @@ fun NowScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                modifier = Modifier.drawBehind { drawRect(scheme.surface, alpha = header.value) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = ink,
-                    subtitleContentColor = quietInk,
-                    actionIconContentColor = quietInk,
-                ),
+                modifier = barModifier,
+                colors = barColors,
                 title = {
                     Row(
                         Modifier.padding(start = 4.dp).clip(MaterialTheme.shapes.large).clickable(onClickLabel = stringResource(R.string.places), role = Role.Button) { placeSheet = true }.padding(horizontal = 4.dp),
@@ -365,8 +353,7 @@ private fun ForecastList(
         }
     }
     val stages = LocalPageStages.current
-    LaunchedEffect(tiles.shots, live, tileWidth) {
-        if (!live) return@LaunchedEffect
+    if (live) LaunchedEffect(tiles.shots, tileWidth) {
         snapshotFlow { stages?.open != false }.first { it }
         delay(PrepareAfterMillis)
         tiles.shots.forEach {
@@ -383,12 +370,7 @@ private fun ForecastList(
     ) {
         item {
             NowHero(
-                forecast, hours, strip, state.nowcast, state.settings, is24Hour, moving, warning, onOpenAlert, places, placeIndex, onStep, (heroHeight - SectionGap).coerceAtLeast(0.dp),
-                onMeasured = { text, end, line ->
-                    stage.textBottom = text
-                    stage.textEnd = end
-                    stage.hoursTop = line
-                },
+                forecast, hours, strip, stage, state.nowcast, state.settings, is24Hour, moving, warning, onOpenAlert, places, placeIndex, onStep, (heroHeight - SectionGap).coerceAtLeast(0.dp),
                 Modifier.onSizeChanged { stage.heroHeight = it.height }.padding(bottom = SectionGap).graphicsLayer {
                     if (moving) translationY = list.HeroScroll(stage) * HeroHold
                     compositingStrategy = CompositingStrategy.ModulateAlpha

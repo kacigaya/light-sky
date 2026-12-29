@@ -2,7 +2,6 @@
 
 package app.lightsky.ui
 
-import android.content.res.Resources
 import app.lightsky.domain.skyCondition
 import app.lightsky.domain.SkyAir
 import app.lightsky.domain.SkySceneAt
@@ -92,7 +91,7 @@ import app.lightsky.domain.tileKind
 import app.lightsky.domain.tileSetting
 import kotlin.math.roundToInt
 
-class tileCell(val wide: Boolean, val content: @Composable (Modifier) -> Unit)
+class tileCell(val wide: Boolean, val shot: skyShot? = null, val content: @Composable (Modifier) -> Unit)
 
 class tileRows(val rows: List<List<tileCell>>, val shots: List<skyShot>)
 
@@ -109,97 +108,82 @@ fun rememberTileRows(
     val res = LocalResources.current
     val moving = rememberMotion()
     val choose by rememberUpdatedState(onActivity)
-    return remember(forecast, hour, hours, settings, air, is24Hour, res, moving) { TileRows(res, forecast, hour, hours, settings, air, { choose(it) }, is24Hour, moving) }
-}
-
-private fun TileRows(
-    res: Resources,
-    forecast: forecast,
-    hour: hourForecast?,
-    hours: List<hourForecast>,
-    settings: appSettings,
-    air: airQualityHour?,
-    onActivity: (outsideActivity) -> Unit,
-    is24Hour: Boolean,
-    moving: Boolean,
-): tileRows {
-    val c = forecast.current
-    val windDirection = hour?.windDirectionDegrees ?: c.windDirectionDegrees
-    val humidity = hour?.humidityPercent ?: c.humidityPercent
-    val uv = hour?.uvIndex ?: c.uvIndex
-    val visibility = hour?.visibilityMeters ?: c.visibilityMeters
-    val isDay = hour?.isDay ?: c.isDay
-    val time = hour?.time ?: c.time
-    val calm = SkySceneAt(forecast, time, skyCondition.PartlyCloudy, 0.0)
-    val clear = calm.copy(air = SkyAir(skyCondition.Clear))
-    val cells = settings.tiles.filter { it.shown }.mapNotNull { tile ->
-        when (tile.kind) {
-            tileKind.Outside -> if (hours.size < 2) null else tileCell(true) { OutsideTile(hours, forecast, settings, onActivity, is24Hour, it) }
-            tileKind.Wind -> Small(
-                detail(
-                    R.drawable.ic_wind,
-                    res.getString(R.string.wind),
-                    FormatSpeed(hour?.windSpeedKmh ?: c.windSpeedKmh, settings.wind),
-                    res.getString(R.string.wind_note, CompassLabel(res, windDirection), SpeedNumber(hour?.windGustKmh ?: c.windGustKmh, settings.wind)),
-                    windFrom = windDirection,
-                ) { GrassPicture(hour?.windSpeedKmh ?: c.windSpeedKmh, windDirection, isDay, moving, it) },
-            )
-            tileKind.Humidity -> Small(detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "$humidity%", res.getString(R.string.dew_point, FormatTemperature(hour?.dewPointC ?: c.dewPointC, settings.temperature))) { TilePicture(HumidityShot(calm, humidity), it) })
-            tileKind.Uv -> Small(detail(R.drawable.ic_sun, res.getString(R.string.uv_index), "${uv.roundToInt()}", UvLabel(res, uv)) { TilePicture(UvShot(clear), it) })
-            tileKind.Visibility -> Small(detail(R.drawable.ic_eye, res.getString(R.string.visibility), FormatDistance(visibility, settings), VisibilityLabel(res, visibility)) { TilePicture(VisibilityShot(calm, visibility), it) })
-            tileKind.Moon -> {
-                val moon = MoonAt(hour?.time ?: c.time)
-                val south = forecast.point.latitude < 0
-                Small(
+    return remember(forecast, hour, hours, settings, air, is24Hour, res, moving) {
+        val pick = { activity: outsideActivity -> choose(activity) }
+        val c = forecast.current
+        val windDirection = hour?.windDirectionDegrees ?: c.windDirectionDegrees
+        val humidity = hour?.humidityPercent ?: c.humidityPercent
+        val uv = hour?.uvIndex ?: c.uvIndex
+        val visibility = hour?.visibilityMeters ?: c.visibilityMeters
+        val isDay = hour?.isDay ?: c.isDay
+        val time = hour?.time ?: c.time
+        val calm = SkySceneAt(forecast, time, skyCondition.PartlyCloudy, 0.0)
+        val damp = HumidityShot(calm, humidity)
+        val sunny = UvShot(calm.copy(air = SkyAir(skyCondition.Clear)))
+        val far = VisibilityShot(calm, visibility)
+        val cells = settings.tiles.filter { it.shown }.mapNotNull { tile ->
+            when (tile.kind) {
+                tileKind.Outside -> if (hours.size < 2) null else tileCell(true) { OutsideTile(hours, forecast, settings, pick, is24Hour, it) }
+                tileKind.Wind -> Small(
                     detail(
-                        R.drawable.ic_moon,
-                        res.getString(R.string.moon),
-                        res.getString(R.string.moon_lit, moon.litPercent),
-                        res.getStringArray(R.array.moon_phases)[moon.phase.ordinal] + ". " + MoonNextText(res, moon) + ".",
-                        night = true,
-                    ) { MoonPicture(moon.age, south, it) },
+                        R.drawable.ic_wind,
+                        res.getString(R.string.wind),
+                        FormatSpeed(hour?.windSpeedKmh ?: c.windSpeedKmh, settings.wind),
+                        res.getString(R.string.wind_note, CompassLabel(res, windDirection), SpeedNumber(hour?.windGustKmh ?: c.windGustKmh, settings.wind)),
+                        windFrom = windDirection,
+                    ) { GrassPicture(hour?.windSpeedKmh ?: c.windSpeedKmh, windDirection, isDay, moving, it) },
                 )
-            }
-            tileKind.Pollen -> air?.let(::PollenAt)?.let { pollen ->
-                Small(
-                    detail(
-                        R.drawable.ic_flower,
-                        res.getString(R.string.pollen),
-                        res.getStringArray(R.array.pollen_levels)[pollen.level.ordinal],
-                        if (pollen.level == pollenLevel.None) res.getString(R.string.pollen_none)
-                        else res.getString(R.string.pollen_mostly, res.getStringArray(R.array.pollen_kinds)[pollen.main.ordinal]),
-                        footer = { LevelMeter(pollen.level.ordinal, pollenLevel.entries.size - 1, Modifier.padding(top = 8.dp)) },
-                    ) { PollenPicture(pollen.level.ordinal, isDay, moving, it) },
-                )
-            }
-            tileKind.Air -> air?.let { tileCell(true) { modifier -> AirQualityTile(it, modifier) } }
-        }
-    }
-    val rows = mutableListOf<List<tileCell>>()
-    var pending: tileCell? = null
-    cells.forEach { cell ->
-        when {
-            cell.wide -> {
-                pending?.let { rows += listOf(it) }
-                pending = null
-                rows += listOf(cell)
-            }
-            pending == null -> pending = cell
-            else -> {
-                rows += listOf(pending!!, cell)
-                pending = null
+                tileKind.Humidity -> Small(detail(R.drawable.ic_droplet, res.getString(R.string.humidity), "$humidity%", res.getString(R.string.dew_point, FormatTemperature(hour?.dewPointC ?: c.dewPointC, settings.temperature))) { TilePicture(damp, it) }, damp)
+                tileKind.Uv -> Small(detail(R.drawable.ic_sun, res.getString(R.string.uv_index), "${uv.roundToInt()}", UvLabel(res, uv)) { TilePicture(sunny, it) }, sunny)
+                tileKind.Visibility -> Small(detail(R.drawable.ic_eye, res.getString(R.string.visibility), FormatDistance(visibility, settings), VisibilityLabel(res, visibility)) { TilePicture(far, it) }, far)
+                tileKind.Moon -> {
+                    val moon = MoonAt(time)
+                    val shot = MoonShot(moon.age, forecast.point.latitude < 0)
+                    Small(
+                        detail(
+                            R.drawable.ic_moon,
+                            res.getString(R.string.moon),
+                            res.getString(R.string.moon_lit, moon.litPercent),
+                            res.getStringArray(R.array.moon_phases)[moon.phase.ordinal] + ". " + MoonNextText(res, moon) + ".",
+                            night = true,
+                        ) { SkyPicture(shot, it) },
+                        shot,
+                    )
+                }
+                tileKind.Pollen -> air?.let(::PollenAt)?.let { pollen ->
+                    Small(
+                        detail(
+                            R.drawable.ic_flower,
+                            res.getString(R.string.pollen),
+                            res.getStringArray(R.array.pollen_levels)[pollen.level.ordinal],
+                            if (pollen.level == pollenLevel.None) res.getString(R.string.pollen_none)
+                            else res.getString(R.string.pollen_mostly, res.getStringArray(R.array.pollen_kinds)[pollen.main.ordinal]),
+                            footer = { LevelMeter(pollen.level.ordinal, pollenLevel.entries.size - 1, Modifier.padding(top = 8.dp)) },
+                        ) { PollenPicture(pollen.level.ordinal, isDay, moving, it) },
+                    )
+                }
+                tileKind.Air -> air?.let { tileCell(true) { modifier -> AirQualityTile(it, modifier) } }
             }
         }
+        val rows = mutableListOf<List<tileCell>>()
+        var pending: tileCell? = null
+        cells.forEach { cell ->
+            when {
+                cell.wide -> {
+                    pending?.let { rows += listOf(it) }
+                    pending = null
+                    rows += listOf(cell)
+                }
+                pending == null -> pending = cell
+                else -> {
+                    rows += listOf(pending!!, cell)
+                    pending = null
+                }
+            }
+        }
+        pending?.let { rows += listOf(it) }
+        tileRows(rows, cells.mapNotNull { it.shot })
     }
-    pending?.let { rows += listOf(it) }
-    val shown = settings.tiles.filter { it.shown }.map { it.kind }
-    val shots = listOfNotNull(
-        HumidityShot(calm, humidity).takeIf { tileKind.Humidity in shown },
-        UvShot(clear).takeIf { tileKind.Uv in shown },
-        VisibilityShot(calm, visibility).takeIf { tileKind.Visibility in shown },
-        MoonShot(MoonAt(time).age, forecast.point.latitude < 0).takeIf { tileKind.Moon in shown },
-    )
-    return tileRows(rows, shots)
 }
 
 @Composable
@@ -214,7 +198,7 @@ fun TileRow(row: List<tileCell>, modifier: Modifier = Modifier) {
 val TileGap = 12.dp
 private const val StackTilesAbove = 1.6f
 
-private fun Small(detail: detail) = tileCell(false) { DetailTile(detail, it) }
+private fun Small(detail: detail, shot: skyShot? = null) = tileCell(false, shot) { DetailTile(detail, it) }
 
 @Composable
 private fun LevelMeter(level: Int, steps: Int, modifier: Modifier = Modifier) {

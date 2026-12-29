@@ -57,15 +57,13 @@ private fun DrawScope.SheetEdge(color: Color, radius: Float) {
     drawRoundRect(color, Offset.Zero, area, corner)
 }
 
-private data class edgeSize(val width: Float, val radius: Float, val shadow: Float)
-
-private var SheetImage: Pair<edgeSize, ImageBitmap>? = null
+private var SheetImage: Pair<Size, ImageBitmap>? = null
 
 fun Modifier.ForecastSheet(list: LazyListState, color: () -> Color): Modifier = drawWithCache {
     val lead = SheetLead.toPx()
     val radius = SheetRadius.toPx()
     val shadow = ceil(ShadeSteps * ShadeStep.toPx())
-    val wanted = edgeSize(size.width, radius, shadow)
+    val wanted = Size(size.width, shadow + radius)
     val edge = SheetImage?.takeIf { it.first == wanted }?.second ?: EdgeImage(size.width, shadow + radius) {
         translate(top = shadow) { SheetEdge(Color.White, radius) }
     }.also { SheetImage = wanted to it }
