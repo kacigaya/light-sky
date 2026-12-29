@@ -174,10 +174,12 @@ private fun FadeInto(container: Color, height: Float) = Brush.verticalGradient(l
 private fun <T> Prepared(vararg keys: Any, make: (Size, Float) -> T): Pair<State<T?>, Modifier> {
     var size by remember { mutableStateOf(IntSize.Zero) }
     val unit = LocalDensity.current.density
+    val measure = Modifier.onSizeChanged { size = it }
+    if (!LocalLiveSky.current) return remember(size, *keys) { mutableStateOf(if (size == IntSize.Zero) null else make(size.toSize(), unit)) } to measure
     val made = produceState<T?>(null, size, *keys) {
         if (size != IntSize.Zero) value = withContext(Dispatchers.Default) { make(size.toSize(), unit) }
     }
-    return made to Modifier.onSizeChanged { size = it }
+    return made to measure
 }
 
 @Composable

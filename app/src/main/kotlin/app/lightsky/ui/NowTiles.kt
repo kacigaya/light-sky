@@ -189,12 +189,14 @@ fun rememberTileRows(
 @Composable
 fun TileRow(row: List<tileCell>, modifier: Modifier = Modifier) {
     if (row.size == 1) row.first().content(modifier.fillMaxWidth())
+    else if (LocalDensity.current.fontScale > StackTilesAbove) Column(modifier, verticalArrangement = Arrangement.spacedBy(TileGap)) { row.forEach { it.content(Modifier.fillMaxWidth()) } }
     else Row(modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
         row.forEach { it.content(Modifier.weight(1f).fillMaxHeight()) }
     }
 }
 
 val TileGap = 12.dp
+private const val StackTilesAbove = 1.6f
 
 private fun Small(detail: detail) = tileCell(false) { DetailTile(detail, it) }
 
