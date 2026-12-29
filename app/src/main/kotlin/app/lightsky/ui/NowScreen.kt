@@ -2,6 +2,11 @@
 
 package app.lightsky.ui
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.lazy.itemsIndexed
 import app.lightsky.domain.SkySceneAt
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.layout.onSizeChanged
@@ -246,33 +251,35 @@ fun NowScreen(
             val peek = maxOf(LocalBottomBarSpace.current + 12.dp, SheetPeek)
             val heroHeight = (maxHeight - top - HeroTop - ForecastSpacing + SheetLead - peek).coerceAtLeast(0.dp)
             if (forecast != null && strip != null) SkyBackdrop({ SkySceneAt(forecast, hours, strip.position) }, stage, list, top, maxWidth, ForecastSpacing, moving, { covered }, { strip.busy }, drift)
-            RefreshBox(
-                refreshing = state.isRefreshing,
-                onRefresh = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onRefresh()
-                },
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-            ) {
-                when {
-                    forecast != null && strip != null -> PlaceSwipe(state.settings, state.place, shift, onChoose) { places, index, step ->
-                        ForecastList(state, forecast, hours, strip, stage, heroHeight, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert, places, index, step, onTiles, onActivity, onWeekHourly, moving)
+            CompositionLocalProvider(LocalPageMoving provides remember(list) { { list.isScrollInProgress } }) {
+                RefreshBox(
+                    refreshing = state.isRefreshing,
+                    onRefresh = {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onRefresh()
+                    },
+                    modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+                ) {
+                    when {
+                        forecast != null && strip != null -> PlaceSwipe(state.settings, state.place, shift, onChoose) { places, index, step ->
+                            ForecastList(state, forecast, hours, strip, stage, heroHeight, this@BoxWithConstraints.maxWidth, is24Hour, padding.calculateBottomPadding(), onOpenDay, onHistory, list, alerts, onOpenAlert, places, index, step, onTiles, onActivity, onWeekHourly, moving)
+                        }
+                        state.error != null -> StatusMessage(
+                            title = stringResource(state.error),
+                            modifier = Modifier.fillMaxSize(),
+                            icon = painterResource(R.drawable.ic_cloud_large),
+                            body = when (state.error) {
+                                R.string.error_no_fix -> stringResource(R.string.error_no_fix_help)
+                                R.string.error_offline -> stringResource(R.string.check_connection)
+                                else -> null
+                            },
+                            actionLabel = stringResource(if (needsLocation) R.string.allow_location else R.string.try_again),
+                            onAction = if (needsLocation) onAllowLocation else onRefresh,
+                            secondaryLabel = stringResource(R.string.choose_place),
+                            onSecondary = onSearch,
+                        )
+                        else -> NowSkeleton(padding.calculateBottomPadding())
                     }
-                    state.error != null -> StatusMessage(
-                        title = stringResource(state.error),
-                        modifier = Modifier.fillMaxSize(),
-                        icon = painterResource(R.drawable.ic_cloud_large),
-                        body = when (state.error) {
-                            R.string.error_no_fix -> stringResource(R.string.error_no_fix_help)
-                            R.string.error_offline -> stringResource(R.string.check_connection)
-                            else -> null
-                        },
-                        actionLabel = stringResource(if (needsLocation) R.string.allow_location else R.string.try_again),
-                        onAction = if (needsLocation) onAllowLocation else onRefresh,
-                        secondaryLabel = stringResource(R.string.choose_place),
-                        onSecondary = onSearch,
-                    )
-                    else -> NowSkeleton(padding.calculateBottomPadding())
                 }
             }
         }
@@ -280,9 +287,11 @@ fun NowScreen(
 }
 
 private val CompactAfter = 60.dp
+private val SectionGap = 20.dp
 private val HeroFades = 90.dp
 private val HeroFadeLength = 180.dp
 private val SheetPeek = 96.dp
+private const val PrepareAfterMillis = 500L
 private const val HeroHold = 0.5f
 
 private fun LazyListState.HeroScroll() = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else 0f
@@ -304,6 +313,7 @@ private fun ForecastList(
     strip: hourStrip,
     stage: skyStage,
     heroHeight: Dp,
+    width: Dp,
     is24Hour: Boolean,
     bottom: Dp,
     onOpenDay: (LocalDate) -> Unit,
@@ -329,6 +339,18 @@ private fun ForecastList(
     val hour = hours.getOrNull(picked)?.takeIf { picked > 0 && HasDetails(it) }
     val air = state.air?.let { AirQualityAt(it, hour?.time ?: forecast.current.time) }
     val warning = alerts.maxByOrNull { if (it.severity == alertSeverity.Unknown) -1 else it.severity.ordinal }
+    val tiles = rememberTileRows(forecast, hour, hours, state.settings, air, onActivity, is24Hour)
+    val resources = LocalResources.current
+    val live = LocalLiveSky.current
+    val tileWidth = (width - SkyGutter * 2 - TileGap) / 2
+    LaunchedEffect(tiles.shots, live, tileWidth) {
+        if (!live) return@LaunchedEffect
+        delay(PrepareAfterMillis)
+        tiles.shots.forEach {
+            snapshotFlow { list.isScrollInProgress || strip.busy }.first { moving -> !moving }
+            LoadPicture(resources, it, tileWidth.value, (if (it.moonRadius > 0f) TileHeight else PictureHeight).value)
+        }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = list,
@@ -337,12 +359,12 @@ private fun ForecastList(
     ) {
         item {
             NowHero(
-                forecast, hours, strip, state.nowcast, state.settings, is24Hour, moving, warning, onOpenAlert, places, placeIndex, onStep, heroHeight,
+                forecast, hours, strip, state.nowcast, state.settings, is24Hour, moving, warning, onOpenAlert, places, placeIndex, onStep, (heroHeight - SectionGap).coerceAtLeast(0.dp),
                 onMeasured = { text, line ->
                     stage.textBottom = text
                     stage.hoursTop = line
                 },
-                Modifier.onSizeChanged { stage.heroHeight = it.height }.graphicsLayer {
+                Modifier.onSizeChanged { stage.heroHeight = it.height }.padding(bottom = SectionGap).graphicsLayer {
                     if (moving) translationY = list.HeroScroll() * HeroHold
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                     alpha = HeroOpacity(list)
@@ -354,13 +376,9 @@ private fun ForecastList(
                 MomentCardView(forecast, state.nowcast?.ratesMmPerHour.orEmpty(), state.settings, is24Hour, gutter)
             }
         }
-        item {
-            Column(gutter, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                TileGrid(forecast, hour, hours, state.settings, air, onActivity, is24Hour)
-                EditTilesButton(onClick = { editing = true })
-            }
-        }
-        if (forecast.daily.isNotEmpty()) item { WeekList(forecast, state.settings, onOpenDay, alerts, onWeekHourly, is24Hour, gutter.padding(top = 16.dp)) }
+        itemsIndexed(tiles.rows) { index, row -> TileRow(row, gutter.padding(top = if (index == 0) SectionGap else 0.dp)) }
+        item { EditTilesButton(onClick = { editing = true }, gutter.padding(top = 8.dp)) }
+        if (forecast.daily.isNotEmpty()) item { WeekList(forecast, state.settings, onOpenDay, alerts, onWeekHourly, is24Hour, gutter.padding(top = 36.dp, bottom = 8.dp)) }
         item {
             OutlinedButton(onClick = onHistory, shapes = ButtonDefaults.shapes(), modifier = gutter.fillMaxWidth().heightIn(min = 56.dp)) {
                 Icon(painterResource(R.drawable.ic_history), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))

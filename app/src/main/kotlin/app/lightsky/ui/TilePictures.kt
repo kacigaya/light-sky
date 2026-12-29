@@ -1,5 +1,15 @@
 package app.lightsky.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.State
 import android.os.Build
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.MaterialTheme
@@ -11,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -75,10 +84,11 @@ private fun Color.Lit(light: Float) = Color((red * light).coerceIn(0f, 1f), (gre
 @Composable
 private fun Modifier.WhileSeen(moving: Boolean, onSecond: (Float) -> Unit): Modifier {
     var seen by remember { mutableStateOf(false) }
-    if (moving && seen) LaunchedEffect(Unit) {
+    val pageMoving = LocalPageMoving.current
+    if (moving && seen && !skyEngine.weak) LaunchedEffect(Unit) {
         while (true) {
             delay(TileFrameMillis)
-            onSecond(TileFrameMillis / 1000f)
+            if (!pageMoving()) onSecond(TileFrameMillis / 1000f)
         }
     }
     return onGloballyPositioned { seen = it.boundsInWindow().height > 0f }
@@ -161,32 +171,58 @@ private class meadow(private val area: Size, unit: Float, private val light: Flo
 private fun FadeInto(container: Color, height: Float) = Brush.verticalGradient(listOf(container, container.copy(alpha = 0f)), 0f, height * Fade)
 
 @Composable
+private fun <T> Prepared(vararg keys: Any, make: (Size, Float) -> T): Pair<State<T?>, Modifier> {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val unit = LocalDensity.current.density
+    val made = produceState<T?>(null, size, *keys) {
+        if (size != IntSize.Zero) value = withContext(Dispatchers.Default) { make(size.toSize(), unit) }
+    }
+    return made to Modifier.onSizeChanged { size = it }
+}
+
+@Composable
 fun GrassPicture(windKmh: Double, windFrom: Int, isDay: Boolean, moving: Boolean, modifier: Modifier) {
     var time by remember { mutableFloatStateOf(20f) }
     val container = MaterialTheme.colorScheme.surfaceContainer
     val darkness = LocalDarkness.current
     val toLeft = (windFrom + 180) % 360 in 181..359
-    val drawable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    val direct = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    val light = (if (isDay) 1f else 0.34f) * (1f - 0.26f * darkness)
+    val (grass, measure) = Prepared(light) { size, unit -> meadow(size, unit, light) }
     Spacer(
-        modifier.WhileSeen(moving && drawable) { time += it }.drawWithCache {
-            val light = (if (isDay) 1f else 0.34f) * (1f - 0.26f * darkness)
+        modifier.then(measure).WhileSeen(moving && direct) { time += it }.drawWithCache {
             val back = Brush.verticalGradient(0f to Color(196, 210, 160).Lit(light), 0.55f to Color(134, 160, 92).Lit(light), 1f to Color(52, 78, 34).Lit(light))
-            val grass = meadow(size, 1.dp.toPx(), light)
-            val still = if (drawable) null else Picture { grass.Draw(this, 20f, windKmh.toFloat(), toLeft) }
+            val still = if (direct) null else grass.value?.let { made -> Picture(size) { made.Draw(this, 20f, windKmh.toFloat(), toLeft) } }
             val fade = FadeInto(container, size.height)
             onDrawBehind {
                 drawRect(back)
-                if (still != null) drawImage(still) else grass.Draw(this, time, windKmh.toFloat(), toLeft)
+                if (still != null) drawImage(still) else if (direct) grass.value?.Draw(this, time, windKmh.toFloat(), toLeft)
                 drawRect(fade, size = Size(size.width, size.height * Fade))
             }
         },
     )
 }
 
-private fun CacheDrawScope.Picture(area: Size = size, draw: DrawScope.() -> Unit): ImageBitmap {
+private fun Picture(area: Size, draw: DrawScope.() -> Unit): ImageBitmap {
     val image = ImageBitmap(ceil(area.width).toInt().coerceAtLeast(1), ceil(area.height).toInt().coerceAtLeast(1))
-    CanvasDrawScope().draw(this, layoutDirection, Canvas(image), area, draw)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), area, draw)
     return image
+}
+
+private class pollenField(size: Size, unit: Float, light: Float) {
+    val back = Picture(size) {
+        drawRect(Brush.linearGradient(listOf(Color(226, 208, 138).Lit(light), Color(84, 98, 44).Lit(light)), Offset.Zero, Offset(size.width * 0.4f, size.height)))
+        for (index in 0 until 13) {
+            val color = if (index % 3 == 0) Color(255, 232, 160) else Color(196, 204, 112)
+            Bokeh(Offset(Chance(index + 3f) * size.width, Chance(index * 5f + 1) * size.height), (12 + 22 * Chance(index * 9f)) * unit, color.Lit(light).copy(alpha = 0.32f), 0.82f)
+        }
+    }
+    val grain = Picture(Size(12 * unit, 12 * unit)) { Bokeh(center, 6 * unit, Color(255, 238, 150).Lit(light).copy(alpha = 0.95f), 0.3f) }
+
+    init {
+        back.prepareToDraw()
+        grain.prepareToDraw()
+    }
 }
 
 private fun DrawScope.Bokeh(at: Offset, radius: Float, color: Color, firm: Float) =
@@ -197,28 +233,22 @@ fun PollenPicture(level: Int, isDay: Boolean, moving: Boolean, modifier: Modifie
     var time by remember { mutableFloatStateOf(20f) }
     val container = MaterialTheme.colorScheme.surfaceContainer
     val darkness = LocalDarkness.current
+    val light = (if (isDay) 1f else 0.36f) * (1f - 0.26f * darkness)
+    val (field, measure) = Prepared(light) { size, unit -> pollenField(size, unit, light) }
     Spacer(
-        modifier.WhileSeen(moving && level > 0) { time += it }.drawWithCache {
-            val light = (if (isDay) 1f else 0.36f) * (1f - 0.26f * darkness)
+        modifier.then(measure).WhileSeen(moving && level > 0) { time += it }.drawWithCache {
             val unit = 1.dp.toPx()
-            val back = Picture {
-                drawRect(Brush.linearGradient(listOf(Color(226, 208, 138).Lit(light), Color(84, 98, 44).Lit(light)), Offset.Zero, Offset(size.width * 0.4f, size.height)))
-                for (index in 0 until 13) {
-                    val color = if (index % 3 == 0) Color(255, 232, 160) else Color(196, 204, 112)
-                    Bokeh(Offset(Chance(index + 3f) * size.width, Chance(index * 5f + 1) * size.height), (12 + 22 * Chance(index * 9f)) * unit, color.Lit(light).copy(alpha = 0.32f), 0.82f)
-                }
-            }
-            val grain = Picture(Size(12 * unit, 12 * unit)) { Bokeh(center, 6 * unit, Color(255, 238, 150).Lit(light).copy(alpha = 0.95f), 0.3f) }
             val fade = FadeInto(container, size.height)
             val wrapWidth = size.width + 20 * unit
             val wrapHeight = size.height + 8 * unit
             onDrawBehind {
-                drawImage(back)
+                val made = field.value ?: return@onDrawBehind
+                drawImage(made.back)
                 for (index in 0 until level * 16) {
                     val near = 0.4f + Chance(index * 11.3f)
                     val x = (Chance(index * 2.7f) * size.width + time * 9 * unit * near) % wrapWidth - 10 * unit
                     val y = (Chance(index * 4.9f) * size.height + sin(time * 0.7f + index) * 7 * unit + time * 1.6f * unit * near).mod(wrapHeight) - 4 * unit
-                    drawImage(grain, Offset(x - 6 * unit, y - 6 * unit), alpha = (0.45f + near * 0.4f).coerceAtMost(1f))
+                    drawImage(made.grain, Offset(x - 6 * unit, y - 6 * unit), alpha = (0.45f + near * 0.4f).coerceAtMost(1f))
                 }
                 drawRect(fade, size = Size(size.width, size.height * Fade))
             }
@@ -226,11 +256,14 @@ fun PollenPicture(level: Int, isDay: Boolean, moving: Boolean, modifier: Modifie
     )
 }
 
+private fun MoonShare(age: Double, south: Boolean) = ((if (south) 1 - age else age) * 100).roundToInt() / 100f
+
+fun MoonShot(age: Double, south: Boolean) = skyShot(skyScene(-40f, -1f, true, MoonShare(age, south), 600f, SkyAir(skyCondition.Clear), 0f), horizon = 0.5f, moonRadius = MoonSize)
+
 @Composable
 fun MoonPicture(age: Double, south: Boolean, modifier: Modifier) {
-    val phase = (if (south) 1 - age else age).toFloat()
-    val scene = remember(phase) { skyScene(-40f, -1f, true, (phase * 100).roundToInt() / 100f, 600f, SkyAir(skyCondition.Clear), 0f) }
-    if (LocalLiveSky.current) return SkyPicture(skyShot(scene, horizon = 0.5f, moonRadius = MoonSize), modifier)
+    if (LocalLiveSky.current) return SkyPicture(MoonShot(age, south), modifier)
+    val phase = MoonShare(age, south)
     Spacer(modifier.drawWithCache {
         val radius = MoonSize.dp.toPx()
         val center = Offset(size.width - MoonFromEnd.dp.toPx(), size.height - MoonFromBottom.dp.toPx())

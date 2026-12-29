@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.material3.IconToggleButtonShapes
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
@@ -221,7 +222,7 @@ private fun HeroText(forecast: forecast, hours: List<hourForecast>, strip: hourS
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(
             FormatTemperature(picked?.temperatureC ?: current.temperatureC, unit),
-            style = type.displayLargeEmphasized.copy(fontSize = size, lineHeight = size * 0.94f, letterSpacing = (-3).sp),
+            style = type.displayLargeEmphasized.copy(fontSize = size, lineHeight = size * 0.9f, letterSpacing = (-3).sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)),
             maxLines = 1,
         )
         Text(ConditionLabel(res, picked?.condition ?: current.condition, picked?.isDay ?: current.isDay), style = type.headlineMediumEmphasized)
