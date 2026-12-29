@@ -2,6 +2,9 @@
 
 package app.lightsky.ui
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.snapshotFlow
@@ -244,6 +247,7 @@ fun NowScreen(
     ) { padding ->
         val forecast = state.forecast
         val top = padding.calculateTopPadding()
+        val direction = LocalLayoutDirection.current
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val stage = remember { skyStage() }
             val strip = forecast?.let { rememberHourStrip(it) }
@@ -259,7 +263,7 @@ fun NowScreen(
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         onRefresh()
                     },
-                    modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+                    modifier = Modifier.fillMaxSize().padding(start = padding.calculateStartPadding(direction), top = top, end = padding.calculateEndPadding(direction)),
                 ) {
                     when {
                         forecast != null && strip != null -> PlaceSwipe(state.settings, state.place, shift, onChoose) { places, index, step ->

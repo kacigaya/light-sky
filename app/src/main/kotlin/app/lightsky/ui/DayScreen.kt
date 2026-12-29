@@ -1,5 +1,7 @@
 package app.lightsky.ui
 
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import app.lightsky.domain.SkySceneAt
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
@@ -169,7 +171,11 @@ fun DayScreen(
         StatusStrip()
         LazyColumn(
             state = list,
-            modifier = Modifier.padding(top = padding.calculateTopPadding()).pointerInput(date, dates, rtl) {
+            modifier = Modifier.padding(
+                start = padding.calculateStartPadding(LocalLayoutDirection.current),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(LocalLayoutDirection.current),
+            ).pointerInput(date, dates, rtl) {
                 var total = 0f
                 detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
                     val step = when {
@@ -488,9 +494,10 @@ private fun HourlyChart(hours: List<hourForecast>, bands: List<temperatureBand>,
                     val text = measurer.measure(label, labelStyle)
                     drawText(text, topLeft = Offset(size.width - text.size.width, level - text.size.height / 2))
                 }
-                hours.forEachIndexed { index, step ->
-                    if (index % 3 == 0) {
-                        val text = measurer.measure(HourText(step.time, zone, is24Hour), labelStyle)
+                val hourLabels = hours.indices.step(3).map { it to measurer.measure(HourText(hours[it].time, zone, is24Hour), labelStyle) }
+                val roomy = hourLabels.sumOf { it.second.size.width + 6.dp.roundToPx() } <= plot
+                hourLabels.forEach { (index, text) ->
+                    if (roomy || index % 6 == 0) {
                         drawText(text, topLeft = Offset((x(index) - text.size.width / 2).coerceIn(0f, plot - text.size.width), size.height - text.size.height))
                     }
                 }
