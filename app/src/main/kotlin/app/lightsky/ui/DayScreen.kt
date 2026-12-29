@@ -196,13 +196,14 @@ fun DayScreen(
                                 Text(
                                     FormatTemperature(day.maxC, units.temperature),
                                     Modifier.alignByBaseline(),
-                                    style = MaterialTheme.typography.displayLargeEmphasized.copy(fontSize = size, lineHeight = size, letterSpacing = (-2).sp),
+                                    style = MaterialTheme.typography.displayLargeEmphasized.copy(fontSize = size, lineHeight = size * 0.8f, letterSpacing = (-2).sp),
                                     maxLines = 1,
                                 )
                                 Text(FormatTemperature(day.minC, units.temperature), Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmallEmphasized, maxLines = 1)
                             }
                             Text(ConditionLabel(res, day.condition, true), style = MaterialTheme.typography.headlineMediumEmphasized)
-                            Text(DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone)), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleMediumEmphasized)
+                            val summary = DaySummaryText(res, DaySummary(day, forecast.hourly, forecast.zone))
+                            if (summary != ConditionLabel(res, day.condition, true)) Text(summary, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleMediumEmphasized)
                         }
                         LazyRow(
                             Modifier.padding(top = 28.dp).onPlaced { stage.hoursTop = it.positionInParent().y },
@@ -332,7 +333,7 @@ fun FactTile(icon: Int, label: String, value: String, modifier: Modifier = Modif
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(Modifier.heightIn(min = 148.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
