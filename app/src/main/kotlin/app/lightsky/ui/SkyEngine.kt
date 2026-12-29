@@ -1,5 +1,8 @@
 package app.lightsky.ui
 
+import app.lightsky.BuildConfig
+import androidx.core.content.edit
+import android.content.Context
 import app.lightsky.domain.SunBesideText
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,10 +39,8 @@ data class skyBand(val textBottom: Float, val hoursTop: Float, val horizon: Floa
 data class skyInput(
     val scene: skyScene,
     val band: skyBand,
-    val moving: Boolean,
     val paused: Boolean,
     val scrubbing: Boolean,
-    val playing: Boolean,
     val leanX: Float,
     val leanY: Float,
 )
@@ -53,18 +54,18 @@ data class skyShot(
     val fog: Float? = null,
     val trees: Boolean = false,
     val textBottom: Float? = null,
+    val hoursTop: Float? = null,
     val flash: Float = 0f,
     val moonRadius: Float = 0f,
     val drift: Float = 0f,
 )
 
-private class skyQuality(val scale: Float, val clouds: Float, val intervalMillis: Long, val live: Boolean = true)
+private class skyQuality(val scale: Float, val clouds: Float, val intervalMillis: Long)
 
 private val Qualities = listOf(
     skyQuality(1.3f, 0.5f, 50),
     skyQuality(1f, 0.42f, 50),
     skyQuality(0.75f, 0.34f, 80),
-    skyQuality(0.75f, 0.34f, 0, live = false),
 )
 private const val WetIntervalMillis = 33L
 private const val SlowFrameMillis = 11f
@@ -72,12 +73,12 @@ private const val FirstFrameLimitMillis = 260f
 private const val CloudSeconds = 0.7f
 private const val ScrubCloudSeconds = 0.12f
 private const val EaseRate = 5f
-private const val SettleMillis = 350L
-private const val PlayMillis = 600L
+private const val FenceStepMillis = 2L
 private const val Slices = 16
 private const val HoldStepMillis = 16L
 private const val LongestHoldMillis = 4_000
 private const val PictureScale = 1.5f
+private const val PictureClouds = 0.6f
 const val MoonFromEnd = 62f
 const val MoonFromBottom = 44f
 const val MoonSize = 46f
@@ -151,6 +152,20 @@ object skyPace {
         internal set
 
     @Volatile var hold = false
+
+    private var loaded = false
+
+    fun Load(context: Context) {
+        if (loaded) return
+        loaded = true
+        weak = Store(context).getInt(WeakSince, 0) == BuildConfig.VERSION_CODE
+    }
+
+    fun Save(context: Context) = Store(context).edit { putInt(WeakSince, BuildConfig.VERSION_CODE) }
+
+    private fun Store(context: Context) = context.getSharedPreferences("sky", Context.MODE_PRIVATE)
+
+    private const val WeakSince = "weak_since_version"
 }
 
 object skyEngine {
@@ -306,8 +321,15 @@ object skyEngine {
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
     }
 
+    private fun WaitUntilDrawn() {
+        val fence = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+        GLES30.glFlush()
+        while (GLES30.glClientWaitSync(fence, 0, 0) == GLES30.GL_TIMEOUT_EXPIRED) Thread.sleep(FenceStepMillis)
+        GLES30.glDeleteSync(fence)
+    }
+
     private fun GiveWay() {
-        GLES30.glFinish()
+        WaitUntilDrawn()
         var waited = 0
         while (skyPace.hold && waited < LongestHoldMillis) {
             Thread.sleep(HoldStepMillis)
@@ -347,28 +369,33 @@ object skyEngine {
         Fill()
     }
 
-    suspend fun Picture(resources: Resources, shot: skyShot, widthDp: Float, heightDp: Float): Bitmap? = suspendCancellableCoroutine { waiting ->
-        val work = Runnable { waiting.resume(runCatching { if (Start(resources)) Paint(shot, widthDp, heightDp) else null }.getOrNull()) }
+    suspend fun Picture(resources: Resources, shot: skyShot, widthDp: Float, heightDp: Float, scale: Float = PictureScale): Bitmap? = suspendCancellableCoroutine { waiting ->
+        val work = Runnable { waiting.resume(runCatching { if (Start(resources)) Paint(shot, widthDp, heightDp, scale) else null }.getOrNull()) }
         waiting.invokeOnCancellation { Cancel(work) }
         Post(work = work)
     }
 
-    private fun Paint(shot: skyShot, widthDp: Float, heightDp: Float): Bitmap {
+    private fun Paint(shot: skyShot, widthDp: Float, heightDp: Float, scale: Float): Bitmap {
         Use(bench)
-        val width = (widthDp * PictureScale).roundToInt().coerceIn(1, MaxPicture)
-        val height = (heightDp * PictureScale).roundToInt().coerceIn(1, MaxPicture)
+        val width = (widthDp * scale).roundToInt().coerceIn(1, MaxPicture)
+        val height = (heightDp * scale).roundToInt().coerceIn(1, MaxPicture)
         val look = SkyLook(shot.scene)
         val moon = shot.moonRadius > 0f
         val values = skyValues(
             look, time = 20f + shot.drift, windX = shot.drift * 0.31f, windY = shot.drift * 0.17f, horizon = shot.horizon,
-            textBottom = shot.textBottom ?: 3f, limited = shot.textBottom != null, flash = shot.flash, flashAt = 0.42f,
+            textBottom = shot.textBottom ?: 3f, hoursTop = shot.hoursTop ?: 4f, limited = shot.textBottom != null, side = shot.hoursTop != null, flash = shot.flash, flashAt = 0.42f,
             glass = shot.glass ?: look.air.wet, fog = shot.fog ?: look.air.fog, trees = shot.trees,
-            sunX = if (moon) 0.5f - MoonFromEnd / widthDp else shot.sunX ?: look.sunX,
+            sunX = when {
+                moon -> 0.5f - MoonFromEnd / widthDp
+                shot.sunX != null -> shot.sunX
+                shot.hoursTop != null && shot.textBottom != null -> SunBesideText(look, (1f - shot.horizon) * heightDp / widthDp, shot.textBottom)
+                else -> look.sunX
+            },
             sunY = if (moon) (MoonFromBottom - heightDp / 2) / widthDp else shot.sunY ?: look.sunY,
             moonRadius = shot.moonRadius / widthDp,
         )
         val cloudy = shot.moonRadius == 0f && look.air.cover > ClearCover
-        val cloud = if (cloudy) skyTarget((width * 0.7f).roundToInt().coerceAtLeast(1), (height * 0.7f).roundToInt().coerceAtLeast(1), mips = false) else null
+        val cloud = if (cloudy) skyTarget((widthDp * PictureClouds).roundToInt().coerceAtLeast(1), (heightDp * PictureClouds).roundToInt().coerceAtLeast(1), mips = false) else null
         val drawn = skyTarget(width, height, mips = true)
         val done = skyTarget(width, height, mips = false)
         try {
@@ -403,17 +430,8 @@ object skyEngine {
             scheduled = false
             Step()
         }
-        private val wake = Runnable {
-            val since = (SystemClock.elapsedRealtimeNanos() - last) / 1_000_000
-            when {
-                Qualities[quality].live -> if (!scheduled) Schedule(maxOf(0L, WetIntervalMillis - since))
-                input?.playing != true -> Schedule(if (level == quality) SettleMillis else 0L)
-                !scheduled -> Schedule(maxOf(PlayMillis, 3 * wholeCost.toLong()) - since)
-            }
-        }
+        private val wake = Runnable { if (!scheduled) Schedule(WetIntervalMillis - (SystemClock.elapsedRealtimeNanos() - last) / 1_000_000) }
         private var scheduled = false
-        private var drawnScene: skyScene? = null
-        private var drawnBand: skyBand? = null
         private var drawnValues: skyValues? = null
         private var texture: SurfaceTexture? = null
         private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
@@ -435,8 +453,6 @@ object skyEngine {
         private var windY = 0f
         private var last = 0L
         private var average = 0f
-        private var slow = 0
-        private var wholeCost = 0f
         private var flashFrom = -10f
         private var flashAt = 0f
         private var nextFlash = 25f
@@ -526,41 +542,31 @@ object skyEngine {
         private fun Step() {
             val input = input ?: return
             val target = texture ?: return
-            if (widthDp <= 0f || heightDp <= 0f) return
+            if (widthDp <= 0f || heightDp <= 0f || skyPace.weak) return
             val fresh = level != quality
             if (fresh && !Open(target)) return onFailed()
-            val look = Qualities[level]
-            val live = input.moving && look.live
-            if (!fresh && (input.paused || !look.live && input.scrubbing && !input.playing)) return
-            if (!fresh && !live && input.scene == drawnScene && input.band == drawnBand) return
-            drawnScene = input.scene
-            drawnBand = input.band
+            if (!fresh && input.paused) return
             if (!Use(surface)) return onFailed()
             val started = SystemClock.elapsedRealtimeNanos()
             val seconds = if (last == 0L) 0f else ((started - last) / 1e9f).coerceIn(0f, 0.1f)
             last = started
             val wanted = input.scene
-            val old = shown
-            val now = if (!live || fresh && old == null || old == null) wanted else {
-                val share = 1f - exp(-seconds * EaseRate)
-                Mix(old, wanted, share).let { if (it.dayShare >= 0f && old.dayShare >= 0f && wanted.dayShare >= 0f) it else it.copy(dayShare = wanted.dayShare, evening = wanted.evening) }
-            }
+            val now = shown?.let { old ->
+                Mix(old, wanted, 1f - exp(-seconds * EaseRate)).let { if (old.dayShare >= 0f && wanted.dayShare >= 0f) it else it.copy(dayShare = wanted.dayShare, evening = wanted.evening) }
+            } ?: wanted
             shown = now
-            if (live) {
-                time += seconds
-                val speed = 0.01f + now.windKmh * 0.0016f
-                windX -= seconds * speed
-                windY -= seconds * speed * 0.35f
-            }
-            val values = Values(SkyLook(now), input, live)
-            val whole = fresh || !live
+            time += seconds
+            val speed = 0.01f + now.windKmh * 0.0016f
+            windX -= seconds * speed
+            windY -= seconds * speed * 0.35f
+            val values = Values(SkyLook(now), input)
             if (values.look.air.cover > ClearCover || wanted.air.cover > ClearCover) {
-                if (whole) {
+                if (fresh) {
                     DrawCloudsInSlices(after!!, values)
                     key = null
                     mixFrom = time - mixSeconds
                 } else {
-                    AdvanceClouds(values, input.scrubbing || old != null && Far(now, wanted), seconds)
+                    AdvanceClouds(values, input.scrubbing || Far(now, wanted), seconds)
                 }
                 DrawScene(picture!!, values, before!!.texture, after!!.texture, ((time - mixFrom) / mixSeconds).coerceIn(0f, 1f))
             } else {
@@ -570,43 +576,35 @@ object skyEngine {
             drawnValues = values
             DrawFinal(0, picture!!.width, picture!!.height, values, picture!!)
             if (!EGL14.eglSwapBuffers(display, surface)) return onFailed()
-            GLES30.glFinish()
+            WaitUntilDrawn()
             val cost = (SystemClock.elapsedRealtimeNanos() - started) / 1e6f
-            if (whole) wholeCost = cost
-            Judge(cost, whole)
-            if (live && !input.paused || level != quality) Schedule(Wait(values, input, cost))
+            Judge(cost, fresh)
+            if (!skyPace.weak && (!input.paused || level != quality)) Schedule(Wait(values, input, cost))
         }
 
         private fun Wait(values: skyValues, input: skyInput, cost: Float): Long {
             val busy = values.look.air.wet > 0f || values.look.air.snow > 0f || input.scrubbing || values.flash > 0f
-            val interval = if (busy) WetIntervalMillis.coerceAtMost(Qualities[quality].intervalMillis) else Qualities[quality].intervalMillis
+            val interval = if (busy) minOf(WetIntervalMillis, Qualities[quality].intervalMillis) else Qualities[quality].intervalMillis
             return maxOf(interval - cost.toLong(), cost.toLong(), 1L)
         }
 
-        private fun Judge(cost: Float, whole: Boolean) {
-            if (quality != level || !Qualities[quality].live) return
-            Grade(cost, whole)
-            if (!Qualities[quality].live) skyPace.weak = true
-        }
-
-        private fun Grade(cost: Float, whole: Boolean) {
-            if (whole) {
-                if (cost > FirstFrameLimitMillis) slow++
-                if (slow >= 2 || cost > FirstFrameLimitMillis * 3) quality = Qualities.lastIndex
+        private fun Judge(cost: Float, fresh: Boolean) {
+            if (quality != level) return
+            if (fresh) {
+                if (cost > FirstFrameLimitMillis) skyPace.weak = true
                 return
             }
             average = if (average == 0f) cost else average * 0.9f + cost * 0.1f
-            if (average > SlowFrameMillis * (1 + quality)) {
-                quality++
-                average = 0f
-            }
+            if (average <= SlowFrameMillis * (1 + quality)) return
+            average = 0f
+            if (quality < Qualities.lastIndex) quality++ else skyPace.weak = true
         }
 
         private fun Far(now: skyScene, wanted: skyScene) =
             kotlin.math.abs(now.air.cover - wanted.air.cover) > 0.03f || kotlin.math.abs(now.elevation - wanted.elevation) > 0.8f || kotlin.math.abs(now.air.dark - wanted.air.dark) > 0.05f
 
-        private fun Values(look: skyLook, input: skyInput, live: Boolean): skyValues {
-            if (live && look.air.storm > 0.6f && time > nextFlash) {
+        private fun Values(look: skyLook, input: skyInput): skyValues {
+            if (look.air.storm > 0.6f && time > nextFlash) {
                 flashFrom = time
                 nextFlash = time + 6f + 5f * Random.nextFloat()
                 flashAt = Random.nextFloat() * 1.5f - 0.4f
@@ -616,7 +614,7 @@ object skyEngine {
                 look, time, windX, windY, input.band.horizon, input.band.textBottom, input.band.hoursTop, limited = true, side = true,
                 leanX = input.leanX, leanY = -input.leanY * 0.5f,
                 sunX = SunBesideText(look, (1f - input.band.horizon) * heightDp / widthDp, input.band.textBottom),
-                flash = if (live && look.air.storm > 0.6f && since < 0.9f) 0.8f * exp(-since * 6f) else 0f, flashAt = flashAt,
+                flash = if (look.air.storm > 0.6f && since < 0.9f) 0.8f * exp(-since * 6f) else 0f, flashAt = flashAt,
             )
         }
 

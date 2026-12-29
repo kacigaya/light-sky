@@ -1,5 +1,10 @@
 package app.lightsky.ui
 
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.conflate
+import androidx.compose.runtime.State
+import androidx.compose.animation.core.Animatable
 import kotlinx.coroutines.delay
 import app.lightsky.domain.SunBesideText
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -140,20 +145,41 @@ private tailrec fun Context.FindActivity(): Activity? = this as? Activity ?: (th
 
 @Composable
 fun rememberActive(): Boolean {
-    val context = LocalContext.current
-    var active by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(context) {
-        active = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode != true
-        onPauseOrDispose { active = false }
+    var resumed by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        resumed = true
+        onPauseOrDispose { resumed = false }
     }
-    return active
+    return resumed && !rememberPowerSave()
+}
+
+@Composable
+fun rememberFlow(moving: Boolean): Boolean {
+    val context = LocalContext.current
+    val live = LocalLiveSky.current
+    remember(context) { if (live) skyPace.Load(context) }
+    LaunchedEffect(skyPace.weak) { if (live && skyPace.weak) skyPace.Save(context) }
+    return moving && !skyPace.weak && !rememberPowerSave()
+}
+
+@Composable
+private fun rememberPowerSave(): Boolean {
+    val context = LocalContext.current
+    var saving by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(context) {
+        saving = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+        onPauseOrDispose {}
+    }
+    return saving
 }
 
 private const val PageSettleMillis = 420L
+private const val PictureSettleMillis = 350L
+private const val SkyPictureScale = 0.9f
 
 private class keptSky(val key: Any, val image: ImageBitmap)
 
-@Volatile private var Kept: keptSky? = null
+private var Kept by mutableStateOf<keptSky?>(null)
 
 @Composable
 fun LiveSky(
@@ -168,40 +194,94 @@ fun LiveSky(
     keep: Any? = null,
 ) {
     var failed by remember { mutableStateOf(false) }
-    var drawn by remember { mutableStateOf(false) }
-    val active = rememberActive()
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(PageSettleMillis)
+        settled = true
+    }
     val live = LocalLiveSky.current && !failed
+    val flows = rememberFlow(moving)
     Box(modifier) {
-        val appear = animateFloatAsState(if (drawn && live) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "sky")
-        Spacer(Modifier.fillMaxSize().drawWithCache {
-            val kept = Kept?.takeIf { keep != null && it.key == keep }?.image
-            val still = if (appear.value < 1f && kept == null) StillSky(SkyLook(scene()), band()) else null
-            onDrawBehind {
-                if (appear.value >= 1f) return@onDrawBehind
-                if (kept != null) drawImage(kept, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
-                else still?.invoke(this)
-            }
-        })
-        var settled by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) {
-            delay(PageSettleMillis)
-            settled = true
-        }
-        if (live && settled) {
-            val resources = LocalResources.current
-            val painter = remember { skyEngine.skyPainter(resources, onKeep = { image -> if (keep != null) Kept = keptSky(keep, image.asImageBitmap()) }) { failed = true } }
-            val density = LocalDensity.current.density
-            val input by rememberUpdatedState {
-                val pose = if (moving) lean() else Offset.Zero
-                skyInput(scene(), band(), moving && active, paused(), scrubbing(), playing(), pose.x, pose.y)
-            }
-            LaunchedEffect(painter) { snapshotFlow { input() }.collect { painter.Set(it) } }
-            AndroidView(
-                factory = { context -> SkyTexture(context, painter, density) { drawn = true } },
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
-            )
+        if (live && !flows) PictureSky(scene, band, { scrubbing() && !playing() }, playing, keep)
+        else {
+            var drawn by remember { mutableStateOf(false) }
+            val appear = animateFloatAsState(if (drawn) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "sky")
+            Spacer(Modifier.fillMaxSize().drawWithCache {
+                val kept = KeptFor(keep)
+                val still = if (appear.value < 1f && kept == null) StillSky(SkyLook(scene()), band()) else null
+                onDrawBehind {
+                    if (appear.value >= 1f) return@onDrawBehind
+                    if (kept != null) DrawPicture(kept) else still?.invoke(this)
+                }
+            })
+            if (live && settled) FlowingSky(scene, band, paused, scrubbing, lean, keep, appear, onDrawn = { drawn = true }, onFailed = { failed = true })
         }
     }
+}
+
+private fun KeptFor(keep: Any?) = Kept?.takeIf { keep != null && it.key == keep }?.image
+
+private fun DrawScope.DrawPicture(image: ImageBitmap, alpha: Float = 1f) =
+    drawImage(image, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, filterQuality = FilterQuality.Medium)
+
+@Composable
+private fun PictureSky(scene: () -> skyScene, band: () -> skyBand, waiting: () -> Boolean, playing: () -> Boolean, keep: Any?) {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val resources = LocalResources.current
+    val density = LocalDensity.current.density
+    val pageMoving = LocalPageMoving.current
+    val pictures = remember { mutableStateOf<Pair<ImageBitmap?, ImageBitmap?>>(null to null) }
+    val fade = remember { Animatable(1f) }
+    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val read by rememberUpdatedState { if (waiting() || pageMoving() || size == IntSize.Zero) null else scene() to band() }
+    LaunchedEffect(size) {
+        snapshotFlow { read() }.filterNotNull().distinctUntilChanged().conflate().collect { (wanted, place) ->
+            delay(if (playing()) 0L else PictureSettleMillis)
+            if (read() != wanted to place) return@collect
+            val shot = skyShot(wanted, place.horizon, textBottom = place.textBottom, hoursTop = place.hoursTop)
+            val image = skyEngine.Picture(resources, shot, size.width / density, size.height / density, SkyPictureScale)?.asImageBitmap() ?: return@collect
+            pictures.value = (pictures.value.second ?: KeptFor(keep)) to image
+            if (keep != null) Kept = keptSky(keep, image)
+            fade.snapTo(0f)
+            fade.animateTo(1f, spec)
+        }
+    }
+    Spacer(Modifier.fillMaxSize().onSizeChanged { size = it }.drawWithCache {
+        val (before, new) = pictures.value
+        val old = before ?: if (new == null) KeptFor(keep) else null
+        val still = if (old == null && (new == null || fade.value < 1f)) StillSky(SkyLook(scene()), band()) else null
+        onDrawBehind {
+            if (fade.value < 1f || new == null) if (old != null) DrawPicture(old) else still?.invoke(this)
+            if (new != null) DrawPicture(new, fade.value)
+        }
+    })
+}
+
+@Composable
+private fun FlowingSky(
+    scene: () -> skyScene,
+    band: () -> skyBand,
+    paused: () -> Boolean,
+    scrubbing: () -> Boolean,
+    lean: () -> Offset,
+    keep: Any?,
+    appear: State<Float>,
+    onDrawn: () -> Unit,
+    onFailed: () -> Unit,
+) {
+    val resources = LocalResources.current
+    val density = LocalDensity.current.density
+    val active = rememberActive()
+    val painter = remember { skyEngine.skyPainter(resources, onKeep = { if (keep != null) Kept = keptSky(keep, it.asImageBitmap()) }, onFailed) }
+    val input by rememberUpdatedState {
+        val pose = lean()
+        skyInput(scene(), band(), paused() || !active, scrubbing(), pose.x, pose.y)
+    }
+    LaunchedEffect(painter) { snapshotFlow { input() }.collect { painter.Set(it) } }
+    AndroidView(
+        factory = { context -> SkyTexture(context, painter, density, onDrawn) },
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
+    )
 }
 
 private fun SkyTexture(context: Context, painter: skyEngine.skyPainter, density: Float, onDrawn: () -> Unit) = TextureView(context).apply {
