@@ -1,5 +1,6 @@
 package app.lightsky.ui
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.Canvas
 import kotlinx.coroutines.flow.filterNotNull
@@ -208,11 +209,12 @@ fun LiveSky(
         else {
             var drawn by remember { mutableStateOf(false) }
             val appear = animateFloatAsState(if (drawn) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "sky")
+            val behind by remember { derivedStateOf { appear.value < 1f } }
             Spacer(Modifier.fillMaxSize().drawWithCache {
-                val kept = KeptFor(keep)
-                val still = if (appear.value < 1f && kept == null) StillSky(SkyLook(scene()), band()) else null
+                val kept = if (behind) KeptFor(keep) else null
+                val still = if (behind && kept == null) StillSky(SkyLook(scene()), band()) else null
                 onDrawBehind {
-                    if (appear.value >= 1f) return@onDrawBehind
+                    if (!behind) return@onDrawBehind
                     if (kept != null) DrawPicture(kept) else still?.invoke(this)
                 }
             })
@@ -248,12 +250,13 @@ private fun PictureSky(scene: () -> skyScene, band: () -> skyBand, waiting: () -
             fade.animateTo(1f, spec)
         }
     }
+    val fading by remember { derivedStateOf { fade.value < 1f } }
     Spacer(Modifier.fillMaxSize().onSizeChanged { size = it }.drawWithCache {
         val (before, new) = pictures.value
         val old = before ?: if (new == null) KeptFor(keep) else null
-        val still = if (old == null && (new == null || fade.value < 1f)) StillSky(SkyLook(scene()), band()) else null
+        val still = if (old == null && (new == null || fading)) StillSky(SkyLook(scene()), band()) else null
         onDrawBehind {
-            if (fade.value < 1f || new == null) if (old != null) DrawPicture(old) else still?.invoke(this)
+            if (fading || new == null) if (old != null) DrawPicture(old) else still?.invoke(this)
             if (new != null) DrawPicture(new, fade.value)
         }
     })
