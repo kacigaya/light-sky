@@ -86,7 +86,7 @@ private fun Color.Lit(light: Float) = Color((red * light).coerceIn(0f, 1f), (gre
 private fun Modifier.WhileSeen(moving: Boolean, onSecond: (Float) -> Unit): Modifier {
     var seen by remember { mutableStateOf(false) }
     val pageMoving = LocalPageMoving.current
-    if (moving && seen && !skyPace.weak && rememberActive()) LaunchedEffect(Unit) {
+    if (moving && seen && LocalLiveSky.current && !skyPace.weak && rememberActive()) LaunchedEffect(Unit) {
         while (true) {
             delay(TileFrameMillis)
             if (!pageMoving()) onSecond(TileFrameMillis / 1000f)
